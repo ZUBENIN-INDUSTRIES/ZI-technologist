@@ -6,9 +6,10 @@ namespace ZiTech.Catalogs;
 public static class CatalogsModule
 {
     /// <summary>Справочники: ICatalogStore и т. п.</summary>
-    public static IServiceCollection AddCatalogs(this IServiceCollection services)
+    public static IServiceCollection AddCatalogs(this IServiceCollection services, string? dbPath = null)
     {
-        // Сервисы модуля регистрируются здесь (таск модуля).
+        // База создаётся лениво — при первом обращении, пустой.
+        services.AddSingleton<ICatalogStore>(_ => new SqliteCatalogStore(dbPath ?? SqliteCatalogStore.DefaultPath));
         return services;
     }
 }

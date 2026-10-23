@@ -31,6 +31,7 @@ public partial class App : Application
         services.AddKompas();
         services.AddShell();
         // ── Модули UI: по одной строке на модуль ──
+        services.AddCatalogsUi();
     }
 
     /// <summary>Файл настроек из командной строки (<c>--settings путь</c>) — для проверок, чтобы не трогать %AppData%.</summary>
