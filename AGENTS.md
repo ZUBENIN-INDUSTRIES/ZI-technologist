@@ -44,4 +44,16 @@
 Коммит: заголовок — что (`fix: даты в одном формате`), тело — почему, трейлер
 `--trailer "Requirements: R02"`, если правка касается требования из `manifest.md`.
 Заголовок `Autopilot: сборка сдана` пишет только автопилот — по нему находят последнюю сборку.
+### Команды
+
+| Что | Команда |
+|---|---|
+| сборка | `dotnet build ZiTech.sln -c Debug` |
+| проверка (одна команда: сборка без nullable-предупреждений + все тесты) | `dotnet build ZiTech.sln -warnaserror:nullable && dotnet test ZiTech.sln` |
+| один файл тестов | `dotnet test ZiTech.sln --filter FullyQualifiedName~ZiTech.Tests.Core` |
+| запуск | `dotnet run --project src/ZiTech.App` (свои настройки: `-- --settings <путь>`) |
+
+Запущенное приложение блокирует `bin/` — закрой его перед сборкой. Модуль подключается
+одной строкой `services.AddXxx()` в `App.ConfigureServices` (`src/ZiTech.App/App.xaml.cs`);
+точки расширения оболочки — `src/ZiTech.App/Shell/`.
 <!-- autopilot:end -->

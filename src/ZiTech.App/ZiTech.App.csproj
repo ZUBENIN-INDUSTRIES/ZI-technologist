@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <AssemblyName>ZI-technologist</AssemblyName>
+    <RootNamespace>ZiTech.App</RootNamespace>
+    <Title>ZI-технолог</Title>
+    <AssemblyTitle>ZI-технолог</AssemblyTitle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ZiTech.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZiTech.Core\ZiTech.Core.csproj" />
+    <ProjectReference Include="..\ZiTech.Storage\ZiTech.Storage.csproj" />
+    <ProjectReference Include="..\ZiTech.Catalogs\ZiTech.Catalogs.csproj" />
+    <ProjectReference Include="..\ZiTech.Documents\ZiTech.Documents.csproj" />
+    <ProjectReference Include="..\ZiTech.Import.Timeline\ZiTech.Import.Timeline.csproj" />
+    <ProjectReference Include="..\ZiTech.Kompas\ZiTech.Kompas.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+  </ItemGroup>
+
+</Project>

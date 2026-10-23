@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ZiTech.Core\ZiTech.Core.csproj" />
+    <ProjectReference Include="..\..\src\ZiTech.Storage\ZiTech.Storage.csproj" />
+    <ProjectReference Include="..\..\src\ZiTech.Catalogs\ZiTech.Catalogs.csproj" />
+    <ProjectReference Include="..\..\src\ZiTech.Documents\ZiTech.Documents.csproj" />
+    <ProjectReference Include="..\..\src\ZiTech.Import.Timeline\ZiTech.Import.Timeline.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

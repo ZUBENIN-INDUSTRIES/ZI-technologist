@@ -1,0 +1,41 @@
+using Microsoft.Extensions.DependencyInjection;
+using ZiTech.App.Shell.BuiltIn;
+using ZiTech.App.ViewModels;
+
+namespace ZiTech.App.Shell;
+
+/// <summary>
+/// Регистрация оболочки и её встроенных частей. Вызывается в <c>App.ConfigureServices</c> ДО модулей UI,
+/// чтобы модуль мог заменить встроенного провайдера своим с тем же Id.
+/// </summary>
+/// <remarks>
+/// Как модуль UI подключает себя (пример для таска «Навигатор»):
+/// <code>
+/// public static class NavigatorModule
+/// {
+///     public static IServiceCollection AddNavigator(this IServiceCollection s)
+///     {
+///         s.AddSingleton&lt;INavigatorProvider, ProcessTreeProvider&gt;();
+///         s.AddSingleton&lt;IRibbonContributor, ProcessRibbon&gt;();
+///         return s;
+///     }
+/// }
+/// // App.ConfigureServices: services.AddNavigator();   ← единственная строка в общем файле
+/// </code>
+/// </remarks>
+public static class ShellModule
+{
+    public static IServiceCollection AddShell(this IServiceCollection services)
+    {
+        services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<MainViewModel>();
+        services.AddSingleton<IShell>(sp => sp.GetRequiredService<MainViewModel>());
+        services.AddSingleton<MainWindow>();
+
+        services.AddSingleton<IRibbonContributor, HomeRibbonContributor>();
+        services.AddSingleton<IEditorTabProvider, ProcessInfoTabProvider>();
+        services.AddSingleton<INavigatorProvider, SimpleNavigatorProvider>();
+        services.AddSingleton<IBottomPanelProvider, MessagesPanelProvider>();
+        return services;
+    }
+}
