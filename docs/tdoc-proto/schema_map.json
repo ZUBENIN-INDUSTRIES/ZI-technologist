@@ -1,0 +1,5629 @@
+{
+ "note": "Извлечено из META/CLASSES (одинаков во всех образцах; поток обрезан на 131070 байт, класс workpiece частично, 2 класса отсутствуют).",
+ "types": {
+  "ebccc6fd-008c-4ee3-bc11-e9ab273bbacf": "string",
+  "6be180ac-f754-4af7-8204-4aaacfc9563a": "integer",
+  "afd19918-c660-49ca-9106-b1fff2aa472b": "measure",
+  "9e71bfc7-b9fd-4452-94b0-caea92a457a4": "date",
+  "5412c8ae-f1f9-4f53-9100-ed20554f0425": "boolean",
+  "2d9ab7fd-9ff1-4f15-baf5-5f394f7cb7b5": "text",
+  "098f3c81-4bdb-4f22-a9e0-0c872c456cf5": "file",
+  "3b5b2c58-8bdd-4a59-9697-5fbd81322161": "object_list",
+  "51042db0-61a3-4479-9871-c8606046faf9": "size_struct"
+ },
+ "extra_classes": {
+  "cfc1649b-1731-f710-9898-7a74f6fd1e92": "root"
+ },
+ "groups": {
+  "assemblyspecisifactions": {
+   "title": "Комплектовка СЕ",
+   "classes": [
+    "assemblyelement",
+    "assemblyelement_derived",
+    "material",
+    "stdpart"
+   ]
+  },
+  "operations": {
+   "title": "",
+   "classes": [
+    "instruction",
+    "operation"
+   ]
+  },
+  "reference_objects": {
+   "title": "Объекты, выбираемые из справочника",
+   "classes": [
+    "adapter",
+    "hardware",
+    "material",
+    "protect_tool",
+    "tool",
+    "worker"
+   ]
+  },
+  "reports": {
+   "title": "Отчеты",
+   "classes": [
+    "report"
+   ]
+  },
+  "roots": {
+   "title": "",
+   "classes": [
+    "root"
+   ]
+  },
+  "steps": {
+   "title": "",
+   "classes": [
+    "instruction",
+    "step"
+   ]
+  },
+  "workplace": {
+   "title": "",
+   "classes": [
+    "hardware",
+    "worker"
+   ]
+  }
+ },
+ "classes": [
+  {
+   "guid": "770ba01d-bd91-424a-8572-533e0ae19c76",
+   "name": "assemblyelement",
+   "title": "Элемент сборки",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [
+    "pkg_assemblyelement"
+   ],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "d43946b7-ac00-4b0c-bef5-d28b6255d5c6",
+     "name": "pos",
+     "title": "Позиция",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "98252044-8ae2-4393-b9bb-32a63df4c283",
+     "name": "type_elem",
+     "title": "Тип элемента сборки",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": "Сборочная единица\r\nДеталь\r\nКомплекс\r\nКомплект\r\nПрочие изделия"
+    },
+    {
+     "guid": "349ec8de-d09a-4653-977e-9c0ab7b94056",
+     "name": "obozn",
+     "title": "Обозначение",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "9c7a070a-a5e1-415f-8a0c-fffe10308068",
+     "name": "name",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "b40c15c9-74fe-43b0-948b-9ff5e7514c53",
+     "name": "linkedfile",
+     "title": "Ссылка на файл технологии",
+     "type": "file",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "3cfeb08c-1eb4-4a1e-b0f6-7ae539afe8e1",
+     "name": "ki",
+     "title": "КИ",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n100000000\r\n1"
+    },
+    {
+     "guid": "a503b2d5-9ee3-44a8-8b2d-59874201e808",
+     "name": "used_ki",
+     "title": "Использовано в ТП",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "used_ki_get"
+    }
+   ]
+  },
+  {
+   "guid": "14d853c8-e246-42f0-985e-e9df3245ab4c",
+   "name": "stdpart",
+   "title": "Стандартное изделие",
+   "parent": "770ba01d-bd91-424a-8572-533e0ae19c76",
+   "children": [
+    "pkg_assemblyelement"
+   ],
+   "truncated": false,
+   "inherited": [
+    "pos",
+    "showme",
+    "linkedfile",
+    "ki",
+    "used_ki",
+    "used_ki_get",
+    "afterconstruction",
+    "type_elem"
+   ],
+   "attributes": [
+    {
+     "guid": "349ec8de-d09a-4653-977e-9c0ab7b94056",
+     "name": "obozn",
+     "title": "Обозначение",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "9c7a070a-a5e1-415f-8a0c-fffe10308068",
+     "name": "name",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "fac1a628-8870-4dd4-99fd-57052d346118",
+     "name": "id",
+     "title": "Идентификатор",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "b6c9532e-9079-4046-ac09-927080491ff9",
+   "name": "calculation",
+   "title": "Расчет",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [
+    "norm_map",
+    "norm_param"
+   ],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "3c747f30-c9df-46a0-aa8c-8472947a09e8",
+     "name": "source_name",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "f5990e36-352b-4f4e-94de-604a71ec5e51",
+     "name": "calc_type",
+     "title": "Тип расчета",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "0899b708-1187-481f-b81b-150a002b91e4",
+     "name": "source_guid",
+     "title": "Идентификатор источника",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "3c37efa0-27a8-4838-827d-b9f32f4a93e7",
+     "name": "alg_guid",
+     "title": "Идентификатор алгоритма",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "617afc63-962d-41e1-8ff5-4755dc5bcf83",
+   "name": "document",
+   "title": "Документы",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "c4d9d721-ec05-49e0-804d-94effc4e6b85",
+     "name": "file",
+     "title": "Файл документа",
+     "type": "file",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "48b4c409-61bf-4cdb-9283-66d65ded0598",
+     "name": "caption",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "12bc3bbf-6d74-4ccb-bb32-b0002e3bf290",
+     "name": "pdm_location",
+     "title": "Location документа",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "1f4fce7c-f31e-604d-449e-87f3286b777b",
+   "name": "3d_model",
+   "title": "3D Модель ",
+   "parent": "617afc63-962d-41e1-8ff5-4755dc5bcf83",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "file",
+    "pdm_location",
+    "caption",
+    "showme"
+   ],
+   "attributes": []
+  },
+  {
+   "guid": "7acaaffd-1996-4308-889d-80286e4a287b",
+   "name": "cnc_program",
+   "title": "Программа ЧПУ",
+   "parent": "617afc63-962d-41e1-8ff5-4755dc5bcf83",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "file",
+    "caption",
+    "pdm_location",
+    "showme"
+   ],
+   "attributes": []
+  },
+  {
+   "guid": "37cb672b-4173-b623-40ca-5d6748c450a3",
+   "name": "drawing",
+   "title": "Чертеж",
+   "parent": "617afc63-962d-41e1-8ff5-4755dc5bcf83",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "file",
+    "showme",
+    "caption",
+    "pdm_location"
+   ],
+   "attributes": []
+  },
+  {
+   "guid": "546a4f91-f4ee-dca2-cac0-463ac1d050ee",
+   "name": "sketch",
+   "title": "Эскиз",
+   "parent": "617afc63-962d-41e1-8ff5-4755dc5bcf83",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "file",
+    "pdm_location",
+    "showme",
+    "caption"
+   ],
+   "attributes": []
+  },
+  {
+   "guid": "02755a78-88d3-4a73-9b0a-22712316c119",
+   "name": "instruction",
+   "title": "Комментарии",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [
+    "parameter"
+   ],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "8f944176-cdd0-4052-8d30-7cd7bde47c06",
+     "name": "comments",
+     "title": "Комментарий",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "01fa8672-83e5-483d-b1c1-074116f4cd57",
+   "name": "link",
+   "title": "Ассоциативный класс",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": []
+  },
+  {
+   "guid": "0d11a684-34fc-5219-2a5a-b230c3ef47e1",
+   "name": "package",
+   "title": "Элемент комплектования",
+   "parent": "01fa8672-83e5-483d-b1c1-074116f4cd57",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "83692f9a-1591-449f-943a-e3e7fda432b2",
+     "name": "opp",
+     "title": "ОПП",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "1531378f-709d-4e1a-9953-b6a052ca6988",
+     "name": "singlepod",
+     "title": "Разовая подача",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "8ae139ef-e2dc-440e-931d-03a33d0b16d0",
+     "name": "generalpod",
+     "title": "Общая подача на смену",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "9deb1309-125a-44d5-925d-7fb8f721ca34",
+     "name": "steppod",
+     "title": "Такт подачи",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "0142fe73-cb5c-458f-b237-8e390686d1b2",
+     "name": "pos",
+     "title": "Позиция",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "get_pos"
+    },
+    {
+     "guid": "b1149677-603a-41fb-990f-8285d9456dad",
+     "name": "name",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "get_name"
+    },
+    {
+     "guid": "85b26eb6-f1f4-4cdd-ac26-a26dde6b51b3",
+     "name": "obozn",
+     "title": "Обозначение",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "get_obozn"
+    }
+   ]
+  },
+  {
+   "guid": "ff61776f-6929-4de4-93a7-525313c258c8",
+   "name": "pkg_assemblyelement",
+   "title": "Сборочная единица",
+   "parent": "0d11a684-34fc-5219-2a5a-b230c3ef47e1",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "opp",
+    "singlepod",
+    "generalpod",
+    "steppod",
+    "get_pos",
+    "get_name",
+    "get_obozn",
+    "pos",
+    "name",
+    "obozn",
+    "clonelinkto",
+    "showme"
+   ],
+   "attributes": [
+    {
+     "guid": "2e16f5e8-8135-4f9b-8d20-73d631ab9af6",
+     "name": "ki",
+     "title": "КИ",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n100000000\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "dc9139c6-652e-420a-b189-982286c5a34d",
+   "name": "pkg_material",
+   "title": "Материал",
+   "parent": "0d11a684-34fc-5219-2a5a-b230c3ef47e1",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "opp",
+    "singlepod",
+    "generalpod",
+    "steppod",
+    "get_pos",
+    "get_name",
+    "get_obozn",
+    "pos",
+    "name",
+    "obozn"
+   ],
+   "attributes": [
+    {
+     "guid": "0f560ccd-dd13-45a9-83dd-746bf5a373e7",
+     "name": "en",
+     "title": "ЕН",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "55385971-e55a-4ce8-80d1-61bd2633f29a",
+     "name": "norma",
+     "title": "Норма",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n100000000\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "c8afe750-e297-4de3-8000-9aa417ea9aa3",
+   "name": "map",
+   "title": "Карта",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "8f12ecb1-7ad0-45ad-bd16-a1aa17ba41fa",
+     "name": "obozn",
+     "title": "Обозначение",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "1b7ba15d-101a-4bbd-aaa8-7f85a01de1f0",
+     "name": "name",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "ae7517c8-b4ad-43ab-b9c2-4ece44eddc15",
+     "name": "value",
+     "title": "Значение по одной карте",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "59d98e47-bbf9-4b3e-b071-9565c740713b",
+     "name": "count",
+     "title": "Количество выбранных карт",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "5984ee75-64cf-4821-8535-13d7bc92afd9",
+     "name": "result_value",
+     "title": "Итоговое значение (по нескольким экземпляраам карты)",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "c4496d22-0974-4eae-9d05-950e6fc9aa09",
+     "name": "index_pos",
+     "title": "№ позиции и индекс поля",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "69bfd964-3394-4085-b9db-c99925ee806d",
+     "name": "comment",
+     "title": "Комментарий",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "d0d7b094-af44-4069-8359-c73975bf68f1",
+     "name": "location_card",
+     "title": "location карты",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "7c530990-d347-4f74-aa35-ec3d36d5c290",
+     "name": "location_param",
+     "title": "location параметра",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "99243597-285c-47e2-90b5-8ef095a1e8eb",
+     "name": "num",
+     "title": "Номер карты",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "9131d886-d119-4230-952a-2ae5509f15dd",
+   "name": "norm_map",
+   "title": "Карта нормирования",
+   "parent": "c8afe750-e297-4de3-8000-9aa417ea9aa3",
+   "children": [
+    "norm_var"
+   ],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "obozn",
+    "name",
+    "value",
+    "count",
+    "result_value",
+    "index_pos",
+    "comment",
+    "location_card",
+    "location_param",
+    "num"
+   ],
+   "attributes": []
+  },
+  {
+   "guid": "80e7260f-b1a9-495a-9540-f260f5152170",
+   "name": "regrez_map",
+   "title": "Карта режимов резания",
+   "parent": "c8afe750-e297-4de3-8000-9aa417ea9aa3",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "name",
+    "obozn",
+    "index_pos",
+    "comment",
+    "value",
+    "location_card",
+    "location_param",
+    "count",
+    "result_value",
+    "num"
+   ],
+   "attributes": []
+  },
+  {
+   "guid": "ef89c8fd-9a10-4eab-a73a-a0290f8cb97d",
+   "name": "material",
+   "title": "Материал",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [
+    "pkg_material"
+   ],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "fac1a628-8870-4dd4-99fd-57052d346118",
+     "name": "id",
+     "title": "Идентификатор",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "d43946b7-ac00-4b0c-bef5-d28b6255d5c6",
+     "name": "pos",
+     "title": "Позиция",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "ac2fb7c6-fd2e-4ac9-82e0-183783c69c29",
+     "name": "name",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "0184ff8d-7be0-4836-971f-1cc5dde7b2cd",
+     "name": "gost",
+     "title": "ГОСТ или ТУ",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "6ccd11e2-676b-423e-a836-f5926f38e55c",
+     "name": "opp",
+     "title": "ОПП",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "c75d5513-889b-4a6f-9f4b-0796a0c1f36e",
+     "name": "en",
+     "title": "ЕН",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "1e23e671-bf4f-45f3-9748-c64e527e8fb8",
+     "name": "norma",
+     "title": "Норма расхода",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n100000000\r\n1"
+    },
+    {
+     "guid": "a503b2d5-9ee3-44a8-8b2d-59874201e808",
+     "name": "used_norma",
+     "title": "Использовано в ТП",
+     "type": "measure",
+     "kind": "computed",
+     "group": "",
+     "aux": "used_norma_get"
+    },
+    {
+     "guid": "10048aef-5f35-4879-88f5-ae738e95fbd8",
+     "name": "type_elem",
+     "title": "Тип элемента",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "type_elem_get"
+    },
+    {
+     "guid": "2daa5ac6-db9b-4ade-8e1e-45d44310972b",
+     "name": "material_type",
+     "title": "СОЖ",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "material_type_get"
+    }
+   ]
+  },
+  {
+   "guid": "0cdff427-0429-4adb-8024-82a9a16742e8",
+   "name": "mode",
+   "title": "Режимы",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "ee01e529-7e3c-4389-98b8-34f9abc1a4f6",
+     "name": "mode_string",
+     "title": "Строка режима (для ручного ввода)",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "201656c9-df4c-47fd-899d-40af00e5747d",
+   "name": "cnt_simple",
+   "title": "Контроль",
+   "parent": "0cdff427-0429-4adb-8024-82a9a16742e8",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme"
+   ],
+   "attributes": [
+    {
+     "guid": "ef318926-239f-419d-967d-c08ad692c996",
+     "name": "factor_period",
+     "title": "Объем контроля",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "78dfd6ad-c76c-4eb1-baf1-94e02d737c3c",
+   "name": "ctl_acoustic",
+   "title": "Акустический контроль",
+   "parent": "201656c9-df4c-47fd-899d-40af00e5747d",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "afterconstruction",
+    "factor_period"
+   ],
+   "attributes": [
+    {
+     "guid": "9f7d3f02-1264-4721-8d6e-fee79ca28186",
+     "name": "number",
+     "title": "Номер",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": ""
+    },
+    {
+     "guid": "8426aa1d-3bd1-4177-8676-8ddec1be24d8",
+     "name": "category",
+     "title": "Категория",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": ""
+    },
+    {
+     "guid": "086764f4-0a89-4ab6-aff9-571cfd09175d",
+     "name": "amount",
+     "title": "Количество",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": ""
+    },
+    {
+     "guid": "a5d4bae3-a102-4845-9b5f-1bd6c7aa5f75",
+     "name": "area",
+     "title": "Площадь",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "c8715b7c-d6d7-4c7a-aed2-ae0506edcb3e",
+     "name": "angle",
+     "title": "Угол ввода",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "2be99f40-e3a7-4284-8fcf-590ed25c47a8",
+     "name": "scan_area",
+     "title": "Поверхность сканирования",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "c5933e98-e422-482b-a48e-9ac7bef941bd",
+     "name": "frequency",
+     "title": "Частота",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "2811c3dd-08d7-4184-93c6-7cb184b5d764",
+     "name": "reflection_area",
+     "title": "Площадь отражения",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Чувствительность",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "35bc9515-e584-4d8c-8217-c5c83c8d95c1",
+     "name": "reflection_type",
+     "title": "Вид отражения",
+     "type": "string",
+     "kind": "stored",
+     "group": "Чувствительность",
+     "aux": ""
+    },
+    {
+     "guid": "b291985c-3b0b-4cf3-84e5-4e1c790249e5",
+     "name": "unk_glzal",
+     "title": "Гл. зал.",
+     "type": "string",
+     "kind": "stored",
+     "group": "Чувствительность",
+     "aux": ""
+    },
+    {
+     "guid": "6bd54911-1ba7-4abd-8e15-876954924258",
+     "name": "setup",
+     "title": "Настройка",
+     "type": "string",
+     "kind": "stored",
+     "group": "Чувствительность",
+     "aux": ""
+    },
+    {
+     "guid": "27dd3e3d-8f66-4639-a4d6-6d3971f90980",
+     "name": "sensivity",
+     "title": "Поисковая чувствительность",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "01925056-7de2-4f94-b090-f432fc135a77",
+     "name": "displacement_area",
+     "title": "Зона перемещения",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "68404cd7-dcfc-48ed-b70a-0bc5b711881e",
+   "name": "ctl_magnetic",
+   "title": "Магнитный контроль",
+   "parent": "201656c9-df4c-47fd-899d-40af00e5747d",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "afterconstruction",
+    "factor_period"
+   ],
+   "attributes": [
+    {
+     "guid": "9f7d3f02-1264-4721-8d6e-fee79ca28186",
+     "name": "number",
+     "title": "Номер",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": ""
+    },
+    {
+     "guid": "8426aa1d-3bd1-4177-8676-8ddec1be24d8",
+     "name": "category",
+     "title": "Категория",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": ""
+    },
+    {
+     "guid": "a5d4bae3-a102-4845-9b5f-1bd6c7aa5f75",
+     "name": "area",
+     "title": "Площадь / длина",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "39d70cc5-c865-48c1-9a99-adbb8e7a2d83",
+     "name": "section_size",
+     "title": "Размеры контролируемого участка",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "aa128002-7a06-46c2-9711-19fbcc4c584a",
+     "name": "sections_count",
+     "title": "Количество участков",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "70e15a31-412e-430a-9123-28bf327cb08b",
+     "name": "magnetization_kind",
+     "title": "Вид намагничивания",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "533987f7-7a68-4afb-97cd-0885bf1a7be3",
+     "name": "suspension_kind",
+     "title": "Вид суспензии",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "311bfe4c-4c96-44db-ac75-e837b6048d3d",
+     "name": "nominal_current",
+     "title": "Номинальный ток",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Режим контроля",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "93f1ec27-ad94-492b-b084-3d9459461700",
+     "name": "inductance",
+     "title": "Индуктивность",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Режим контроля",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "6a152cd4-93b9-414b-bedb-652bdbaa0bd8",
+     "name": "nominal_time",
+     "title": "Номинальное время",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Режим контроля",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "2138e808-9673-452e-9285-5841e2d6c2b0",
+   "name": "ctl_penetrative",
+   "title": "Контроль проникающими веществами",
+   "parent": "201656c9-df4c-47fd-899d-40af00e5747d",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "afterconstruction",
+    "factor_period"
+   ],
+   "attributes": [
+    {
+     "guid": "9f7d3f02-1264-4721-8d6e-fee79ca28186",
+     "name": "number",
+     "title": "Номер",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": ""
+    },
+    {
+     "guid": "8426aa1d-3bd1-4177-8676-8ddec1be24d8",
+     "name": "category",
+     "title": "Категория",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": ""
+    },
+    {
+     "guid": "a5d4bae3-a102-4845-9b5f-1bd6c7aa5f75",
+     "name": "area",
+     "title": "Площадь",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "0000aa5f-425d-450e-8a34-b8085966bce1",
+     "name": "cleaner_kind",
+     "title": "Тип очистителя",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "acc4d0bb-d21a-4793-b90d-67507ea8fc6b",
+     "name": "penetrant_kind",
+     "title": "Тип пенетранта",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "17ef3af8-bfd0-46ad-a513-3f5f54bfec13",
+     "name": "developer_kind",
+     "title": "Тип проявителя",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "9bd017e4-7e5d-4f03-a17c-34f19ff8558b",
+     "name": "penetrant_time",
+     "title": "Пенетранта",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Время выдержки",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "33b84155-ca08-4938-9778-d9345ddb6da0",
+     "name": "developer_time",
+     "title": "Проявителя",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Время выдержки",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "cc7b5372-ec03-406c-acb3-634da83f5c99",
+   "name": "ctl_radiative",
+   "title": "Радиационный контроль",
+   "parent": "201656c9-df4c-47fd-899d-40af00e5747d",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "afterconstruction",
+    "factor_period"
+   ],
+   "attributes": [
+    {
+     "guid": "9f7d3f02-1264-4721-8d6e-fee79ca28186",
+     "name": "number",
+     "title": "Номер",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": ""
+    },
+    {
+     "guid": "8426aa1d-3bd1-4177-8676-8ddec1be24d8",
+     "name": "category",
+     "title": "Категория",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": ""
+    },
+    {
+     "guid": "086764f4-0a89-4ab6-aff9-571cfd09175d",
+     "name": "amount",
+     "title": "Количество",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": ""
+    },
+    {
+     "guid": "a5d4bae3-a102-4845-9b5f-1bd6c7aa5f75",
+     "name": "thickness",
+     "title": "Толщина",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Контролируемый объект",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "39d70cc5-c865-48c1-9a99-adbb8e7a2d83",
+     "name": "section_size",
+     "title": "Размер участка",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "aa128002-7a06-46c2-9711-19fbcc4c584a",
+     "name": "sections_count",
+     "title": "Количество участков",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "ac57098b-c7f5-4587-9433-62058c6b66d0",
+     "name": "film_kind",
+     "title": "Тип пленки",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "ceae54ab-89b6-4500-945a-77a9ad7b2cc7",
+     "name": "photo_size",
+     "title": "Размер снимка",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "b0145b6d-6342-4892-b339-8e965ce92889",
+     "name": "std_sensivity",
+     "title": "Эталонная чувствительность",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "bea45519-803e-4177-b359-8310e3f20e7a",
+     "name": "shield_type",
+     "title": "Тип и толщина экрана",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "04b9200e-de6b-41e4-b49e-a8127a2cd9fa",
+   "name": "cutout_mode",
+   "title": "Режим раскроя",
+   "parent": "0cdff427-0429-4adb-8024-82a9a16742e8",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme"
+   ],
+   "attributes": [
+    {
+     "guid": "c6e8d900-9332-4b22-8187-6c8ca34fe190",
+     "name": "vr",
+     "title": "Vр, скорость резки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "5579799e-4a12-4244-8792-13c11ada94c3",
+     "name": "comment",
+     "title": "Комментарий",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "782e9401-bd69-4a8f-a75a-70b3fb21344f",
+     "name": "d",
+     "title": "D, диаметр сопла резака",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "9b088249-338f-48d1-97b9-f2f574a2d577",
+     "name": "distance",
+     "title": "Расстояние между торцем сопла и поверхностью",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "a4e6e1d8-485b-445b-ad28-60b0325074f3",
+     "name": "gas_name",
+     "title": "Наименование или формулы газов",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "7370be71-1de1-48d5-9be7-182a95bdf5fb",
+     "name": "p",
+     "title": "P, давление газов",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "3ac940bf-bad8-4d7f-942d-89a7db13dd76",
+     "name": "gas_cost",
+     "title": "Расход газа за единицу времени",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "fbace7e7-7ea0-4fd9-87f1-fbea0dc320d3",
+   "name": "arc_cutting",
+   "title": "[Плазменно-, Воздушно-] дуговая резка",
+   "parent": "04b9200e-de6b-41e4-b49e-a8127a2cd9fa",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "d",
+    "distance",
+    "gas_name",
+    "p",
+    "gas_cost",
+    "vr",
+    "comment"
+   ],
+   "attributes": [
+    {
+     "guid": "2a2e50ab-0c3d-4fce-bbe0-9c4a10f60075",
+     "name": "cutter_pitch",
+     "title": "Угол отклонения от вертикали оси резака",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "4aeb2dbb-72a6-4c80-a0db-feb249d789a9",
+     "name": "de",
+     "title": "dэ, диаметр электрода",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "88469554-f11b-4ac6-a530-dd00634b78d0",
+     "name": "i",
+     "title": "I, сила тока",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "817c433f-f9b2-43ff-9c4a-46b0f57cb1b3",
+     "name": "u",
+     "title": "U, напряжение дуги",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "d03180c6-ba9c-4a89-8cf1-720a104b72ce",
+   "name": "laser_cutting",
+   "title": "Лазерная резка",
+   "parent": "04b9200e-de6b-41e4-b49e-a8127a2cd9fa",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "d",
+    "distance",
+    "gas_name",
+    "p",
+    "gas_cost",
+    "vr",
+    "comment"
+   ],
+   "attributes": [
+    {
+     "guid": "27a4d7a5-944d-4744-ba2e-a6f9e24bb3f4",
+     "name": "n",
+     "title": "N, мощность излучения",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "3c8dfc25-8104-4d70-9e13-5f22f9e19b14",
+     "name": "gen_mode",
+     "title": "Режим генерирования",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "ec90e459-a4fa-4a6b-82b1-5b62cae7fbec",
+     "name": "divergence",
+     "title": "Расходимость излучения",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "bfa8bfe3-adef-4a42-998e-729c8340846e",
+     "name": "focal_length",
+     "title": "Фокусное расстояние фокусирующей системы",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "61b1357f-106a-4af9-a5cc-7f9b29023da0",
+     "name": "focal_depth",
+     "title": "Заглубление оптического фокуса в материал",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "168d23bd-fcd7-4c25-9cca-568e4f24973c",
+   "name": "torch_cutting",
+   "title": "Кислородная резка",
+   "parent": "04b9200e-de6b-41e4-b49e-a8127a2cd9fa",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "vr",
+    "comment",
+    "d",
+    "distance",
+    "gas_name",
+    "p",
+    "gas_cost"
+   ],
+   "attributes": [
+    {
+     "guid": "6d34021a-f0c7-4cb3-8106-a7fa07c16965",
+     "name": "nm",
+     "title": "НМ, номер мундштука",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "54d5543c-9e90-4f24-aee7-d9de55ddf58d",
+     "name": "p_oxygen",
+     "title": "Давление кослорода",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "f680cb50-0755-4a55-be7c-2f1a242e976d",
+     "name": "p_gas",
+     "title": "Давление горючего газа",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "ab9cb99c-eb83-4caa-9b96-6e4c98a8454d",
+     "name": "flux_cost",
+     "title": "Расход флюса",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "c17b6030-6c65-46ff-aa03-73b17a6065e8",
+   "name": "other_mode",
+   "title": "Режимы обработки",
+   "parent": "0cdff427-0429-4adb-8024-82a9a16742e8",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "mode_string"
+   ],
+   "attributes": []
+  },
+  {
+   "guid": "cb3af00c-c28a-4eb5-86ef-022334875ee4",
+   "name": "pok_mode",
+   "title": "Режимы покрытий",
+   "parent": "0cdff427-0429-4adb-8024-82a9a16742e8",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme"
+   ],
+   "attributes": []
+  },
+  {
+   "guid": "8d23e36c-73b0-499d-b4c7-70762c587822",
+   "name": "general_coating",
+   "title": "Режим покрытия",
+   "parent": "cb3af00c-c28a-4eb5-86ef-022334875ee4",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme"
+   ],
+   "attributes": [
+    {
+     "guid": "074f1aa0-5d82-4db9-95a3-56b8d51514df",
+     "name": "pressure",
+     "title": "Давление воздуха",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "3f4e3044-a83b-459b-9188-23c71ef21f78",
+     "name": "t",
+     "title": "Температура ",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "2b6e7b80-b870-42bb-a98c-8bc475348789",
+     "name": "ph",
+     "title": "pH, показатель концентрации ионов в растворе",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n14\r\n1"
+    },
+    {
+     "guid": "bccbad7f-cddd-4b56-8fa6-e94caaefc099",
+     "name": "anod_katod_area",
+     "title": "Отношение площадей анода и катода",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "489a8792-00db-4088-b0cb-da89d720f816",
+     "name": "i",
+     "title": "I, сила тока",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "2c4eab64-2635-4bb5-b3a8-95558d26e06f",
+     "name": "d",
+     "title": "D, плотность тока",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "3677fe42-056a-4bcf-93ca-426133bf6972",
+     "name": "u",
+     "title": "U, напряжение на ванне",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "144e2b8e-1ec4-485d-aab0-7f52e22fc44e",
+     "name": "magnetic_force",
+     "title": "Напряженность магнитного поля фокусирующей катушки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "70bf9563-6be8-4bef-84e8-4c8aedc3e8ce",
+     "name": "time",
+     "title": "Время выдержки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "26cedeec-f4bb-41cf-a5e6-5d51c77dbc74",
+   "name": "resistant_coating",
+   "title": "Режимы износостойких покрытий, получаемых детонационным методом",
+   "parent": "cb3af00c-c28a-4eb5-86ef-022334875ee4",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme"
+   ],
+   "attributes": [
+    {
+     "guid": "02545ec2-ce4a-4590-bd58-01036f21170a",
+     "name": "d_stvola",
+     "title": "Диаметр ствола",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "7b879ae8-443d-4f98-b76e-eca1f8b02693",
+     "name": "nrm_loss",
+     "title": "Норма расхода материала на один выстрел",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "53736fb6-d75f-4abe-8613-96e76d0650d1",
+     "name": "number_of_shot",
+     "title": "Количество выстрелов в секунду",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "d6b32de7-5359-4b40-ad33-48c4806f7042",
+     "name": "thickness_evaporation_for_shot",
+     "title": "Толщ. напыл. за 1 выстрел",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "b7190fda-7c85-471a-9404-f215599db52c",
+   "name": "powder_mode",
+   "title": "Порошковая металлургия",
+   "parent": "0cdff427-0429-4adb-8024-82a9a16742e8",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme"
+   ],
+   "attributes": [
+    {
+     "guid": "841e3cd8-f6ab-4b11-ab46-a6f30545513f",
+     "name": "p",
+     "title": "P, давление прессования",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "2bc8c4ff-cd5c-4cfe-b43f-45e6a2782b23",
+     "name": "temperature",
+     "title": "Температура спекания",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "1d512289-16d8-46e8-a90c-48f317c39a77",
+     "name": "time",
+     "title": "T, время нагрева",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "866139f3-7df3-4c9e-b167-2e19e9f70e29",
+     "name": "v",
+     "title": "V, скорость перемешивания, нагрева, охлаждения или вращения",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "7cafceef-ada8-44b5-86df-a7c05b4c6d5e",
+     "name": "environment",
+     "title": "Наименование среды распыления",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "1ef91781-bc42-44c4-93b6-5a376c2c7f9f",
+     "name": "consumption",
+     "title": "Расход газа",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "196d2cc3-9d26-fe6d-2381-ae0298a30745",
+   "name": "regrez",
+   "title": "Режимы резания",
+   "parent": "0cdff427-0429-4adb-8024-82a9a16742e8",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme"
+   ],
+   "attributes": [
+    {
+     "guid": "2181b489-85a4-4db2-865b-4ac61e38ca5d",
+     "name": "p",
+     "title": "Припуск",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Входные параметры для расчета",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "6d04b9b5-b9bd-49cf-a4ea-4892ccbafc81",
+     "name": "d_b",
+     "title": "D или B,  диаметр (ширина) детали",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Входные параметры для расчета",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "0b1e5140-02ad-43aa-8f26-4955a78939e9",
+     "name": "l",
+     "title": "L, размер длины рабочего хода",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Входные параметры для расчета",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "dcc51ea9-b0d8-4cdf-b86d-1821dd050f2f",
+     "name": "l1",
+     "title": "l1, длина врезания/перебег",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Входные параметры для расчета",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "249397a1-7965-4926-be3c-76e9cdc401a5",
+     "name": "pi",
+     "title": "ПИ, номер позиции инструментальной наладки",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "0894dbe2-e104-4334-9042-07cedcecdc27",
+     "name": "t",
+     "title": "t, глубина резания",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "0792756f-cd6c-4ec3-9a28-f758e218e486",
+     "name": "i",
+     "title": "i, количество проходов",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "307d87c9-2313-46af-9ba7-c28b7dd4a150",
+     "name": "sm",
+     "title": "Sм, минутная подача",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "29b6cd3c-28fd-48fd-8adb-8c9cf140713b",
+     "name": "v",
+     "title": "V, скорость резания",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "ccf25b19-efd7-4499-aa33-73b79f04c088",
+     "name": "n",
+     "title": "n, число оборотов шпинделя",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "29b37c6d-cf06-41b5-9bd6-9f53dc41b548",
+     "name": "power",
+     "title": "N, мощность резания",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "5d324c8b-b17c-4fd0-8dda-586a9d152627",
+     "name": "guidelines",
+     "title": "Особые указания",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "06e057b4-b6a6-4e07-b823-acb4e115db3c",
+   "name": "regrez_for_holes",
+   "title": "Режимы для обработки отверстий",
+   "parent": "196d2cc3-9d26-fe6d-2381-ae0298a30745",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "p",
+    "d_b",
+    "l",
+    "l1",
+    "pi",
+    "t",
+    "i",
+    "sm",
+    "v",
+    "n",
+    "power",
+    "guidelines",
+    "showme",
+    "afterconstruction"
+   ],
+   "attributes": [
+    {
+     "guid": "30def36b-7817-45c1-b499-14ce32d0ba9d",
+     "name": "so",
+     "title": "So, подача на оборот",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "d0218b16-ff53-4368-9f8a-221fd2a51964",
+     "name": "axial_force",
+     "title": "P, осевая сила",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "999c6672-17c4-490c-91f7-fdb62f1ca35c",
+   "name": "regrez_milling",
+   "title": "Режимы резания при фрезеровании",
+   "parent": "196d2cc3-9d26-fe6d-2381-ae0298a30745",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "p",
+    "d_b",
+    "l",
+    "l1",
+    "pi",
+    "t",
+    "i",
+    "sm",
+    "v",
+    "n",
+    "power",
+    "guidelines",
+    "showme",
+    "afterconstruction"
+   ],
+   "attributes": [
+    {
+     "guid": "c2ff38bf-24e7-4625-8d2e-fe945443c13b",
+     "name": "sz",
+     "title": "Sz, подача на зуб",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "7cd0a934-0ccd-4da9-91e4-522437315ac1",
+     "name": "sp",
+     "title": "Sпер, периодическая подача на строку",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "62b0dd85-790e-43be-9875-f09474bb695f",
+     "name": "p_b",
+     "title": "Пmax*В (для фрезерования концевыми фрезами)",
+     "type": "measure",
+     "kind": "computed",
+     "group": "",
+     "aux": "p_b_get"
+    }
+   ]
+  },
+  {
+   "guid": "f225606c-41c7-43bb-973d-a19a7e69dd5e",
+   "name": "regrez_shlif",
+   "title": "Режимы резания при шлифовании",
+   "parent": "196d2cc3-9d26-fe6d-2381-ae0298a30745",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "p",
+    "d_b",
+    "l",
+    "l1",
+    "pi",
+    "t",
+    "i",
+    "sm",
+    "v",
+    "n",
+    "power",
+    "guidelines",
+    "showme",
+    "afterconstruction"
+   ],
+   "attributes": [
+    {
+     "guid": "4360f169-95ad-4c40-9abf-5fceb2ad29b5",
+     "name": "dkr",
+     "title": "Dкр, диаметр шлифовального круга",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Входные параметры для расчета (дополнительно)",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "ef93a2ed-fe81-4317-942f-d40b65c58678",
+     "name": "bkr",
+     "title": "Bкр, высота шлифовального круга",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Входные параметры для расчета (дополнительно)",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "30def36b-7817-45c1-b499-14ce32d0ba9d",
+     "name": "so",
+     "title": "So, подача на оборот",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "aefb4873-9448-46b8-b9c4-eceeb7e792e1",
+     "name": "vkr",
+     "title": "Vкр, скорость шлифовального круга",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "8966b051-e9ff-453d-aa8e-ba46d0f6860b",
+     "name": "vzag",
+     "title": "Vз, скорость вращения заготовки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "0e193942-5b73-4944-aace-55d09d803698",
+     "name": "nkr",
+     "title": "Nкр, частота вращения шлифовального круга",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "39ce7516-9698-4623-b916-44b69b605158",
+     "name": "nzag",
+     "title": "Nз, частота вращения заготовки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "498439dc-f44f-4ec2-8966-a7b3054c9d66",
+     "name": "tm",
+     "title": "tм, подача на глубину(врезание) подача в минуту",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "4e311de6-5bbc-4bc2-91cc-80f2be937369",
+     "name": "to",
+     "title": "to, подача на глубину(врезание) подача за один оборот",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "ab439737-e24e-4008-b471-5b43cb6cae37",
+     "name": "tx",
+     "title": "tх, подача на глубину(врезание) за одинарный ход стола",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "99eda60c-85f5-4edc-a14d-65bb4484283f",
+     "name": "t0",
+     "title": "T0, основное технологическое время",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "8b762630-f186-4f0c-8451-0d1a136e2df7",
+     "name": "spr",
+     "title": "Sпр, продольная скорость стола",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "bcc0bab3-c726-4e2e-a329-75279e1e209b",
+     "name": "spop",
+     "title": "Sпоп, поперечная подача стола",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "43e18b69-e619-4263-a02f-15be44dd43c6",
+   "name": "regrez_turning",
+   "title": "Режимы резания при точении",
+   "parent": "196d2cc3-9d26-fe6d-2381-ae0298a30745",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "p",
+    "d_b",
+    "l",
+    "l1",
+    "pi",
+    "t",
+    "i",
+    "sm",
+    "v",
+    "n",
+    "power",
+    "guidelines",
+    "showme",
+    "afterconstruction"
+   ],
+   "attributes": [
+    {
+     "guid": "30def36b-7817-45c1-b499-14ce32d0ba9d",
+     "name": "so",
+     "title": "So, подача на оборот",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "25dbc8a6-c866-40a5-b0b7-962f936efdaa",
+   "name": "soldering_mode",
+   "title": "Режимы пайки",
+   "parent": "0cdff427-0429-4adb-8024-82a9a16742e8",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme"
+   ],
+   "attributes": [
+    {
+     "guid": "37329cbc-0176-4529-85cb-4b62c1dbd10e",
+     "name": "ps",
+     "title": "ПС, обозначение паяльного шва",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "65a41379-999d-4521-95c8-b28665f89c86",
+     "name": "tn",
+     "title": "Tн, время нагрева при пайке",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "525ea0f2-0ce7-4aed-be63-d3a814ef9c31",
+     "name": "toh",
+     "title": "Tох, время охлаждения при пайке",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "0fe71a1f-516d-4411-8800-b570a238dffd",
+     "name": "comment",
+     "title": "Комментарий",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "cb4dad7f-75da-4146-a532-ddb3b1905534",
+     "name": "v",
+     "title": "V, скорость перемещения",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "bde645cc-6f00-4a5c-bf49-8c56e37e53b9",
+     "name": "qg",
+     "title": "Qг, расход газа",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "bd958629-48b4-4dbf-8b5b-af651e9b5dfa",
+     "name": "nm",
+     "title": "Номер наконечника (мундштука)",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "5a5c81f4-6c54-46df-b788-f37b0ccb4c47",
+     "name": "vk",
+     "title": "Vк, скорость движения конвейера",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "eec9764c-35b1-4f77-afbf-a348f0bb21ba",
+     "name": "vn",
+     "title": "Vн, скорость нагрева при пайке",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "937f88c1-caa9-4eb4-922e-f8e173b28f78",
+     "name": "temp_iv",
+     "title": "Температура изотермической выдержки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "7b60a39f-492a-45d8-b2ab-4608c59c32f3",
+     "name": "temp_p",
+     "title": "Температура пайки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "4ea76feb-5747-46de-860e-efa306a4f1c4",
+     "name": "time_iv",
+     "title": "Tив, время изотермической выдержки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "01475de6-bc2b-402f-b6c3-32f577f197e8",
+     "name": "time_v",
+     "title": "Tв, время выдержки при пайке",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "b8d1b71b-6b7a-4fbd-b37a-a846848a3be6",
+     "name": "fd",
+     "title": "Fд, усилие сжатия паяемых деталей",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "7af3aef7-c2bd-4bad-bbb8-b1485feda6d0",
+     "name": "po",
+     "title": "Pо, остаточное давление в рабочей камере",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "f1810610-8b8a-49ab-aa6e-8327f5df43e8",
+     "name": "lp",
+     "title": "lп, расстояние от источника энергии до поверхности",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "ef299b5f-145b-4b9c-a4f7-5c7739e6a388",
+     "name": "s",
+     "title": "s, площадь облучаемой зоны",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "3c6158ba-0c07-448f-b220-d7f247c28fef",
+   "name": "arc_brazing",
+   "title": "Электро-дуговая и плазменная пайка",
+   "parent": "25dbc8a6-c866-40a5-b0b7-962f936efdaa",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "ps",
+    "qg",
+    "nm",
+    "tn",
+    "toh",
+    "v",
+    "vk",
+    "vn",
+    "temp_iv",
+    "temp_p",
+    "time_iv",
+    "time_v",
+    "fd",
+    "po",
+    "comment",
+    "lp",
+    "s",
+    "afterconstruction"
+   ],
+   "attributes": [
+    {
+     "guid": "677ffb34-f508-45ef-89fa-a9b66aac8db5",
+     "name": "de",
+     "title": "DЭ, диаметр электрода",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "11b096ef-7308-4f88-bbc7-815eec714028",
+     "name": "ds",
+     "title": "DС, диаметр сопла",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "4a042b60-9e70-41b2-9f4b-58f99e25c613",
+     "name": "p",
+     "title": "П, обозначение полярности",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": "П\r\nО"
+    },
+    {
+     "guid": "04c7274e-73b9-4a96-9309-feacba3a8430",
+     "name": "l",
+     "title": "l, расстояние от торца электрода до поверхности",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "a1f991f2-c317-4c95-ad78-3a8bbcc50c41",
+     "name": "ud",
+     "title": "Uд, напряжение дуги",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "2b3e9b38-3d3f-40ae-ab75-938e6ee6cec0",
+     "name": "id",
+     "title": "Iд, сила тока дуги",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "0615c0f2-d00c-4a09-b06f-ca9ed0e8118e",
+     "name": "u",
+     "title": "Угол наклона горелки или электрода",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "dc225269-f9ad-436c-b2af-ffcfc894804c",
+     "name": "f",
+     "title": "F, сжимающее усилие на электродах",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "42a95e6e-bdd8-463c-ae31-b1fd329e8796",
+   "name": "electro_soldering",
+   "title": "Пайка электронным лучом",
+   "parent": "25dbc8a6-c866-40a5-b0b7-962f936efdaa",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "ps",
+    "v",
+    "tn",
+    "toh",
+    "po",
+    "qg",
+    "nm",
+    "vk",
+    "vn",
+    "temp_iv",
+    "temp_p",
+    "time_iv",
+    "time_v",
+    "fd",
+    "lp",
+    "s",
+    "comment",
+    "afterconstruction"
+   ],
+   "attributes": [
+    {
+     "guid": "9926a1fb-cb16-4c55-a7d7-54fbf2db1355",
+     "name": "uu",
+     "title": "Uу, ускоряющее напряжение",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "53743f45-0b97-405c-ac9f-7be9e387ecc8",
+     "name": "if",
+     "title": "Iф, сила тока фокусирующей катушки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "841f6980-ce2d-4daf-ab37-f8c37b74a04e",
+     "name": "ie",
+     "title": "Iэ, сила тока эмиссии",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "b5a7c627-ca9f-4cbb-884f-e5536d21aee4",
+   "name": "flame_soldering",
+   "title": "Газопламенная пайка или паяльником",
+   "parent": "25dbc8a6-c866-40a5-b0b7-962f936efdaa",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "ps",
+    "v",
+    "qg",
+    "nm",
+    "tn",
+    "toh",
+    "comment",
+    "vk",
+    "vn",
+    "temp_iv",
+    "temp_p",
+    "time_iv",
+    "time_v",
+    "fd",
+    "po",
+    "lp",
+    "s"
+   ],
+   "attributes": [
+    {
+     "guid": "b4710dc8-aaa4-4a7a-8189-e633c147899e",
+     "name": "vp",
+     "title": "Vп, скорость подачи припоя",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "0ed8a126-0770-4f2b-856c-a5d93fa5d74e",
+     "name": "tpp",
+     "title": "Температура предварительного подогрева",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "a400b06f-bb88-4aa1-85b8-9918ce48f9bd",
+     "name": "tzh",
+     "title": "Температура жала паяльника",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "a7c04bf2-87e5-4b27-a73d-ef66f6cadf77",
+     "name": "pl",
+     "title": "Вид пламени",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": "норм.\r\nокисл.\r\nнаугл."
+    }
+   ]
+  },
+  {
+   "guid": "15b8b147-e020-4392-a80b-c5dd776371ad",
+   "name": "furnace_soldering",
+   "title": "Пайка в печи",
+   "parent": "25dbc8a6-c866-40a5-b0b7-962f936efdaa",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "ps",
+    "qg",
+    "tn",
+    "toh",
+    "vk",
+    "vn",
+    "temp_iv",
+    "temp_p",
+    "time_iv",
+    "time_v",
+    "fd",
+    "po",
+    "comment",
+    "v",
+    "nm",
+    "lp",
+    "s"
+   ],
+   "attributes": [
+    {
+     "guid": "f83a311e-d78c-491a-b081-86f840214ec3",
+     "name": "sr",
+     "title": "Вид среды в печах",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "421b5a3f-766d-41a5-93ab-71a64f8ac729",
+     "name": "temp_r",
+     "title": "Точка росы газа",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "6f9b9f88-27bc-488a-af0a-03a4e0ab0a72",
+   "name": "high_frequency_brazing",
+   "title": "Индукционная пайка",
+   "parent": "25dbc8a6-c866-40a5-b0b7-962f936efdaa",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "ps",
+    "v",
+    "tn",
+    "toh",
+    "vn",
+    "temp_p",
+    "qg",
+    "nm",
+    "vk",
+    "temp_iv",
+    "time_iv",
+    "time_v",
+    "fd",
+    "po",
+    "comment",
+    "lp",
+    "s",
+    "afterconstruction"
+   ],
+   "attributes": [
+    {
+     "guid": "93a954c7-e283-40e6-ab5e-c33e7b9ca44d",
+     "name": "li",
+     "title": "lи, зазор между индуктором и изделием",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "6fe2af05-00ba-49a3-b1da-c63227905fb1",
+     "name": "ng",
+     "title": "Nг, мощность генератора",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "c061de1b-cbe7-4b1f-a52d-803001bcdc62",
+     "name": "ii",
+     "title": "Iи, сила тока индуктора",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "9f2c39d7-f57a-4394-b1a0-9c2053e51cba",
+     "name": "ig",
+     "title": "Iг, сила тока генератора",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "6f5db0ec-6df6-4755-9cb5-5bf9e49588fd",
+     "name": "ug",
+     "title": "Uг, напряжение генератора",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "04f58a42-2df0-44fb-9b75-cc4b195f3807",
+     "name": "ui",
+     "title": "Uи, напряжение индуктора",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "9b573070-08bc-43aa-87ad-17bd6cf4cfd0",
+   "name": "optical_soldering",
+   "title": "Пайка оптическим излучением",
+   "parent": "25dbc8a6-c866-40a5-b0b7-962f936efdaa",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "ps",
+    "v",
+    "tn",
+    "toh",
+    "qg",
+    "nm",
+    "vk",
+    "vn",
+    "temp_iv",
+    "temp_p",
+    "time_iv",
+    "time_v",
+    "fd",
+    "po",
+    "lp",
+    "s",
+    "comment",
+    "afterconstruction"
+   ],
+   "attributes": [
+    {
+     "guid": "6c542bf0-eba9-47c8-b6b7-8245031bee7b",
+     "name": "f",
+     "title": "f, частота импульсов",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "ea74774c-94b0-437c-8952-f9e8c9fb5193",
+     "name": "uil",
+     "title": "Uил, напряжение излучателя",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "468771bb-74c4-4209-81e6-b234b0002bbc",
+     "name": "pm",
+     "title": "ПМ, максимальная плотность лучистого потока",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "035d3cae-3599-42ab-8f24-66437b872a2e",
+     "name": "pls",
+     "title": "Плс, средняя плотность лучистого потока",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "2047956f-3a88-4941-a1e4-e3df27590fb4",
+     "name": "w",
+     "title": "W, вид концентрированной энергии",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": "инфр. и.\r\nизл. лаз.\r\nсф. св. л."
+    }
+   ]
+  },
+  {
+   "guid": "bdc4e3e5-922d-45ee-ae77-c2267cfc1ae2",
+   "name": "reflowing",
+   "title": "Пайка волной или погружением",
+   "parent": "25dbc8a6-c866-40a5-b0b7-962f936efdaa",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "ps",
+    "tn",
+    "toh",
+    "vk",
+    "temp_p",
+    "time_v",
+    "comment",
+    "v",
+    "qg",
+    "nm",
+    "vn",
+    "temp_iv",
+    "time_iv",
+    "fd",
+    "po",
+    "lp",
+    "s",
+    "afterconstruction"
+   ],
+   "attributes": [
+    {
+     "guid": "e55ada4c-8ffd-4349-8a3b-b9891ff4fb7e",
+     "name": "qvf",
+     "title": "qвф, расход воздуха при пенном флюсовании",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "488fe7b8-570c-41ff-8962-2e286ea298e4",
+     "name": "pf",
+     "title": "Pф, давление струи флюса",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "5b2755f2-14ca-45fd-b2c1-2fe03369d388",
+     "name": "uk",
+     "title": "Ук, угол наклона конвейера",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "223cd500-4cf4-4fad-92f6-2120be6f720d",
+     "name": "vpi",
+     "title": "Vпи, скорость подъема изделия",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "bf4b48a0-d277-4ae6-9bab-1084205fe018",
+     "name": "fv",
+     "title": "fв, частота вибрации изделия при подъеме",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "99971cb9-94ba-4b2c-be80-9db0ff40cf05",
+     "name": "a",
+     "title": "A, амплитуда вибрации изделия",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "4dd992ef-0283-42b8-aba4-29f20a95ee5f",
+   "name": "resistance_soldering",
+   "title": "Пайка электросопротивлением",
+   "parent": "25dbc8a6-c866-40a5-b0b7-962f936efdaa",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "ps",
+    "tn",
+    "toh",
+    "temp_iv",
+    "time_iv",
+    "fd",
+    "v",
+    "qg",
+    "nm",
+    "vk",
+    "vn",
+    "temp_p",
+    "time_v",
+    "po",
+    "comment",
+    "lp",
+    "s",
+    "afterconstruction"
+   ],
+   "attributes": [
+    {
+     "guid": "c73ea6dc-cae2-4f0f-963f-bc86d453d121",
+     "name": "fpr",
+     "title": "Fпр, предварительное усилие сжатия",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "d253f0f7-f276-4da4-949c-aea45b63903d",
+     "name": "tpr",
+     "title": "Tпр, время приложения предварительного усилия",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "7bf57493-54b0-4e18-85ab-4cb0657302f5",
+     "name": "i1",
+     "title": "I1, сила тока первого испульса",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "1c3213e6-5b0f-4168-a8c3-dd21ea7b9e15",
+     "name": "fs",
+     "title": "Fс, усилие сжатия при пайке",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "35e0b625-c278-421b-b106-9edbabfac2e8",
+     "name": "ip",
+     "title": "Iп, сила тока при пайке",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "7ba67d33-0103-4c5c-a40d-23cb893d8cf8",
+     "name": "fiv",
+     "title": "Fив, усилие сжатия при изотермической выдержке",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "39538634-beb2-419d-b534-9af3660f6564",
+     "name": "iiv",
+     "title": "Iив, сила тока при изотермической выдержке",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "7e6b1722-fbdb-4924-9a77-460ec4a8e610",
+   "name": "svr_mode",
+   "title": "Сварка",
+   "parent": "0cdff427-0429-4adb-8024-82a9a16742e8",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "mode_string"
+   ],
+   "attributes": [
+    {
+     "guid": "16ce18b3-276c-4258-af8d-d3acc142a8fb",
+     "name": "ps",
+     "title": "ПС, обозначение положения сварки",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "ef23178a-5f4d-47c2-9168-63bd85f5cd0b",
+     "name": "np",
+     "title": "НП, номер прохода для многослойных сварных швов",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "7eca007f-3816-417e-955e-b6d092716eba",
+     "name": "u",
+     "title": "U, напряжение дуги",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "f285737e-08a6-481c-b150-940941d73975",
+     "name": "i",
+     "title": "I, сила сварочного тока",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "6078fbce-200d-42c9-8162-9a69a5e22408",
+     "name": "vc",
+     "title": "Vc, скорость сварки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "d19525df-ec03-4497-ab26-62fdf1561c0b",
+     "name": "vp",
+     "title": "Vп, скорость подачи примадочного металла",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "40143b93-25ab-432a-a3a2-bc940c703d3e",
+     "name": "qoz",
+     "title": "qоз, расход защитного газа для основной защиты",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "d852216d-2b5d-4d0e-8c61-4399ac74e8d8",
+     "name": "qdz",
+     "title": "qдз, расход защитного газа для дополнительной защиты",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "dd4ab868-d452-44f3-9af4-597071251d00",
+     "name": "ti",
+     "title": "Ти, длительность импульса сварочного тока",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "0db8f1b1-a4d6-4c94-be33-afe603a897d6",
+     "name": "tp",
+     "title": "Тп, длительность паузы между импульсами",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "98c1b340-25a3-4f5b-84e1-bebb59c18182",
+     "name": "comment",
+     "title": "Комментарий",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "8fbf33e5-43b0-43b3-8f2b-1917e5239abb",
+     "name": "fpr",
+     "title": "Fпр, предварительное усилие сжатия",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "6954262d-de69-4815-9e40-6ebb2f8fd2dc",
+     "name": "i1",
+     "title": "I1, сила тока первого импульса",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "20d71ce2-1725-49ec-87e8-73f70afdf752",
+     "name": "f1",
+     "title": "F1, сварочное усилие сжатия при первом импульсе",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "e14abb96-ee0c-492b-8169-30fc613e8cfc",
+     "name": "t1",
+     "title": "T1, длительность первого импульса",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "129389b0-35c7-4dd1-8c27-592266fced44",
+     "name": "i2",
+     "title": "I2, сила тока второго импульса",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "848fddb5-ec6e-470a-ab1f-fdbeea3f555f",
+     "name": "f2",
+     "title": "F2, сварочное усилие сжатия при втором импульсе",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "156a1e83-7961-45ca-82f5-68265d2c8515",
+     "name": "t2",
+     "title": "T2, длительность второго импульса",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "b4894b7d-07bb-4398-8c2f-b0b47bed6700",
+     "name": "lus",
+     "title": "lус, установочная длина заготовки",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "0bebb31f-d89f-4dc8-bd05-4ac0c63be408",
+     "name": "fk",
+     "title": "Fк, ковочное усилие сжатия",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "8e2ed44a-5714-4bcf-b501-85319a8b3dca",
+     "name": "tk",
+     "title": "Tк, длительность приложения ковочного усилия",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "84dc9605-86d9-48c8-b084-ca0c52e4ea05",
+     "name": "pr",
+     "title": "Пр, общий припуск",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "43b580fd-2ee6-4e01-98fd-f4ddd1e9b005",
+     "name": "pr1",
+     "title": "Пр1, припуск на оплавление",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "babf958f-c4a4-482b-935a-18f8a504b5bf",
+   "name": "arc_welding",
+   "title": "Дуговая сварка",
+   "parent": "7e6b1722-fbdb-4924-9a77-460ec4a8e610",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "mode_string",
+    "ps",
+    "np",
+    "u",
+    "i",
+    "vc",
+    "vp",
+    "qoz",
+    "qdz",
+    "ti",
+    "tp",
+    "comment",
+    "fpr",
+    "i1",
+    "f1",
+    "t1",
+    "f2",
+    "t2",
+    "i2",
+    "lus",
+    "fk",
+    "tk",
+    "pr",
+    "pr1"
+   ],
+   "attributes": [
+    {
+     "guid": "27aa3cff-c891-491f-b6bb-ec3bec2bd3f7",
+     "name": "dc",
+     "title": "DC, диаметр сопла для сварки в защитных газах",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "aeb0cb33-e099-4cb7-9260-856e8d10be0e",
+     "name": "lc",
+     "title": "lc, расстояние от торца сопла до поверхности",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "18de04d9-86d9-4216-a5c7-271f6f74b080",
+     "name": "le",
+     "title": "lэ, вылет электрода",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "706e68d2-a3a9-4dc5-b225-6e134d819cf4",
+     "name": "pl",
+     "title": "Обозначение полярности",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": "П\r\nО"
+    },
+    {
+     "guid": "b87e7c8c-f975-4817-9823-4c4f8777b2d2",
+     "name": "qk",
+     "title": "qк, расход защитного газа для защиты корня шва",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "08e9d02d-347e-46f5-8859-75fd93fc24d0",
+   "name": "butt_seam_welding",
+   "title": "Контактная стыковая сварка",
+   "parent": "7e6b1722-fbdb-4924-9a77-460ec4a8e610",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "mode_string",
+    "lus",
+    "pr",
+    "pr1",
+    "u",
+    "i1",
+    "f1",
+    "t1",
+    "i2",
+    "f2",
+    "t2",
+    "fk",
+    "ps",
+    "tk",
+    "comment",
+    "np",
+    "i",
+    "vc",
+    "vp",
+    "qoz",
+    "qdz",
+    "ti",
+    "tp",
+    "fpr"
+   ],
+   "attributes": [
+    {
+     "guid": "ae7ce5f0-7469-4a92-99f4-2020d0c586ea",
+     "name": "fzazh",
+     "title": "Fзаж, усилие зажатия стыковой машины",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "7b6f097f-cd05-4062-bad2-405ccff30b3b",
+     "name": "vo",
+     "title": "Vо, скорость оплавления",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "cc906d00-265c-419c-9ba5-0fb30f5e78e8",
+   "name": "butt_welding",
+   "title": "Контактная сварка",
+   "parent": "7e6b1722-fbdb-4924-9a77-460ec4a8e610",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "mode_string",
+    "u",
+    "fpr",
+    "i1",
+    "f1",
+    "t1",
+    "tp",
+    "i2",
+    "f2",
+    "t2",
+    "fk",
+    "tk",
+    "vc",
+    "ps",
+    "np",
+    "i",
+    "vp",
+    "qoz",
+    "qdz",
+    "ti",
+    "comment",
+    "lus",
+    "pr",
+    "pr1"
+   ],
+   "attributes": [
+    {
+     "guid": "40a2de9a-1234-45b6-87b0-4afe2eeec633",
+     "name": "tpr",
+     "title": "Tпр, длительность приложения предварительного усилия сжатия",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "daaa0111-8941-48f9-b8a5-9dab402203aa",
+     "name": "e",
+     "title": "E, емкость конденсаторов",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "5bc29e2d-a82c-45b5-bf08-d88205993e63",
+   "name": "diffusion_welding",
+   "title": "Диффузионная сварка",
+   "parent": "7e6b1722-fbdb-4924-9a77-460ec4a8e610",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "mode_string",
+    "fpr",
+    "f2",
+    "t2",
+    "comment",
+    "ps",
+    "np",
+    "u",
+    "i",
+    "vc",
+    "vp",
+    "qoz",
+    "qdz",
+    "ti",
+    "tp",
+    "i1",
+    "f1",
+    "t1",
+    "i2",
+    "lus",
+    "fk",
+    "tk",
+    "pr",
+    "pr1"
+   ],
+   "attributes": [
+    {
+     "guid": "7b9413e2-043d-4ca9-ae84-3dbf34cec59d",
+     "name": "pv",
+     "title": "Pв, давление в камере после вакуумирования",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "dc322aff-4201-4f24-b61e-db2b23bd2b66",
+     "name": "tra",
+     "title": "Температура сварки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "bf5a85da-2928-4191-a9d4-194c0e503614",
+     "name": "vn",
+     "title": "Vн, скорость нагрева",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "f1a35c72-0b6b-4d84-a45a-3ff577d1a47b",
+     "name": "voh",
+     "title": "Vох, скорость охлаждения",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "2e15e5bf-9728-46f1-9364-1cdd573e26ed",
+   "name": "electro_beam_welding",
+   "title": "Электронно-лучевая сварка",
+   "parent": "7e6b1722-fbdb-4924-9a77-460ec4a8e610",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "mode_string",
+    "u",
+    "i",
+    "ti",
+    "vc",
+    "vp",
+    "comment",
+    "qdz",
+    "qoz",
+    "np",
+    "ps",
+    "tp",
+    "fpr",
+    "i1",
+    "f1",
+    "t1",
+    "f2",
+    "t2",
+    "i2",
+    "lus",
+    "fk",
+    "tk",
+    "pr",
+    "pr1"
+   ],
+   "attributes": [
+    {
+     "guid": "e9a3922e-20ce-48e2-9edb-ddec398d5ee8",
+     "name": "lp",
+     "title": "lп, расстояние от среза электронной пушки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "6bf2cea0-b4a6-4bc8-b612-2be070d66e17",
+     "name": "if",
+     "title": "Iф, сила тока фокусирующей катушки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "694b6dd9-ef05-470f-976a-94365a8b7991",
+     "name": "f",
+     "title": "f, частота импульсов",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "86aeac56-cbfc-4cff-8887-778dc364432a",
+   "name": "flame_welding",
+   "title": "Газовая сварка",
+   "parent": "7e6b1722-fbdb-4924-9a77-460ec4a8e610",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "mode_string",
+    "ps",
+    "np",
+    "comment",
+    "u",
+    "i",
+    "vc",
+    "vp",
+    "qoz",
+    "qdz",
+    "ti",
+    "tp",
+    "fpr",
+    "i1",
+    "f1",
+    "t1",
+    "f2",
+    "t2",
+    "i2",
+    "lus",
+    "fk",
+    "tk",
+    "pr",
+    "pr1"
+   ],
+   "attributes": [
+    {
+     "guid": "785689bb-b9ee-486a-a63d-012fdd7e923e",
+     "name": "nm",
+     "title": "НМ, номер мундштука",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "33445f2e-a059-4819-b322-246f4ebab9ce",
+     "name": "pk",
+     "title": "Pк, давление кислорода",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "13466831-30b8-4fa4-b451-4236bb463ecd",
+     "name": "pg",
+     "title": "Pг, давление горючего газа",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "c3ddfd40-1897-48c4-b4da-bcbe53bafec1",
+   "name": "friction_welding",
+   "title": "Сварка трением",
+   "parent": "7e6b1722-fbdb-4924-9a77-460ec4a8e610",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "mode_string",
+    "lus",
+    "pr",
+    "pr1",
+    "f1",
+    "t1",
+    "f2",
+    "t2",
+    "ps",
+    "np",
+    "u",
+    "i",
+    "vc",
+    "vp",
+    "qoz",
+    "qdz",
+    "ti",
+    "tp",
+    "comment",
+    "fpr",
+    "i1",
+    "i2",
+    "fk",
+    "tk"
+   ],
+   "attributes": [
+    {
+     "guid": "9001ec3a-d5c0-4a94-8052-a874b3e2b21b",
+     "name": "n",
+     "title": "n, частота или угловая скорость оносительного вращения заготовок",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "189c39d1-5eb5-44aa-b372-569e78beca2e",
+   "name": "laser_welding",
+   "title": "Лазерная сварка",
+   "parent": "7e6b1722-fbdb-4924-9a77-460ec4a8e610",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "mode_string",
+    "vc",
+    "qoz",
+    "qdz",
+    "ti",
+    "tp",
+    "comment",
+    "ps",
+    "np",
+    "u",
+    "i",
+    "vp",
+    "fpr",
+    "i1",
+    "f1",
+    "t1",
+    "i2",
+    "f2",
+    "t2",
+    "lus",
+    "fk",
+    "tk",
+    "pr",
+    "pr1"
+   ],
+   "attributes": [
+    {
+     "guid": "f5054264-d949-4708-b166-77e03211d9b9",
+     "name": "n",
+     "title": "N, мощность излучения",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "3a972de7-107b-4037-aaac-39b5bd213ba8",
+     "name": "divergence",
+     "title": "Расходимость луча",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "6f8e2757-b1d9-4948-bb7e-2d74e4c093a8",
+     "name": "dl",
+     "title": "Dл, диаметр луча",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "f10be556-0ca1-492b-b1ab-e53bc9c28b7b",
+     "name": "lf",
+     "title": "Lф, фокусное расстояние",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "66f5d997-be5b-43ba-b3bb-66e001d31830",
+     "name": "lz",
+     "title": "Lз, заглубление фокуса",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "c24ae5d8-eaf7-4110-aa22-e6e8acfc4951",
+   "name": "trm_mode",
+   "title": "Режимы термообработки",
+   "parent": "0cdff427-0429-4adb-8024-82a9a16742e8",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "mode_string"
+   ],
+   "attributes": [
+    {
+     "guid": "deb1a710-4538-4990-a85a-09a4098195ca",
+     "name": "time",
+     "title": "Время",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "1684f7a2-1331-4805-89dc-ff4fa67ee251",
+     "name": "comment",
+     "title": "Комментарий",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "c1f0841f-3f89-40b2-85ae-e8330c040acf",
+   "name": "trm_electric",
+   "title": "Термическая обработка с нагревом токами ВЧ",
+   "parent": "c24ae5d8-eaf7-4110-aa22-e6e8acfc4951",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "time",
+    "mode_string",
+    "comment"
+   ],
+   "attributes": [
+    {
+     "guid": "a6e283b2-78cd-48a9-b205-51734d7f8b2b",
+     "name": "lg",
+     "title": "Ламповый генератор",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "c5743a22-1ae3-43ed-958c-fa8c8131508e",
+     "name": "ia",
+     "title": "IА, сила анодного тока ЛГ",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "b5a54917-677b-4a11-9494-a2654a58a14e",
+     "name": "is",
+     "title": "IС, сила сеточного тока ЛГ",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "bf212ed7-0434-465d-b274-555ea460f579",
+     "name": "ua",
+     "title": "UА, анодное напряжение ЛГ",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "d8a2108a-4a1e-4515-a4d7-73838870c04d",
+     "name": "uk",
+     "title": "UК, напряжение на контуре ЛГ",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "e4f38dbd-0755-409d-93e0-08feff47c11d",
+     "name": "mg",
+     "title": "Машинный генератор",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "7cbe0561-656b-4b7a-b0f8-c4beb65ba754",
+     "name": "ig",
+     "title": "IГ, сила тока МГ",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "3790966c-8ce2-4a75-a929-c5701c6a541f",
+     "name": "iv",
+     "title": "IВ, сила тока возбуждения МГ",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "2e88e9fe-bcde-451f-b1d2-23f3a075ccce",
+     "name": "ug",
+     "title": "UГ, напряжение МГ",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "0163047c-d6be-4a05-832a-951c11cfa223",
+     "name": "un",
+     "title": "UN, напряжение на индукторе МГ",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "8b1405e6-18e9-4854-b4e3-281fcc983ee7",
+     "name": "ng",
+     "title": "NГ, потребляемая мощность МГ",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "84505fca-668c-4657-bb36-020c43c7c9ce",
+   "name": "trm_general",
+   "title": "Термическая обработка с общими способами нагрева",
+   "parent": "c24ae5d8-eaf7-4110-aa22-e6e8acfc4951",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "time",
+    "comment"
+   ],
+   "attributes": [
+    {
+     "guid": "daa12e1e-235a-4ba8-a6b9-4f31b93fd589",
+     "name": "ambient",
+     "title": "Среда",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": "\r\nВоздух\r\nПродукты сгорания\r\nСоль"
+    },
+    {
+     "guid": "cf8a002f-c7cc-489a-8fdb-a8f318d71d72",
+     "name": "temperature",
+     "title": "Температура среды",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "169e8b71-e484-4e2b-af89-51f0599f4e0e",
+     "name": "speed",
+     "title": "Скорость",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "f6adee50-c832-4945-9ece-e454da47097f",
+     "name": "hardness",
+     "title": "Твердость изделия после термообработки",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "997b2bac-36d1-4ba1-8763-2951e760f270",
+   "name": "trm_laser",
+   "title": "Термическая обработка с лазерным излучением",
+   "parent": "c24ae5d8-eaf7-4110-aa22-e6e8acfc4951",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "mode_string",
+    "showme",
+    "time",
+    "comment"
+   ],
+   "attributes": [
+    {
+     "guid": "e1e35dfd-10dd-442b-a23d-07db6d97481d",
+     "name": "nizl",
+     "title": "Nизл, мощность излучения",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "f605fcbc-6517-42d8-8921-83f14650360a",
+     "name": "ray_v",
+     "title": "Скорость перемещения луча",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "c43003a2-dae7-4e95-b16f-c14e7248db02",
+     "name": "spot_d",
+     "title": "Диаметр пятна луча",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "99d8063d-0d23-4ea4-b815-d28095c0be7e",
+   "name": "norm_param",
+   "title": "Параметры расчета",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "47e0135f-90cf-4a07-9f0d-0551d3f65881",
+     "name": "location",
+     "title": "Идентификатор параметра",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "de86bd65-5a51-4863-a582-081a0842439e",
+     "name": "value",
+     "title": "Значение (число)",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "001b2bc3-d0c4-40bb-9098-5de197d24789",
+     "name": "value_str",
+     "title": "Значение (строка)",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "4b105420-b6ef-4b1c-9ca4-fcd32cde58a0",
+   "name": "norm_var",
+   "title": "Переменная карты",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "da9e7675-73b5-44e3-b398-9d5c742c9f63",
+     "name": "obozn",
+     "title": "Обозначение",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "6b7bd628-335b-4bbe-b184-e5b48d215f9b",
+     "name": "name",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "ae7517c8-b4ad-43ab-b9c2-4ece44eddc15",
+     "name": "value",
+     "title": "Значение",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "d0d7b094-af44-4069-8359-c73975bf68f1",
+     "name": "location_table",
+     "title": "location таблицы",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "c4496d22-0974-4eae-9d05-950e6fc9aa09",
+     "name": "index_pos",
+     "title": "№ позиции и индекс поля",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "7d36be26-e076-445e-8846-f109b244a503",
+     "name": "location",
+     "title": "Location переменной",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "d6378edf-4b66-4629-bc8a-4710fee1bc72",
+   "name": "process",
+   "title": "Процесс",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [
+    "ctl_acoustic",
+    "ctl_magnetic",
+    "ctl_penetrative",
+    "ctl_radiative"
+   ],
+   "truncated": false,
+   "inherited": [],
+   "attributes": []
+  },
+  {
+   "guid": "8f78eac0-7283-4ee8-a8b5-30f5d989e578",
+   "name": "operation",
+   "title": "Технологическая операция",
+   "parent": "d6378edf-4b66-4629-bc8a-4710fee1bc72",
+   "children": [
+    "adapter",
+    "calculation",
+    "cnc_program",
+    "hardware",
+    "instruction",
+    "material",
+    "norm_map",
+    "pkg_assemblyelement",
+    "pkg_material",
+    "protect_tool",
+    "sketch",
+    "step",
+    "tool",
+    "worker"
+   ],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "40d987c1-7cbb-40d9-a06d-e3057c6ca9ab",
+     "name": "indexoper",
+     "title": "Номер операции",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "94cff7f2-4779-4c99-abf6-a16464ffd037",
+     "name": "operid",
+     "title": "Операция",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "bbb669ab-7f17-467a-ac6c-95c490a766c6",
+     "name": "kodoper",
+     "title": "Код операции",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "304c0d48-8404-484a-89f1-753cb53b5a7f",
+     "name": "nameoper",
+     "title": "Операция",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "8601e39c-e54b-4598-a71b-d68aa9b677de",
+     "name": "texnolog",
+     "title": "Разработал",
+     "type": "string",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "2209ed07-7082-45c1-82b7-f4be85e3a82b",
+     "name": "data",
+     "title": "Разработал - Дата",
+     "type": "date",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "b65c1849-a0a7-45c1-a2e8-d55db99cc5b1",
+     "name": "audittp",
+     "title": "Проверил",
+     "type": "string",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "a28f72eb-4cbe-4d1b-b444-4f7c3c63cee8",
+     "name": "data_audittp",
+     "title": "Проверил - Дата ",
+     "type": "date",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "fd845645-2434-41d0-bef9-90a0c57e9b00",
+     "name": "datacontroltp",
+     "title": "Утвердил - Дата",
+     "type": "date",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "30978751-fc67-4968-8640-e7e766faa71e",
+     "name": "controltp",
+     "title": "Утвердил",
+     "type": "string",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "cc0dec08-b1f5-4315-a943-c97f9a78c599",
+     "name": "btk",
+     "title": "Начальник БТК",
+     "type": "string",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "c2103a17-dbdf-49ea-9d1f-9d0685f0b97c",
+     "name": "data_btk",
+     "title": "Начальник БТК - Дата",
+     "type": "date",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "4ce50fc6-e5b0-485c-83e5-0550c39f3231",
+     "name": "ncontrol",
+     "title": "Н.контр.",
+     "type": "string",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "4d6f3e58-e8cd-4cbc-9635-1b54938e55b9",
+     "name": "data_ncontrol",
+     "title": "Н.контр. - Дата",
+     "type": "date",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "fa97a657-1aeb-499e-84b0-9c594b7be322",
+     "name": "useassignmentfromtp",
+     "title": "Использовать лист согласования с ТП",
+     "type": "boolean",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "bd0017a0-d9a4-4dea-b436-536c44e07da5",
+     "name": "numbox",
+     "title": "Номер цеха",
+     "type": "string",
+     "kind": "stored",
+     "group": "Цех/участок",
+     "aux": ""
+    },
+    {
+     "guid": "cf799347-6ce4-4386-8603-8e1739192d74",
+     "name": "namebox",
+     "title": "Наименование цеха",
+     "type": "string",
+     "kind": "stored",
+     "group": "Цех/участок",
+     "aux": ""
+    },
+    {
+     "guid": "d21821bc-c6cc-426d-a18d-c1aa0a0fb74b",
+     "name": "numych",
+     "title": "Номер участка",
+     "type": "string",
+     "kind": "stored",
+     "group": "Цех/участок",
+     "aux": ""
+    },
+    {
+     "guid": "58cc3047-6006-4a9b-a097-259a49486fe2",
+     "name": "nameych",
+     "title": "Наименование участка",
+     "type": "string",
+     "kind": "stored",
+     "group": "Цех/участок",
+     "aux": ""
+    },
+    {
+     "guid": "0d3b1492-dd15-430b-9957-5e3b04c0c113",
+     "name": "plantid",
+     "title": "Цех/Участок",
+     "type": "string",
+     "kind": "stored",
+     "group": "Цех/участок",
+     "aux": ""
+    },
+    {
+     "guid": "66bfa71f-0c3a-4c4d-99e0-c1e115fe32e7",
+     "name": "worker_place",
+     "title": "Рабочее место",
+     "type": "string",
+     "kind": "stored",
+     "group": "Цех/участок",
+     "aux": ""
+    },
+    {
+     "guid": "db58f071-75f4-4ae7-b3b9-87f942fd0b96",
+     "name": "codettp",
+     "title": "Шифр типового ТП",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "23e3ee33-04ce-42ec-bf58-8782d48317dc",
+     "name": "infoper",
+     "title": "Содержание операции",
+     "type": "text",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "bf2be48b-ef42-4b1e-b03f-b86ade19a4fc",
+     "name": "numiot",
+     "title": "Номер ИОТ",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "baa01cf6-3664-491b-9a52-189c3d1a6c5b",
+     "name": "koid",
+     "title": "КОИД",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n999999\r\n1"
+    },
+    {
+     "guid": "f0d31cab-5596-45a9-a730-043f810a3566",
+     "name": "en",
+     "title": "+ЕН (единица нормирования)",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Нормы времени",
+     "aux": ""
+    },
+    {
+     "guid": "ab8088cd-9198-4922-90f7-c4ed66f819d7",
+     "name": "op",
+     "title": "+ОП (объем партии)",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Нормы времени",
+     "aux": ""
+    },
+    {
+     "guid": "1e5a1f56-05b9-49c5-836a-24eed2636fd6",
+     "name": "tosn",
+     "title": "+То (основное время)",
+     "type": "measure",
+     "kind": "computed",
+     "group": "Нормы времени",
+     "aux": "tosn_get"
+    },
+    {
+     "guid": "8bcc708d-91e5-4bd2-b0ea-d2180c9b50a0",
+     "name": "tvspom",
+     "title": "+Тв (вспомогательное время)",
+     "type": "measure",
+     "kind": "computed",
+     "group": "Нормы времени",
+     "aux": "tvspom_get"
+    },
+    {
+     "guid": "492db66e-c8be-4e53-a048-fd28936c68ad",
+     "name": "timepz",
+     "title": "+Тпз",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Нормы времени",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "2970e0c7-0fa1-43c1-bc10-0d2296d6975e",
+     "name": "timesht",
+     "title": "+Тшт",
+     "type": "measure",
+     "kind": "computed",
+     "group": "Нормы времени",
+     "aux": "timesht_get"
+    },
+    {
+     "guid": "3a3769c4-09e1-41d2-98ef-ab5d4e2a25e9",
+     "name": "tshtk",
+     "title": "+Тшт.к (Нвр, норма времени)",
+     "type": "measure",
+     "kind": "computed",
+     "group": "Нормы времени",
+     "aux": "tshtk_get"
+    },
+    {
+     "guid": "922822f6-d986-43bc-aa96-0848fa59f261",
+     "name": "ktv",
+     "title": "+K тв (Коэффициент трудового вклада)",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Нормы времени",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "6c87f6bf-177d-4fb0-9ea0-c0c7d3c051f6",
+     "name": "alfaotl",
+     "title": "+А отл (% времени на отдых и личные нужды)",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Нормы времени",
+     "aux": "0\r\n100\r\n1"
+    },
+    {
+     "guid": "924dd181-d487-4894-9529-17487cff9019",
+     "name": "unused_reports",
+     "title": "Неприменяемые карты",
+     "type": "object_list",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "8d25198e-5d1c-45c0-bd26-3862bc32721d",
+     "name": "hardware_id",
+     "title": "Идентификатор оборудования",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "hardware_id_get"
+    }
+   ]
+  },
+  {
+   "guid": "a874be4e-272f-4bbf-b380-2594ee639f7d",
+   "name": "step",
+   "title": "Переход",
+   "parent": "d6378edf-4b66-4629-bc8a-4710fee1bc72",
+   "children": [
+    "adapter",
+    "arc_brazing",
+    "arc_cutting",
+    "arc_welding",
+    "butt_seam_welding",
+    "butt_welding",
+    "calculation",
+    "cnt_simple",
+    "ctl_acoustic",
+    "ctl_magnetic",
+    "ctl_penetrative",
+    "ctl_radiative",
+    "cutout_mode",
+    "diffusion_welding",
+    "electro_beam_welding",
+    "electro_soldering",
+    "flame_soldering",
+    "flame_welding",
+    "friction_welding",
+    "furnace_soldering",
+    "general_coating",
+    "high_frequency_brazing",
+    "instruction",
+    "laser_cutting",
+    "laser_welding",
+    "material",
+    "mode",
+    "norm_map",
+    "optical_soldering",
+    "other_mode",
+    "parameter",
+    "pok_mode",
+    "powder_mode",
+    "protect_tool",
+    "reflowing",
+    "regrez",
+    "regrez_for_holes",
+    "regrez_map",
+    "regrez_milling",
+    "regrez_shlif",
+    "regrez_turning",
+    "resistance_soldering",
+    "resistant_coating",
+    "tool",
+    "torch_cutting",
+    "trm_electric",
+    "trm_general",
+    "trm_laser",
+    "trm_mode"
+   ],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "ebf964f4-05ac-45e0-a5a3-ff4e4c883504",
+     "name": "numstep",
+     "title": "Номер перехода",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "acce3d17-b8b9-41f4-b83f-b3d6b0b28271",
+     "name": "caption",
+     "title": "Текст перехода",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "showme"
+    },
+    {
+     "guid": "fdc7e312-da6b-46aa-b35f-905e43c0dfff",
+     "name": "name",
+     "title": "Переход",
+     "type": "text",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "c504bb52-2d28-4940-8312-0d8bd5bafbe4",
+     "name": "id",
+     "title": "ID перехода",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "ffc098c2-ea93-42c5-9e7f-24e9c9685cce",
+     "name": "word",
+     "title": "Ключевое слово перехода",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "wordfunc"
+    },
+    {
+     "guid": "02f67f6e-80c6-458b-9973-c23b257ce21c",
+     "name": "to",
+     "title": "То",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Нормы времени",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "660b5d7f-a206-4e43-8420-d2702f29c600",
+     "name": "tv",
+     "title": "Тв",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Нормы времени",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "a1c7b55e-3af2-4a57-a72b-06059cbd9548",
+     "name": "tool_id",
+     "title": "Идентификатор первого РИ",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "tool_id_get"
+    }
+   ]
+  },
+  {
+   "guid": "fd8d2fe5-6199-40e5-8a87-d3061392cc27",
+   "name": "technology",
+   "title": "Технологический процесс",
+   "parent": "d6378edf-4b66-4629-bc8a-4710fee1bc72",
+   "children": [
+    "3d_model",
+    "assemblyelement",
+    "drawing",
+    "instruction",
+    "material",
+    "operation",
+    "report",
+    "stdpart",
+    "workpiece"
+   ],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "64a36213-d337-4333-8f9d-42e5948fc401",
+     "name": "tp_confirmed",
+     "title": "ТП утвержден",
+     "type": "boolean",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "4c1595ad-5076-438e-b990-2c0200b86b05",
+     "name": "data",
+     "title": "Разработал - Дата",
+     "type": "date",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "67a1f0f4-11aa-4948-9f23-a11ebc9de8b4",
+     "name": "texnolog",
+     "title": "Разработал",
+     "type": "string",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "64c7dcb6-8636-4a93-a3a4-8fa9b140610d",
+     "name": "department",
+     "title": "Подразделение",
+     "type": "string",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "a76560b5-4049-4f89-a3c9-139301929f2a",
+     "name": "data_ncontrol",
+     "title": "Н.контр. - Дата",
+     "type": "date",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "bca8cc57-7e58-4e9e-9437-6d9ff175d5e3",
+     "name": "ncontrol",
+     "title": "Н.контр.",
+     "type": "string",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "ff560c63-4341-4c74-9200-548140500485",
+     "name": "data_btk",
+     "title": "Начальник БТК - Дата",
+     "type": "date",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "21993a0a-eaab-4d09-999b-455da677f601",
+     "name": "btk",
+     "title": "Начальник БТК",
+     "type": "string",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "672430d5-ed14-490f-8f90-ab8ca88b4bd0",
+     "name": "datacontroltp",
+     "title": "Утвердил - Дата",
+     "type": "date",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "cc7399eb-8520-4162-95b6-26e71cbdc85b",
+     "name": "controltp",
+     "title": "Утвердил",
+     "type": "string",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "5d5d332f-b251-4d8c-9918-a00e385d416f",
+     "name": "data_audittp",
+     "title": "Проверил - Дата ",
+     "type": "date",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "8a4b6d9b-e1b7-44fc-aece-94031c809f7b",
+     "name": "audittp",
+     "title": "Проверил",
+     "type": "string",
+     "kind": "stored",
+     "group": "Разработчики",
+     "aux": ""
+    },
+    {
+     "guid": "68584dfa-f254-480d-8dbb-c6a57ff6f12a",
+     "name": "obozntd",
+     "title": "Обозначение тех. док.",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "653a96b5-b723-47c3-b503-27f44813d30e",
+     "name": "plant",
+     "title": "Номер цеха",
+     "type": "string",
+     "kind": "stored",
+     "group": "Цех/участок",
+     "aux": ""
+    },
+    {
+     "guid": "3cd5f3dd-470a-42c6-867c-d259ef695a1f",
+     "name": "division",
+     "title": "Номер участка",
+     "type": "string",
+     "kind": "stored",
+     "group": "Цех/участок",
+     "aux": ""
+    },
+    {
+     "guid": "4f4dd32b-9967-4764-95aa-c09985686325",
+     "name": "id_plant",
+     "title": "ID Цеха - Участка",
+     "type": "string",
+     "kind": "stored",
+     "group": "Цех/участок",
+     "aux": ""
+    },
+    {
+     "guid": "cb4fc543-7c12-4254-97e0-25089457f5bc",
+     "name": "route",
+     "title": "Расцеховка",
+     "type": "string",
+     "kind": "computed",
+     "group": "Цех/участок",
+     "aux": "get_route"
+    },
+    {
+     "guid": "75636e1b-7e76-440f-8257-2cf5a7cb083c",
+     "name": "id_classwork",
+     "title": "ID вида производства",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "ce0c492c-dbf5-41f4-8c9b-893bc46b73b3",
+     "name": "classwork",
+     "title": "Вид производства",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "14dbf210-2d1d-4393-87f8-fa29645935e8",
+     "name": "code_classwork",
+     "title": "Код вида производства",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "da08e2a0-9398-4713-b3aa-bcf95353913b",
+     "name": "timesht",
+     "title": "Т шт.",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Норма времени",
+     "aux": "0\r\n0\r\n1"
+    },
+    {
+     "guid": "c44bb6aa-247c-470d-adcb-215374b43822",
+     "name": "tshtk",
+     "title": "Тшт.к.",
+     "type": "measure",
+     "kind": "computed",
+     "group": "Норма времени",
+     "aux": "tshtk_get"
+    },
+    {
+     "guid": "02052626-5556-4854-ba1f-a829832e3fd3",
+     "name": "obozizd",
+     "title": "Обозначение изделия",
+     "type": "string",
+     "kind": "stored",
+     "group": "Изделие",
+     "aux": ""
+    },
+    {
+     "guid": "7764b838-b5d9-4282-b99b-c104ac8c8cd7",
+     "name": "namedse",
+     "title": "Наименование ДСЕ",
+     "type": "string",
+     "kind": "stored",
+     "group": "Деталь/Сборочная единица",
+     "aux": ""
+    },
+    {
+     "guid": "8bba57bb-e3b1-4df3-aec8-8f209272d891",
+     "name": "obozndse",
+     "title": "Обозначение ДСЕ",
+     "type": "string",
+     "kind": "stored",
+     "group": "Деталь/Сборочная единица",
+     "aux": ""
+    },
+    {
+     "guid": "e4ed9c8f-3ee3-4db5-a19f-8b8df6e05001",
+     "name": "koddseid",
+     "title": "Код ДСЕ",
+     "type": "string",
+     "kind": "stored",
+     "group": "Деталь/Сборочная единица",
+     "aux": ""
+    },
+    {
+     "guid": "8c44265f-8a17-4bae-afb7-b2e05db518d0",
+     "name": "capacitydse",
+     "title": "Объем ДСЕ",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Массогабаритные характеристики",
+     "aux": "0\r\n999999999\r\n1"
+    },
+    {
+     "guid": "9a1213e6-bdf6-44d8-99f1-b2103ca4f93b",
+     "name": "massadse",
+     "title": "Масса",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Массогабаритные характеристики",
+     "aux": "0\r\n999999999\r\n1"
+    },
+    {
+     "guid": "6710fef0-1ca0-46ec-9bf3-90755977f859",
+     "name": "param1",
+     "title": "Длина",
+     "type": "size_struct",
+     "kind": "stored",
+     "group": "Массогабаритные характеристики",
+     "aux": ""
+    },
+    {
+     "guid": "97f39683-015e-421f-b893-bc504f73e02b",
+     "name": "param2",
+     "title": "Высота (Диаметр)",
+     "type": "size_struct",
+     "kind": "stored",
+     "group": "Массогабаритные характеристики",
+     "aux": ""
+    },
+    {
+     "guid": "6ab2b78e-5fe4-45d0-88b9-2e9b8f3dc9f5",
+     "name": "param3",
+     "title": "Ширина детали",
+     "type": "size_struct",
+     "kind": "stored",
+     "group": "Массогабаритные характеристики",
+     "aux": ""
+    },
+    {
+     "guid": "c45e4dce-c26e-406e-9647-585e7c67beb9",
+     "name": "exec_tp_type",
+     "title": "Вид ТП по методу выполнения",
+     "type": "string",
+     "kind": "stored",
+     "group": "Стадия проектирования",
+     "aux": ""
+    },
+    {
+     "guid": "79f044f0-d2d2-43d0-9106-36baa7fb9fe0",
+     "name": "id_tip_produce",
+     "title": "Тип производства",
+     "type": "string",
+     "kind": "stored",
+     "group": "Стадия проектирования",
+     "aux": ""
+    },
+    {
+     "guid": "cf2de569-ce7c-402d-80e3-8eac22531dbc",
+     "name": "litera1",
+     "title": "Литера",
+     "type": "string",
+     "kind": "stored",
+     "group": "Стадия проектирования",
+     "aux": "\r\nП\r\nО\r\nО1\r\nО2\r\nА\r\nБ\r\nД\r\nИ\r\nРО\r\nРО1\r\nРО2\r\nРА\r\nРБ\r\nРД\r\nРИ"
+    },
+    {
+     "guid": "2bbb5831-fee7-48f8-96b7-3fab9ecd1835",
+     "name": "litera2",
+     "title": "Литера",
+     "type": "string",
+     "kind": "stored",
+     "group": "Стадия проектирования",
+     "aux": "\r\nП\r\nО\r\nО1\r\nО2\r\nА\r\nБ\r\nД\r\nИ\r\nРО\r\nРО1\r\nРО2\r\nРА\r\nРБ\r\nРД\r\nРИ"
+    },
+    {
+     "guid": "95a651d0-3c36-44d4-a62e-c1ef5aa6e422",
+     "name": "litera3",
+     "title": "Литера",
+     "type": "string",
+     "kind": "stored",
+     "group": "Стадия проектирования",
+     "aux": "\r\nП\r\nО\r\nО1\r\nО2\r\nА\r\nБ\r\nД\r\nИ\r\nРО\r\nРО1\r\nРО2\r\nРА\r\nРБ\r\nРД\r\nРИ"
+    },
+    {
+     "guid": "2dc563e9-b75b-49c0-9f50-c5e3467a23e6",
+     "name": "type_elem",
+     "title": "",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "type_elem_get"
+    },
+    {
+     "guid": "2e84fa15-e991-49ff-94cd-a25858cb3ddd",
+     "name": "workpiece_id",
+     "title": "Идентификатор материала заготовки",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "workpiece_id_get"
+    }
+   ]
+  },
+  {
+   "guid": "9e657562-6213-4716-80a6-84b3c2f2b8f8",
+   "name": "single_technology",
+   "title": "Единичный технологический процесс",
+   "parent": "fd8d2fe5-6199-40e5-8a87-d3061392cc27",
+   "children": [
+    "3d_model",
+    "assemblyelement",
+    "drawing",
+    "instruction",
+    "material",
+    "operation",
+    "report",
+    "stdpart",
+    "tech_instruction",
+    "workpiece"
+   ],
+   "truncated": false,
+   "inherited": [
+    "showme",
+    "tp_confirmed",
+    "data",
+    "texnolog",
+    "department",
+    "data_ncontrol",
+    "ncontrol",
+    "data_btk",
+    "btk",
+    "datacontroltp",
+    "controltp",
+    "data_audittp",
+    "audittp",
+    "obozntd",
+    "plant",
+    "division",
+    "id_plant",
+    "route",
+    "get_route",
+    "id_tip_produce",
+    "id_classwork",
+    "classwork",
+    "code_classwork",
+    "afterconstruction",
+    "timesht",
+    "tshtk",
+    "tshtk_get",
+    "obozizd",
+    "namedse",
+    "obozndse",
+    "koddseid",
+    "capacitydse",
+    "massadse",
+    "param1",
+    "param2",
+    "param3",
+    "litera1",
+    "litera2",
+    "litera3",
+    "type_elem",
+    "type_elem_get",
+    "workpiece_id",
+    "workpiece_id_get",
+    "exec_tp_type"
+   ],
+   "attributes": []
+  },
+  {
+   "guid": "7cce4ece-40a0-9d07-4fad-7379ee420d28",
+   "name": "protect_tool",
+   "title": "Средства защиты",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "a64887a5-95dd-4704-9e5b-55987297bd60",
+     "name": "name",
+     "title": "Приспособление",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "2d1b32d4-9ae3-4b9c-ba72-ad3c61ae9d9a",
+     "name": "obozn",
+     "title": "Обозначение типоразмера ПР",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "c3082b67-9147-4860-a53f-f7ad12e51b28",
+     "name": "gost",
+     "title": "ГОСТ или ТУ",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "86203b24-cf40-48ae-a507-cd4a689e7bf0",
+     "name": "id",
+     "title": "ID",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "fb8d6710-da42-480b-bcba-28c110e9553c",
+     "name": "count",
+     "title": "Количество",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n999999\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "ed6a459b-12f4-48de-ba7e-60a419fbe99d",
+   "name": "report",
+   "title": "Отчет",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [
+    "3d_model",
+    "adapter",
+    "arc_brazing",
+    "arc_cutting",
+    "arc_welding",
+    "assemblyelement",
+    "butt_seam_welding",
+    "butt_welding",
+    "cnt_simple",
+    "ctl_acoustic",
+    "ctl_magnetic",
+    "ctl_penetrative",
+    "ctl_radiative",
+    "cutout_mode",
+    "diffusion_welding",
+    "drawing",
+    "electro_beam_welding",
+    "electro_soldering",
+    "flame_soldering",
+    "flame_welding",
+    "friction_welding",
+    "furnace_soldering",
+    "general_coating",
+    "hardware",
+    "high_frequency_brazing",
+    "instruction",
+    "laser_cutting",
+    "laser_welding",
+    "map",
+    "material",
+    "mode",
+    "norm_var",
+    "operation",
+    "optical_soldering",
+    "other_mode",
+    "parameter",
+    "pkg_assemblyelement",
+    "pkg_material",
+    "pok_mode",
+    "powder_mode",
+    "reflowing",
+    "regrez",
+    "regrez_for_holes",
+    "regrez_milling",
+    "regrez_shlif",
+    "regrez_turning",
+    "report",
+    "resistance_soldering",
+    "resistant_coating",
+    "single_technology",
+    "sketch",
+    "stdpart",
+    "step",
+    "tool",
+    "torch_cutting",
+    "trm_electric",
+    "trm_general",
+    "trm_laser",
+    "trm_mode",
+    "worker",
+    "workpiece"
+   ],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "0b3b447f-9298-4660-9e46-8b5f4aacaebf",
+     "name": "name",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "9c689b64-1c73-4ef4-9c9d-f40227b18ed7",
+     "name": "reportid",
+     "title": "Идентификатор",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "0cced544-0bfd-4216-a560-0f991115bf6b",
+     "name": "operational",
+     "title": "Операционный",
+     "type": "boolean",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "cf655c7e-83a3-423a-bc63-9942cd55fb74",
+     "name": "reshuffle",
+     "title": "Перетасовка",
+     "type": "boolean",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "a26277bd-9dd0-4d42-a9a1-b60869b99561",
+     "name": "settings",
+     "title": "Параметры отчета",
+     "type": "text",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "161875c3-efcb-453d-ab3e-058cba35d25e",
+     "name": "type",
+     "title": "Тип",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "13bf2622-386a-42ab-8e08-ad1d3e9ffe1d",
+     "name": "designations",
+     "title": "Обозначения",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "98a9d03b-a701-4d7f-be01-0b090b8750d3",
+   "name": "tech_instruction",
+   "title": "Технологическая инструкция",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [
+    "parameter"
+   ],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "8f944176-cdd0-4052-8d30-7cd7bde47c06",
+     "name": "instruction",
+     "title": "Инструкция",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "a2f5849d-017e-47e8-aa3f-9b91bd557ea0",
+   "name": "technology_equipments",
+   "title": "Средства технологического оснащения",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": []
+  },
+  {
+   "guid": "c4e1b59a-f213-4117-81cb-ae31f52f450d",
+   "name": "hardware",
+   "title": "Оборудование",
+   "parent": "a2f5849d-017e-47e8-aa3f-9b91bd557ea0",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "2fd3d4c4-5442-4165-a881-ac79d7ff3f8d",
+     "name": "id",
+     "title": "Идентификатор",
+     "type": "string",
+     "kind": "stored",
+     "group": "Оборудование",
+     "aux": ""
+    },
+    {
+     "guid": "ea832145-9d03-4755-9769-7b7a086980ae",
+     "name": "code",
+     "title": "Код оборудования",
+     "type": "string",
+     "kind": "stored",
+     "group": "Оборудование",
+     "aux": ""
+    },
+    {
+     "guid": "0f62d3ab-6225-4639-a36a-7c037979c935",
+     "name": "model",
+     "title": "Модель",
+     "type": "string",
+     "kind": "stored",
+     "group": "Оборудование",
+     "aux": ""
+    },
+    {
+     "guid": "9f9388a3-2a12-48f1-9c25-14044debd145",
+     "name": "name",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "stored",
+     "group": "Оборудование",
+     "aux": ""
+    },
+    {
+     "guid": "8af436ca-66e6-42b1-a549-617f6e7c62aa",
+     "name": "cnc_device",
+     "title": "Устройство ЧПУ",
+     "type": "string",
+     "kind": "stored",
+     "group": "Оборудование",
+     "aux": ""
+    },
+    {
+     "guid": "d5f33297-b6d5-4514-8a71-c53421cf39a2",
+     "name": "invnum",
+     "title": "Инвентарный №",
+     "type": "string",
+     "kind": "stored",
+     "group": "Оборудование",
+     "aux": ""
+    },
+    {
+     "guid": "e787a4f4-ec65-4d21-9cb1-9afcb0190185",
+     "name": "alfaobs",
+     "title": "% времени на обслуживание",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Оборудование",
+     "aux": "0\r\n100\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "a5fe9069-bae7-485c-8b07-827c2e3d382a",
+   "name": "tooling",
+   "title": "Технологическая оснастка",
+   "parent": "a2f5849d-017e-47e8-aa3f-9b91bd557ea0",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "d285d1cb-cd8a-40b6-b8c9-4778232e0a21",
+     "name": "tool_type",
+     "title": "Тип оснастки",
+     "type": "string",
+     "kind": "computed",
+     "group": "",
+     "aux": "tool_type_get"
+    }
+   ]
+  },
+  {
+   "guid": "f9a71b88-d732-4626-817d-22930af69643",
+   "name": "adapter",
+   "title": "Приспособление",
+   "parent": "a5fe9069-bae7-485c-8b07-827c2e3d382a",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "tool_type",
+    "tool_type_set",
+    "tool_type_get"
+   ],
+   "attributes": [
+    {
+     "guid": "0db63a71-604d-4999-8004-89abecf68f35",
+     "name": "obozn",
+     "title": "Обозначение",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "ad9e3125-cc32-4fd8-812d-456fda608f27",
+     "name": "name",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "12f41157-345a-4bb1-9d2e-9ea97ca825f5",
+     "name": "gost",
+     "title": "ГОСТ или ТУ",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "0e47a8f5-5413-41ed-b7cc-552293558fe6",
+     "name": "id",
+     "title": "ID",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "3912f304-d67a-4726-b99d-2eb8dc8bd655",
+     "name": "count",
+     "title": "Количество",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n999999\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "4e9bfede-73c5-4585-b325-f95362cbd2d9",
+   "name": "tool",
+   "title": "Инструмент",
+   "parent": "a5fe9069-bae7-485c-8b07-827c2e3d382a",
+   "children": [],
+   "truncated": false,
+   "inherited": [
+    "tool_type",
+    "tool_type_get",
+    "tool_type_set"
+   ],
+   "attributes": [
+    {
+     "guid": "8b429d76-c15b-4661-afcf-4779dd058543",
+     "name": "obozn",
+     "title": "Обозначение",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "0519272d-eb8d-4112-ab7a-31226e1ce66a",
+     "name": "name",
+     "title": "Наименование",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "4846a733-3331-4cd7-b4cf-1675e2adfa33",
+     "name": "gost",
+     "title": "ГОСТ или ТУ",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "8743ebe4-4411-4036-92d6-bf31d79b3ff2",
+     "name": "count",
+     "title": "Количество",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n999999\r\n1"
+    },
+    {
+     "guid": "ee50a058-efbc-46e0-ba38-7e138dccf768",
+     "name": "id",
+     "title": "ID",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  },
+  {
+   "guid": "6394bc6c-a0aa-4082-be2b-646f80777eaf",
+   "name": "worker",
+   "title": "Рабочий",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [],
+   "truncated": false,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "58534b6a-e0ee-432f-a399-91e2968a23bc",
+     "name": "id",
+     "title": "Location профессии",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "2806ffcb-88be-4d6c-9b02-360140706beb",
+     "name": "name",
+     "title": "Профессия",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "51c3cd7f-8df6-422a-9b1f-1fcedfffde18",
+     "name": "code",
+     "title": "Код профессии",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "fa041d7d-f1f5-419a-af89-2210ad36d700",
+     "name": "classjob",
+     "title": "Разряд работы",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "15e96f82-a092-4d8d-82bf-eb73182924c5",
+     "name": "cm_id",
+     "title": "СМ",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "67ce1f74-de9a-46f9-b8db-371f20bb9ee4",
+     "name": "cm",
+     "title": "СМ",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "fa49a450-94a1-49f9-9469-d5fb41f51e55",
+     "name": "yt_id",
+     "title": "УТ",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "7303ee50-f1c9-405f-b495-4783d95682df",
+     "name": "yt",
+     "title": "УТ",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "509d6563-9e42-4782-b68b-29ce3edc1170",
+     "name": "kr",
+     "title": "КР",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    },
+    {
+     "guid": "14abfee9-3337-4026-b3e7-ace02519f6de",
+     "name": "ksht",
+     "title": "Кшт.",
+     "type": "measure",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n0\r\n1"
+    }
+   ]
+  },
+  {
+   "guid": "04fcc548-e08d-4736-a3ae-e53576f302eb",
+   "name": "workpiece",
+   "title": "Заготовка",
+   "parent": "00000000-0000-0000-0000-000000000000",
+   "children": [],
+   "truncated": true,
+   "inherited": [],
+   "attributes": [
+    {
+     "guid": "0517b2ed-7502-4408-b2c5-3276d35984a3",
+     "name": "material",
+     "title": "Основной материал",
+     "type": "string",
+     "kind": "stored",
+     "group": "Материал",
+     "aux": ""
+    },
+    {
+     "guid": "dd4f133e-e57b-4352-9d24-f536088c0068",
+     "name": "hardness",
+     "title": "Твердость",
+     "type": "string",
+     "kind": "stored",
+     "group": "Материал",
+     "aux": ""
+    },
+    {
+     "guid": "d44829f2-fe30-4fa7-918e-5bed93301b1c",
+     "name": "kodzagotov",
+     "title": "Код заготовки",
+     "type": "string",
+     "kind": "stored",
+     "group": "Материал",
+     "aux": ""
+    },
+    {
+     "guid": "8d69a83f-179e-48a6-b70d-bd085c7c71c3",
+     "name": "mainsize",
+     "title": "Основной размер",
+     "type": "string",
+     "kind": "computed",
+     "group": "Материал",
+     "aux": "mainsize_get"
+    },
+    {
+     "guid": "c7b11f2f-2506-4cc1-8201-97932a89643e",
+     "name": "vidzagot",
+     "title": "Вид/форма заготовки",
+     "type": "string",
+     "kind": "stored",
+     "group": "Материал",
+     "aux": ""
+    },
+    {
+     "guid": "3d7365bf-7bd6-4d5c-a56c-9805fa195e0c",
+     "name": "id",
+     "title": "Location классификатора материалов",
+     "type": "string",
+     "kind": "stored",
+     "group": "Материал",
+     "aux": ""
+    },
+    {
+     "guid": "b3ca2dd3-d457-4ebe-8772-c23a9f26db61",
+     "name": "en",
+     "title": "ЕН",
+     "type": "integer",
+     "kind": "stored",
+     "group": "Нормирование",
+     "aux": "0\r\n999999999\r\n1"
+    },
+    {
+     "guid": "4fd8c36a-db73-450e-bbec-db87c8eebd54",
+     "name": "sizezagot",
+     "title": "Размер заготовки",
+     "type": "string",
+     "kind": "stored",
+     "group": "Нормирование",
+     "aux": ""
+    },
+    {
+     "guid": "87eed740-7c19-48d7-b481-e11336ff510a",
+     "name": "lz",
+     "title": "Длина заготовки",
+     "type": "measure",
+     "kind": "computed",
+     "group": "Нормирование",
+     "aux": "lz_get"
+    },
+    {
+     "guid": "bf1b8b25-596e-4a45-bd78-b3f074c7056c",
+     "name": "norma",
+     "title": "Норма расхода материала",
+     "type": "measure",
+     "kind": "computed",
+     "group": "Нормирование",
+     "aux": "norma_get"
+    },
+    {
+     "guid": "9a3b29d2-ae35-4176-b23c-4d81439bcb38",
+     "name": "massazagot",
+     "title": "Масса заготовки",
+     "type": "measure",
+     "kind": "stored",
+     "group": "Нормирование",
+     "aux": "0\r\n999999999\r\n1"
+    },
+    {
+     "guid": "1fb2bde9-409d-4c05-8183-47305cbce02a",
+     "name": "kim",
+     "title": "КИМ",
+     "type": "measure",
+     "kind": "computed",
+     "group": "Нормирование",
+     "aux": "kim_get"
+    },
+    {
+     "guid": "888ff062-3de5-41e4-a2ca-4204154caefd",
+     "name": "kd",
+     "title": "КД",
+     "type": "integer",
+     "kind": "stored",
+     "group": "",
+     "aux": "0\r\n999999996\r\n1"
+    },
+    {
+     "guid": "cf598167-e1b7-4ee6-ae1c-c9265bf56659",
+     "name": "gosttu",
+     "title": "ГОСТ на ТУ",
+     "type": "string",
+     "kind": "stored",
+     "group": "",
+     "aux": ""
+    }
+   ]
+  }
+ ]
+}

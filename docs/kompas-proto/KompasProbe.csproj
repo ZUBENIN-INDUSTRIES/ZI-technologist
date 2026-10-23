@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- interop-сборки из SDK\Samples\CSharp.zip -> Common\ (КОМПАС-3D v23) -->
+    <Reference Include="Kompas6API5"><HintPath>lib\Kompas6API5.dll</HintPath><EmbedInteropTypes>true</EmbedInteropTypes></Reference>
+    <Reference Include="KompasAPI7"><HintPath>lib\KompasAPI7.dll</HintPath><EmbedInteropTypes>true</EmbedInteropTypes></Reference>
+    <Reference Include="Kompas6Constants"><HintPath>lib\Kompas6Constants.dll</HintPath><EmbedInteropTypes>true</EmbedInteropTypes></Reference>
+    <Reference Include="Kompas6Constants3D"><HintPath>lib\Kompas6Constants3D.dll</HintPath><EmbedInteropTypes>true</EmbedInteropTypes></Reference>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules/
+__pycache__/
+.DS_Store
+bin/
+obj/
+dist/
+*.user
+.vs/
+TestResults/
+.autopilot/serve.*
+vm-exchange/
