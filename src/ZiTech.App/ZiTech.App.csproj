@@ -9,6 +9,7 @@
     <RootNamespace>ZiTech.App</RootNamespace>
     <Title>ZI-технолог</Title>
     <AssemblyTitle>ZI-технолог</AssemblyTitle>
+    <ApplicationIcon>..\..\installer\ZI-technologist.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,7 +21,6 @@
     <ProjectReference Include="..\ZiTech.Storage\ZiTech.Storage.csproj" />
     <ProjectReference Include="..\ZiTech.Catalogs\ZiTech.Catalogs.csproj" />
     <ProjectReference Include="..\ZiTech.Documents\ZiTech.Documents.csproj" />
-    <ProjectReference Include="..\ZiTech.Import.Timeline\ZiTech.Import.Timeline.csproj" />
     <ProjectReference Include="..\ZiTech.Kompas\ZiTech.Kompas.csproj" />
   </ItemGroup>
 

@@ -8,7 +8,6 @@ using ZiTech.App.UI.Effects;
 using ZiTech.App.ViewModels;
 using ZiTech.Catalogs;
 using ZiTech.Documents;
-using ZiTech.Import.Timeline;
 using ZiTech.Kompas;
 using ZiTech.Storage;
 
@@ -27,7 +26,6 @@ public partial class App : Application
         services.AddStorage(settingsPath);
         services.AddCatalogs();
         services.AddDocuments();
-        services.AddTimelineImport();
         services.AddKompas();
         services.AddShell();
         // ── Модули UI: по одной строке на модуль ──

@@ -16,7 +16,6 @@
     <ProjectReference Include="..\..\src\ZiTech.Storage\ZiTech.Storage.csproj" />
     <ProjectReference Include="..\..\src\ZiTech.Catalogs\ZiTech.Catalogs.csproj" />
     <ProjectReference Include="..\..\src\ZiTech.Documents\ZiTech.Documents.csproj" />
-    <ProjectReference Include="..\..\src\ZiTech.Import.Timeline\ZiTech.Import.Timeline.csproj" />
   </ItemGroup>
 
   <ItemGroup>
