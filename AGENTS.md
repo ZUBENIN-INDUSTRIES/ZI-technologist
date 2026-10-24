@@ -44,16 +44,37 @@
 Коммит: заголовок — что (`fix: даты в одном формате`), тело — почему, трейлер
 `--trailer "Requirements: R02"`, если правка касается требования из `manifest.md`.
 Заголовок `Autopilot: сборка сдана` пишет только автопилот — по нему находят последнюю сборку.
-### Команды
+
+## Команды
 
 | Что | Команда |
 |---|---|
 | сборка | `dotnet build ZiTech.sln -c Debug` |
-| проверка (одна команда: сборка без nullable-предупреждений + все тесты) | `dotnet build ZiTech.sln -warnaserror:nullable && dotnet test ZiTech.sln` |
-| один файл тестов | `dotnet test ZiTech.sln --filter FullyQualifiedName~ZiTech.Tests.Core` |
-| запуск | `dotnet run --project src/ZiTech.App` (свои настройки: `-- --settings <путь>`) |
+| проверка (сборка без nullable-предупреждений + все тесты) | `dotnet build ZiTech.sln -warnaserror:nullable && dotnet test ZiTech.sln` |
+| один набор тестов | `dotnet test ZiTech.sln --filter FullyQualifiedName~Calc` |
+| запуск | `dotnet run --project src/ZiTech.App` |
+| запуск со своими настройками (не трогает `%AppData%`) | `dotnet run --project src/ZiTech.App -- --settings <путь>` |
+| то же из exe | `src/ZiTech.App/bin/x64/Debug/net8.0-windows/ZI-technologist.exe --settings <путь>` |
+| переносная сборка + установщик (нужен Inno Setup 6) | `powershell -File .\publish.ps1 -Installer` → `dist\ZI-technologist\ZI-technologist.exe`, `dist\ZI-technologist-Setup-1.0.0.exe` |
 
-Запущенное приложение блокирует `bin/` — закрой его перед сборкой. Модуль подключается
-одной строкой `services.AddXxx()` в `App.ConfigureServices` (`src/ZiTech.App/App.xaml.cs`);
-точки расширения оболочки — `src/ZiTech.App/Shell/`.
+## Где что
+
+- Архитектура, поток данных, точки расширения оболочки, соглашения: `docs/architecture.md`.
+- `src/ZiTech.Core` — модель ТП (`Model`), правка (`Editing`: `EditHistory`, `ProcessOps`), `Calc`, `Text`, `Validation`, `Search`; без WPF. Тесты — `tests/ZiTech.Tests/<та же папка>`.
+- `src/ZiTech.Storage` — `.zit` (`ZitFile`, `ZitAssets`), `AppSettings`, автосохранение; `src/ZiTech.Catalogs` — справочники SQLite/XLSX.
+- `src/ZiTech.Documents` — карты ГОСТ → `Page` → PDF/XLSX; сетки форм — `docs/forms/*.json` (вшиты в сборку).
+- `src/ZiTech.Kompas` — мост КОМПАС-3D; `src/ZiTech.App` — WPF: `Shell/` (точки расширения), `Views/<модуль>/`, `ViewModels/`, `UI/` (тема ZI-scope).
+- `tests/ZiTech.App.Tests` — UI-тесты (`WpfFixture.cs`); почему так решено — `docs/adr/`, термины — `CONTEXT.md`.
+
+## Подводные камни
+
+- Запущенное приложение блокирует `bin/` — закрой его перед сборкой.
+- Каждый класс UI-тестов в `tests/ZiTech.App.Tests` — `[Collection(WpfCollection.Name)]`: `Application` один на процесс.
+- `ProcessOps.SetProperty` — только форма `(target, property, newValue)`; четырёхаргументная игнорирует `old`.
+- Правка `ZitAssets` — командой через `DocumentViewModel.Execute` или `History.MarkDirty()`, иначе не загорится «•» и не сработает Ctrl+S.
+- Модуль подключается одной строкой в `App.ConfigureServices` (`src/ZiTech.App/App.xaml.cs`); провайдер с тем же `Id` заменяет прежний.
+- Вкладка, заменяющая `step.text`, обязана сохранить поле номера перехода (`NumberingOps.SetNumber`).
+- КОМПАС Study — процесс `kStudy.exe`; мост — позднее связывание COM (`src/ZiTech.Kompas/ComLate.cs`), без КОМПАС приложение работает.
+- Новая структурная команда правки — наследник `StructuralCommand` в `Core/Editing`, иначе undo не вернёт номера.
+- `vm-exchange/` — локальные образцы, в git не коммитятся; тесты на них пропускаются без файлов.
 <!-- autopilot:end -->

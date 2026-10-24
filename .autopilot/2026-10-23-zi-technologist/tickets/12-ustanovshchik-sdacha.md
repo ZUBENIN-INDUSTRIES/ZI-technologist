@@ -1,8 +1,8 @@
 # 12 — Установщик, переносная сборка, соответствие Timeline и заводским САПР
 
 **Требования:** R33, R37, R02, G07, G04, R04, R21, R28, G01, R38, R39, R40
-**Зависит от:** 02, 03, 04, 05, 06, 07, 08, 09, 10, 11
-**Зона:** `installer/` · `publish.ps1` · `docs/parity.md` · `docs/ui-mapping.md` · `README.md`
+**Зависит от:** 02, 03, 04, 05, 06, 07, 09, 10, 11
+**Зона:** `installer/` · `publish.ps1` · `src/ZiTech.Import.Timeline/` · `ZiTech.sln` · `src/ZiTech.App/App.xaml.cs` (одна строка) · `docs/parity.md` · `docs/ui-mapping.md` · `README.md`
 **Волна:** 4
 **Ревью:** нет
 **Модель:** обычная
@@ -28,4 +28,5 @@
 - [ ] `docs/parity.md` покрывает все разделы `docs/functions.md` §1–§12
 - [ ] `docs/ui-mapping.md` по паттернам `docs/research.md` §3
 - [ ] Поиск по репозиторию: нет ресурсов, строк справочников и иконок Timeline (R04)
-- [ ] README: сборка, тесты, запуск, установщик, импорт .tdoc, КОМПАС
+- [ ] README: сборка, тесты, запуск, установщик, КОМПАС
+- [ ] Пустой проект `src/ZiTech.Import.Timeline` и вызов `AddTimelineImport()` удалены из решения (импорт .tdoc снят пользователем); интерфейс `IProcessImporter` остаётся

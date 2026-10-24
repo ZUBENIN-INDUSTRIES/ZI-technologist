@@ -161,3 +161,73 @@ MVVM (CommunityToolkit.Mvvm). `MainWindow` — лента (`UI/Ribbon/`), вкл
 ## Что построили тикеты
 
 (дополняется по мере сборки)
+
+### T01 — каркас (выставлено)
+
+- `IRibbonContributor { IEnumerable<RibbonItem> GetItems(); }`; `record RibbonItem(string Tab, string Group, string Label, SymbolRegular Icon, ICommand Command) { Id; ToolTip; KeyGesture? Gesture; int Order; bool Large=true; IReadOnlyList<RibbonItem>? MenuItems }`; имена вкладок — `RibbonTabs.*`.
+- `IEditorTabProvider { string Id; string Title; int Order; bool AppliesTo(object target); FrameworkElement Create(EditorContext c); }`; `record EditorContext(DocumentViewModel Document, object Target, IShell Shell)`.
+- `IBottomPanelProvider` / `IRightPanelProvider { string Id; string Title; int Order; FrameworkElement Create(PanelContext c); }`; `record PanelContext(DocumentViewModel Document, IShell Shell, Action<string> SetTitle)`.
+- `INavigatorProvider { FrameworkElement Create(DocumentViewModel d, IShell s); }` — побеждает последний зарегистрированный. `IStatusBarItemProvider { string Id; int Order; FrameworkElement Create(IShell s); }`. Провайдер с тем же Id, зарегистрированный позже, заменяет прежний; View/DataContext с IDisposable освобождается при замене.
+- `IShell { DocumentViewModel? ActiveDocument; event ActiveDocumentChanged; IReadOnlyList<DocumentViewModel> Documents; IDialogService Dialogs; NewDocument(); OpenFile(path); OpenProcess(TechProcess, ZitAssets, string? path, bool markDirty); Save/SaveAs/CloseDocument(doc); ShowHome(); ShowToolTab(id, title, Func<FrameworkElement>); Log(text, MessageSeverity) }`.
+- `DocumentViewModel { Process; Assets; History; FilePath; IsReadOnly; IsDirty; Title; object SelectedObject; event Changed; bool Execute(IEditCommand) }`; `ShellCommand(Action, Func<bool>?)`.
+- Storage: `IProcessImporter { string Name; IReadOnlyList<string> Extensions; ImportResult Import(string path); }`, `record ImportResult(TechProcess, ZitAssets, IReadOnlyList<string> Warnings)` (Import.Timeline и Documents ссылаются на Storage); `ZitFile.Load/Save/Write`; `ZitAssets.Add(byte[], ext, folder="sketches")` → `"sketches/<guid>.png"`; `AppSettings` (+`Extra` для модулей), `RecentFiles`, `AutosaveService`, `DocumentLock`.
+- Модули: `AddStorage(settingsPath?)`, `AddCatalogs()`, `AddDocuments()`, `AddTimelineImport()`, `AddKompas()`, `AddShell()` уже вызываются в `App.ConfigureServices`; UI-модули добавляют свою строку после комментария «Модули UI».
+- Тесты UI-уровня — `tests/ZiTech.App.Tests` (net8.0-windows); `tests/ZiTech.Tests` не ссылается на App.
+- **Готово в T01, не переделывать:** `AutosaveService` и `DocumentLock` (Storage) — таск 11 только подключает их к настройкам и окну.
+- Результат импорта справочника называется **`CatalogImportReport`** (не `ImportResult` — имя занято Storage).
+- Замена байтов в `ZitAssets` обязана идти командой через `DocumentViewModel.Execute` или вызывать `History.MarkDirty()` — иначе «•» и Ctrl+S не сработают.
+
+### T04 — справочники (выставлено)
+
+- `ZiTech.Catalogs`: `enum CatalogKind`; `record CatalogGroup(long Id, CatalogKind Kind, long? ParentId, string Name)`; `record CatalogItem(long Id, CatalogKind Kind, long? GroupId, string Code, string Name, Dictionary<string,string> Fields)`; `CatalogSchema { Kinds; Title(k); CodeLabel(k); NameLabel(k); Fields(k) }`; `ICatalogStore { Groups; Search(k, text, limit=200, groupId?); Count; Save; SaveMany; Delete; SaveGroup; DeleteGroup; EnsureGroupPath }`; `SqliteCatalogStore.DefaultPath`; `CatalogExcel { Import → CatalogImportReport; Export; ExportTemplate }`; `CatalogSuggestions.Suggest(store, kind, text, extra?, limit=10)`.
+- App (`ZiTech.App.Views.Catalogs`, DI singleton): `ICatalogPicker { CatalogItem? Pick(CatalogKind, string? initialSearch=null); CatalogItem? AddFrom(CatalogKind, IReadOnlyDictionary<string,string> fields) }` — fields: "Code","Name" + ключи схемы; `ICatalogSuggest { Suggest(kind, text, fromProcess?, limit=10); IDisposable Attach(TextBox box, CatalogKind kind, Func<IEnumerable<string>>? fromProcess=null, Action<CatalogItem>? picked=null) }` — подсказки + F2.
+- Ключи Fields: Equipment: Model, CncDevice, InventoryNo, MaxRpm, MaxPowerKw, ServicePct; Profession: Grade, Sm, Ut; Fixture/CuttingTool/AuxTool/MeasuringTool: Designation, Standard; Material: Grade, Standard, Density, Hardness; Coolant: Standard, Unit; StepTemplate: Text; Signer: Role, Organization.
+
+### T09 — КОМПАС (выставлено)
+
+- `IKompasBridge { IsAvailable; IsConnected; StatusText; LastError; event StateChanged; ConnectAsync(bool); ReadActiveAsync(); ReadFileAsync(path); ExportSheetPngAsync(cdwPath, dpi=200) → byte[]? (PNG первого листа); OpenInKompasAsync(path) }`; `record KompasDocInfo(Path, Designation, Name, Material, double? MassKg)`; `NullKompasBridge` («КОМПАС-3D не найден»).
+- `KompasText { Clean; ParseMaterial → KompasMaterial(Profile, Name, Grade, Standard); ParseMass; SamePath }`; `KompasImport.Plan(TechProcess, KompasDocInfo) → KompasImportPlan(Source, Changes, Command, HasChanges)`.
+- App: `KompasController` (DI) `{ TakeDataAsync(path?); ConnectAsync; OpenInKompasAsync; static Preview(plan) }`; статус Id `kompas.status`; кнопки ленты `kompas.*`. Тесты Kompas — в `tests/ZiTech.App.Tests` (net8.0-windows). Процесс КОМПАС Study — `kStudy.exe`.
+
+### T02 — навигатор и редакторы (выставлено)
+
+- Id вкладок редактора: `process.info`, `operation.info`, `step.text`, `step.tooling` (Order 20), `comment.text`, `instruction.text`. Заменить вкладку — зарегистрировать провайдер с тем же Id.
+- **Правило:** вкладка, заменяющая `step.text` (таск 03), обязана сохранить поле «Номер перехода» с правкой через `NumberingOps.SetNumber` (ручной номер «1а», история 10).
+- `EditorViewModelBase`, `CardViewModel.ApplyFrom` (одна отменяемая правка); `IResourceCatalogPicker { object? Pick(object card, IShell shell) }` — необязательный сервис DI, регистрирует таск 05 (через ICatalogPicker таска 04).
+- Core.Editing: `IInsertCommand : IEditCommand { Inserted }` (AddOperation/AddStep/AddComment/AddInstruction/InsertBefore/Paste); `SetProperty(target, prop, newValue)` — **только трёхаргументная форма** (сама читает старое значение; 4-аргументная игнорирует old — не использовать); Undo структурных команд восстанавливает номера из снимка — новая команда, меняющая структуру, пишется в `Core.Editing` на базе `StructuralCommand`; `Numbering.Apply(p, settings)`.
+- Core.Ops: `NodeCloner.Clone/CloneAll/RenewIds`; `NodeClipboardFormat.Serialize/Deserialize` (новые Id); `ResourceOps.Add/Remove/Move/Copy<T>`; `NumberingOps.SetNumber/Renumber/SetSettings`; `NodePlacement.ForAdd/ForPaste/ForDrop`; `ProcessObjects.Collect/Values<T>/Label`; `ProcessGrouping.ByEquipment/ByTooling`; `ToolingKinds.Code/Title`.
+- App: `services.AddNavigator()`; `ProcessActions(doc, dialogs, NodeClipboard)`; переход к объекту — установить `DocumentViewModel.SelectedObject`. Клавиши Ins/Ctrl+Del/Ctrl+C/X/V/Ctrl+↑↓ — при фокусе в навигаторе.
+
+### T06 — движок карт (выставлено)
+
+- `record Page(WidthMm, HeightMm, Items, FormId, OperationId) { DocumentKey; DocCode; Slots; Rows; SheetNo; SheetsTotal; SeqNo; FirstSheetVariant }`; `PLine`, `PText(.., HAlign, Italic, Condense) { Rotation; Baseline; BaselineOffsetMm }`, `PImage`; `SheetSlot(Kind, X, Y, W, H, SizePt)`; `RowInfo(Number, Symbol, Text, SourceId)` — `SourceId` даёт подсветку операции/перехода в предпросмотре.
+- `ICardForm { FormId; Title; bool PerOperation; Layout }`; `DocContext { Text; Organization; Asset; FontFamily; Condense; Log; static Create(cardFont) }` (номер первой страницы — только `CardSet.FirstPage`).
+- `DocumentSetBuilder.Build(p, ZitAssets, AppSettings, IProgress?)` | `Build(p, DocContext)` | `static DefaultFileName(p, ext)`; правило «КЭ — продолжение ОК» живёт только здесь.
+- `FormCatalog { All; Get; TryGet; DefaultSet() → CardSet.CreateDefault() }`; формы: ТЛ, `FormIds.RouteCard = "MK_3.1118-82_f2"`, ОК ф.3/2а, КЭ ф.7/7а, ОКК ф.2/2а. `CardSettings.From(CardOptions)/WriteTo` — ключи `*Key`, `enum ToolingPrint`, `DocColumnContent`.
+- `CardFonts.Choose(preferred) → (Family, Condense)`, `IsInstalled`; `CardText.WidthMm/Wrap/Normalize/Num`; `PdfRenderer.Save(pages, path|Stream, fontFamily)`; `XlsxRenderer.Save(pages, path)`; `AddDocuments()` регистрирует `DocumentSetBuilder`. Форма центрирована, поля 3 мм.
+- Тшт в картах пока считается в `CardData` — после таска 05 брать из `NormCalculator`.
+
+### T03 — текст перехода (выставлено)
+
+- Core.Text: `Tolerances { Get; TryGet; It; Grades; ShaftDeviations; HoleDeviations; Match }` (IT1–18, до 500 мм); `ThreadTables { MetricSizes; Metric; Find; Types }`; `PreferredNumbers { Ra5/10/20/40; Roughness; BaseLengths }`; `RichTextOps { Clone; Replace; Remove; Append; Normalize; SameContent; NextMarker; KindTitle }`; `MeasureObject` — база DimensionObj/AngleObj; `RichText.ToPlain(TextRenderOptions)` без изменений.
+- App: `services.AddStepText()`; `IInlineObjectDialogs { Create(kind, ctx); Edit(obj, ctx); PickSymbols(cb) }`; вкладки `step.text`/`comment.text`/`instruction.text` (Order 0, с полем номера), `step.params` (35); кнопки `insert.*` (Alt+S/A/T/R/P/M); буфер «ZiTech.RichText»; `AppSettings.Extra["text.symbolFavorites"]`.
+
+### T05 — расчёты (выставлено)
+
+- Core.Calc: `CuttingCalculator.Compute/BuildModeLine/CheckLimits`; `NormCalculator.Compute(p, op)/Compute(step)/Total(p) → NormResult`; `BlankCalculator.Compute(MaterialRow, PartInfo)`; `CalcOps.EditMaterial/EditPart/SetMode/SetNorm`; `ModeKinds/ModeKeys`.
+- App: `services.AddCalcUi()`; вкладки `step.modes`(30), `source.data`(35), `norm`(40); `operation.info` обёрнут подсказками справочника операций; статус `norm.total`; `IResourceCatalogPicker → ResourceCatalogPicker(ICatalogPicker)`; `AttachmentOps.Add/Remove`.
+
+### T07 — комплект карт (выставлено)
+
+- `CardSetOps.*` (правки комплекта, применяемости, подписей — снимками; ссылки на CardDef/Signature после отмены не держать); `DocumentExporter.Snapshot/BuildPages/Export → ExportResult`; `PreviewViewModel`; `PageVisual.HighlightRects`; вкладка `process.cards` (30), правая панель `documents.preview`, кнопка `documents.generate` (Ctrl+P); `services.AddDocumentsUi()`; `AppSettings.Extra["documents.formats"]`.
+- **Известно:** UI-тесты в `tests/ZiTech.App.Tests` конфликтуют в одном процессе (общий `Application` в разных STA-нитях) — нужна общая фикстура/коллекция (ремонтный таск).
+
+### T10 — эскизы (выставлено)
+
+- Core.Editing: `ISketchStorage { Put; Remove; TryGet }`; `SketchOps.Add/Remove/Move/CanMove/ReplaceData/NewFileName`; переименование — `ProcessOps.SetProperty(sketch, "Title", v)`.
+- App: `services.AddSketches()`; вкладки `operation.sketches` и `step.sketches` (Order 40); `ISketchPlatform { ClipboardImagePng(); Launch(path) }`; `SketchImages.{Decode,ToPng,IsImage,ExtensionOf}`.
+
+### T11 — проверка, поиск, настройки (выставлено)
+
+- Core: `ProcessValidator.Validate(p) → IReadOnlyList<Issue>`; `record Issue(IssueSeverity, Message, Guid? TargetId)`; `ProcessSearch.Find(p, text, SearchScope, matchCase) → Match(TargetId, Where, Field, Context)`; `ProcessSearch.ReplaceAll(...) → ReplaceAllCommand?`; `[Flags] SearchScope`.
+- App: `services.AddToolsUi()`; панель `check.panel`; кнопки `search.find` (Ctrl+F), `search.replace` (Ctrl+H), `service.settings`; `SettingsViewModel`, `SettingsApplier`. `AppSettings.KompasPath` пока не читается мостом КОМПАС.

@@ -1,0 +1,59 @@
+# Архитектура ZI-технолог
+
+Справочник для исполнителя: что из чего состоит и какие правила нельзя нарушать. Причины решений — `docs/adr/`, термины — `CONTEXT.md`.
+
+## Проекты и зависимости
+
+```
+Core        модель ТП, правка (undo), расчёты, текст перехода, проверка, поиск   — без WPF
+Storage     .zit, AppSettings, RecentFiles, автосохранение, DocumentLock         → Core
+Catalogs    справочники SQLite, импорт/экспорт XLSX                              → Core
+Documents   карты ГОСТ → Page (мм) → PDF / XLSX                                  → Core, Storage
+Kompas      COM-мост КОМПАС-3D (net8.0-windows)                                  → Core
+App         WPF, MVVM, лента, вкладки документов, модули UI                      → все
+tests/ZiTech.Tests      xUnit, net8.0, на App не ссылается
+tests/ZiTech.App.Tests  UI-тесты, net8.0-windows
+```
+
+Общие настройки (nullable, x64, net8.0) — `Directory.Build.props`. Чтения `.tdoc` (Timeline) в коде нет: формат только свой `.zit` (ADR 0002).
+
+## Поток данных
+
+1. `ZitFile.Load` → `TechProcess` + `ZitAssets` (эскизы, вложения; `sketches/<guid>.png`); `process.json` внутри архива, полиморфизм узлов через `$type`.
+2. `DocumentViewModel` (`App/ViewModels`) владеет `Process`, `Assets`, `History` (`EditHistory`), путём, флагами `IsDirty`/`IsReadOnly`; `SelectedObject` — текущий выбранный узел.
+3. Редакторы (вкладки) читают модель и правят её командами; по `EditHistory.Changed` все ViewModel перечитывают модель.
+4. Выпуск: `DocumentSetBuilder.Build` → `Page` (единая модель страницы: `PLine`/`PText`/`PImage`, мм) → `PdfRenderer` / `XlsxRenderer` / предпросмотр (`PreviewViewModel`). Раскладка форм — `Documents/Forms` + `Layout`, сетки — `docs/forms/*.json`.
+5. `Save` — через временный файл с подменой; автосохранение — `AutosaveService` (`%LocalAppData%\ZI-technologist\Recovery`).
+
+## Правило: все правки только через EditHistory
+
+Любое изменение `TechProcess` — `DocumentViewModel.Execute(IEditCommand)` / `EditHistory.Execute`; прямая запись в модель ломает undo/redo и флаг «изменён» (ADR 0005).
+
+- Фабрики команд — `Core/Editing/ProcessOps` (`AddOperation`, `AddStep`, `Remove`, `Move`, `Paste`, `SetProperty`, `Composite`); доменные — `Core/Ops` (`NumberingOps`, `ResourceOps`, `NodePlacement`), `Core/Calc/CalcOps`, `Core/Editing/SketchOps`, `CardSetOps` (App/Documents).
+- `SetProperty(target, prop, newValue)` — трёхаргументная форма сама читает старое значение.
+- Структурные команды восстанавливают номера из снимка при Undo; новая структурная команда — на базе `StructuralCommand` (`ProcessOps.cs`).
+- Команды-снимки (`CardSetOps`): ссылки на `CardDef`/`Signature` после отмены не держать.
+- Байты в `ZitAssets` меняются командой или с `History.MarkDirty()`.
+- Исключение — только чтение; расчёты (`NormCalculator`, `CuttingCalculator`) результат возвращают, модель сами не пишут.
+
+## Оболочка и точки расширения (`src/ZiTech.App/Shell/`)
+
+- Интерфейсы — `Providers.cs`, `Ribbon.cs`, `IShell.cs`; регистрация — `ShellModule.AddShell()`.
+- `IRibbonContributor` → `RibbonItem(Tab, Group, Label, Icon, Command)`; вкладки — `RibbonTabs.*`; `Id` кнопки вида `kompas.*`, `insert.*`, `search.*`.
+- `IEditorTabProvider` (`Id`, `Order`, `AppliesTo(target)`, `Create(EditorContext)`) — вкладки редактора выбранного узла. Id: `process.info`, `operation.info`, `step.text`, `step.tooling`, `step.modes`, `step.params`, `step.sketches`, `operation.sketches`, `comment.text`, `instruction.text`, `source.data`, `norm`, `process.cards`.
+- `IBottomPanelProvider` / `IRightPanelProvider` (`PanelContext`): `check.panel`, `documents.preview`; `INavigatorProvider` — побеждает последний зарегистрированный; `IStatusBarItemProvider` (`kompas.status`, `norm.total`).
+- Замена встроенного: провайдер с тем же `Id`, зарегистрированный позже, заменяет прежний (IDisposable освобождается).
+- `IShell`: `ActiveDocument`, `Documents`, `Dialogs`, `OpenFile`/`OpenProcess`/`Save`/`CloseDocument`, `ShowToolTab`, `Log`.
+- Подключение модуля: одна строка `services.AddXxx()` в `App.ConfigureServices` после `AddShell()` (в блоке «Модули UI»); модуль живёт в `Views/<Имя>/` и своей `*Module.cs`.
+- Настройки модуля без правки `AppSettings` — `AppSettings.Extra["модуль.ключ"]` (например `documents.formats`, `text.symbolFavorites`).
+
+## Соглашения
+
+- Имена в коде английские, тексты UI — русские; весь UI офлайн, без сетевых вызовов.
+- Цвета в XAML только через ресурсы `Zs.*` (`src/ZiTech.App/UI/Effects/`), своих не заводить.
+- Core — изменяемые классы с `Guid Id`, коллекции `List<T>`, порядок в списке = порядок в ТП и в картах; `null` в `TimeNorm` = не задано.
+- Текст перехода — `RichText` из сегментов (`TextRun` и `InlineObject`: размер, шероховатость, резьба...); в текст — `ToPlain(TextRenderOptions)`.
+- Справочники при поставке пустые; результат импорта справочника — `CatalogImportReport` (имя `ImportResult` занято Storage).
+- КОМПАС необязателен: `IKompasBridge` → `NullKompasBridge`, ошибки — `null` + сообщение, а не исключения в UI.
+- Зависимости — только MIT/BSD/Apache/MS-PL/MPL; QuestPDF и EPPlus нельзя. Из Timeline ничего не брать — только поведение по `docs/functions.md`.
+- Тесты: `Core`, `Storage`, `Documents` — `tests/ZiTech.Tests/<область>`; всё, где есть WPF, — `tests/ZiTech.App.Tests` с общей коллекцией `WpfCollection` (`WpfFixture.cs`).
