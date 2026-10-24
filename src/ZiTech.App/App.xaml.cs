@@ -34,6 +34,7 @@ public partial class App : Application
         services.AddCatalogsUi();
         ZiTech.App.Views.Navigator.NavigatorModule.AddNavigator(services);
         services.AddKompasUi();
+        services.AddStepText();
     }
 
     /// <summary>Файл настроек из командной строки (<c>--settings путь</c>) — для проверок, чтобы не трогать %AppData%.</summary>

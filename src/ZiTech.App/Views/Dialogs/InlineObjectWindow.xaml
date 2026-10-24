@@ -1,0 +1,400 @@
+<ui:FluentWindow x:Class="ZiTech.App.Views.Dialogs.InlineObjectWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:dlg="clr-namespace:ZiTech.App.Views.Dialogs"
+                 Title="{Binding Title}"
+                 Width="600" SizeToContent="Height"
+                 ResizeMode="NoResize" ShowInTaskbar="False"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="None" WindowCornerPreference="Round"
+                 WindowStartupLocation="CenterOwner"
+                 Background="{StaticResource Zs.Panel}"
+                 Foreground="{StaticResource Zs.Text}"
+                 FontFamily="{StaticResource Zs.Font}" FontSize="13">
+    <!-- Диалоги объектов текста перехода: поля — шаблоны по типу ViewModel, внизу крупный предпросмотр. -->
+    <ui:FluentWindow.Resources>
+        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Margin" Value="0,3"/>
+            <Setter Property="MinWidth" Value="64"/>
+        </Style>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Margin" Value="0,3,14,3"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
+            <Setter Property="Margin" Value="0,3,14,3"/>
+        </Style>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Margin" Value="0,3"/>
+        </Style>
+        <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource ZsSectionLabel}">
+            <Setter Property="Margin" Value="0,10,0,4"/>
+        </Style>
+
+        <!-- Общие поля размера и угла: обозначение -->
+        <DataTemplate x:Key="DesignationFields">
+            <StackPanel>
+                <TextBlock Text="ОБОЗНАЧЕНИЕ" Style="{StaticResource Section}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Текст до" Style="{StaticResource Label}"/>
+                    <TextBox Grid.Column="1" Text="{Binding Before, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,14,3" Tag="symbols"/>
+                    <TextBlock Grid.Column="2" Text="Текст после" Style="{StaticResource Label}"/>
+                    <TextBox Grid.Column="3" Text="{Binding After, UpdateSourceTrigger=PropertyChanged}" Tag="symbols"/>
+                </Grid>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox Content="Подчеркнуть" IsChecked="{Binding Underlined}"/>
+                    <CheckBox Content="Размер в рамке" IsChecked="{Binding Framed}"/>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Размер -->
+        <DataTemplate DataType="{x:Type dlg:DimensionDialogViewModel}">
+            <StackPanel>
+                <TextBlock Text="ЗНАЧЕНИЕ" Style="{StaticResource Section}" Margin="0,0,0,4"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="72"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <CheckBox Content="Маркер" IsChecked="{Binding UseMarker}"/>
+                    <TextBox Grid.Column="1" Text="{Binding MarkerText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding UseMarker}" Margin="0,3,18,3"/>
+                    <CheckBox Grid.Column="2" Content="Размер" IsChecked="{Binding ShowValue}"/>
+                    <TextBox Grid.Column="3" x:Name="NominalBox" Text="{Binding NominalText, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,8,3"/>
+                    <Button Grid.Column="4" Content="Стандартные значения ▾" Click="OnStandardValues" Height="32"/>
+                </Grid>
+                <CheckBox Content="Диаметр (⌀)" IsChecked="{Binding Diameter}"/>
+
+                <TextBlock Text="КВАЛИТЕТ (ГОСТ 25346, 25347)" Style="{StaticResource Section}"/>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox Content="Включить в обозначение" IsChecked="{Binding IncludeGrade}"/>
+                    <RadioButton Content="Вал" GroupName="Surface" IsChecked="{Binding Hole, Converter={x:Static dlg:InvertBool.Instance}}"/>
+                    <RadioButton Content="Отверстие" GroupName="Surface" IsChecked="{Binding Hole}"/>
+                </StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="110"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="110"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Тип квалитета" Style="{StaticResource Label}"/>
+                        <ComboBox ItemsSource="{x:Static dlg:DimensionDialogViewModel.FilterTitles}" SelectedIndex="{Binding FilterIndex}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Отклонение" Style="{StaticResource Label}"/>
+                        <ListBox ItemsSource="{Binding Deviations}" SelectedItem="{Binding SelectedDeviation}" Height="120"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Квалитет" Style="{StaticResource Label}"/>
+                        <ListBox ItemsSource="{Binding Grades}" SelectedItem="{Binding SelectedGrade}" Height="120"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding GradeNotice}" Foreground="{StaticResource Zs.Warning}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+                <TextBlock Text="ОТКЛОНЕНИЯ, мм" Style="{StaticResource Section}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="110"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="110"/>
+                    </Grid.ColumnDefinitions>
+                    <CheckBox Content="Включить в обозначение" IsChecked="{Binding IncludeDeviations}"/>
+                    <TextBlock Grid.Column="1" Text="Верхнее" Style="{StaticResource Label}"/>
+                    <TextBox Grid.Column="2" Text="{Binding UpperText, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,14,3"/>
+                    <TextBlock Grid.Column="3" Text="Нижнее" Style="{StaticResource Label}"/>
+                    <TextBox Grid.Column="4" Text="{Binding LowerText, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <TextBlock Text="{Binding LimitsText}" Style="{StaticResource MutedText}" Margin="0,2,0,0"/>
+                <ContentControl ContentTemplate="{StaticResource DesignationFields}" Content="{Binding}"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Угол -->
+        <DataTemplate DataType="{x:Type dlg:AngleDialogViewModel}">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Вид" Style="{StaticResource Label}"/>
+                    <ComboBox Grid.Column="1" ItemsSource="{x:Static dlg:AngleDialogViewModel.UnitTitles}" SelectedIndex="{Binding UnitIndex}"/>
+                </Grid>
+                <TextBlock Text="ЗНАЧЕНИЕ" Style="{StaticResource Section}"/>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox Content="Маркер" IsChecked="{Binding UseMarker}"/>
+                    <TextBox Width="64" Text="{Binding MarkerText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding UseMarker}" Margin="0,3,18,3"/>
+                    <CheckBox Content="Угол" IsChecked="{Binding ShowValue}"/>
+                    <TextBox Width="64" Text="{Binding DegreesText, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="°" Style="{StaticResource Label}" Margin="4,0,10,0"/>
+                    <TextBox Width="56" Text="{Binding MinutesText, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="′" Style="{StaticResource Label}" Margin="4,0,10,0"/>
+                    <TextBox Width="56" Text="{Binding SecondsText, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="″" Style="{StaticResource Label}" Margin="4,0,0,0"/>
+                </StackPanel>
+                <TextBlock Text="ОТКЛОНЕНИЯ" Style="{StaticResource Section}"/>
+                <CheckBox Content="Включить в обозначение" IsChecked="{Binding IncludeDeviations}"/>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Верхнее" Width="70" Style="{StaticResource Label}"/>
+                    <ToggleButton Width="32" Height="30" IsChecked="{Binding UpperNegative}" Content="±" ToolTip="Знак: нажато — «−»" Margin="0,0,8,0"/>
+                    <TextBox Width="56" Text="{Binding UpperDeg, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="°" Style="{StaticResource Label}" Margin="4,0,10,0"/>
+                    <TextBox Width="56" Text="{Binding UpperMin, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="′" Style="{StaticResource Label}" Margin="4,0,10,0"/>
+                    <TextBox Width="56" Text="{Binding UpperSec, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="″" Style="{StaticResource Label}" Margin="4,0,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Нижнее" Width="70" Style="{StaticResource Label}"/>
+                    <ToggleButton Width="32" Height="30" IsChecked="{Binding LowerNegative}" Content="±" ToolTip="Знак: нажато — «−»" Margin="0,0,8,0"/>
+                    <TextBox Width="56" Text="{Binding LowerDeg, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="°" Style="{StaticResource Label}" Margin="4,0,10,0"/>
+                    <TextBox Width="56" Text="{Binding LowerMin, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="′" Style="{StaticResource Label}" Margin="4,0,10,0"/>
+                    <TextBox Width="56" Text="{Binding LowerSec, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="″" Style="{StaticResource Label}" Margin="4,0,0,0"/>
+                </StackPanel>
+                <ContentControl ContentTemplate="{StaticResource DesignationFields}" Content="{Binding}"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Шероховатость -->
+        <DataTemplate DataType="{x:Type dlg:RoughnessDialogViewModel}">
+            <StackPanel>
+                <TextBlock Text="ТИП ПАРАМЕТРА" Style="{StaticResource Section}" Margin="0,0,0,4"/>
+                <ComboBox ItemsSource="{x:Static dlg:RoughnessDialogViewModel.Parameters}" SelectedValuePath="Code" SelectedValue="{Binding Parameter}"/>
+                <TextBlock Text="ЗНАЧЕНИЕ" Style="{StaticResource Section}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Значение параметра" Style="{StaticResource Label}"/>
+                        <ComboBox IsEditable="True" ItemsSource="{Binding Values}" Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}"/>
+                        <CheckBox Content="Только предпочтительные" IsChecked="{Binding PreferredOnly}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Допуск" Style="{StaticResource Label}"/>
+                        <ComboBox IsEditable="True" ItemsSource="{x:Static dlg:RoughnessDialogViewModel.TolerancesList}" Text="{Binding ToleranceText, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Базовая длина, мм" Style="{StaticResource Label}"/>
+                        <ComboBox IsEditable="True" ItemsSource="{x:Static dlg:RoughnessDialogViewModel.BaseLengths}" Text="{Binding BaseLengthText, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </Grid>
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="СПОСОБ ОБРАБОТКИ" Style="{StaticResource Section}"/>
+                        <ComboBox ItemsSource="{x:Static dlg:RoughnessDialogViewModel.MethodTitles}" SelectedIndex="{Binding MethodIndex}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="НАПРАВЛЕНИЕ НЕРОВНОСТЕЙ" Style="{StaticResource Section}"/>
+                        <ComboBox ItemsSource="{x:Static dlg:RoughnessDialogViewModel.Directions}" SelectedValuePath="Code" SelectedValue="{Binding Direction}"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding Sign, StringFormat='Знак на чертеже: {0}'}" Style="{StaticResource MutedText}" Margin="0,8,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Резьба -->
+        <DataTemplate DataType="{x:Type dlg:ThreadDialogViewModel}">
+            <StackPanel>
+                <TextBlock Text="ТИП РЕЗЬБЫ" Style="{StaticResource Section}" Margin="0,0,0,4"/>
+                <ComboBox ItemsSource="{x:Static dlg:ThreadDialogViewModel.Types}" SelectedValuePath="Code" SelectedValue="{Binding TypeCode}"/>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <RadioButton Content="Наружная" GroupName="ThreadKind" IsChecked="{Binding Internal, Converter={x:Static dlg:InvertBool.Instance}}"/>
+                    <RadioButton Content="Внутренняя" GroupName="ThreadKind" IsChecked="{Binding Internal}" Margin="0,3,28,3"/>
+                    <RadioButton Content="Правая" GroupName="ThreadHand" IsChecked="{Binding LeftHand, Converter={x:Static dlg:InvertBool.Instance}}"/>
+                    <RadioButton Content="Левая (LH)" GroupName="ThreadHand" IsChecked="{Binding LeftHand}"/>
+                </StackPanel>
+                <StackPanel Visibility="{Binding IsMetric, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="Шаг крупный" GroupName="PitchKind" IsChecked="{Binding Fine, Converter={x:Static dlg:InvertBool.Instance}}"/>
+                        <RadioButton Content="Шаг мелкий" GroupName="PitchKind" IsChecked="{Binding Fine}" Margin="0,3,28,3"/>
+                        <TextBlock Text="Ряд" Style="{StaticResource Label}"/>
+                        <CheckBox Content="1" IsChecked="{Binding Series1}"/>
+                        <CheckBox Content="2" IsChecked="{Binding Series2}"/>
+                        <CheckBox Content="3" IsChecked="{Binding Series3}"/>
+                    </StackPanel>
+                    <Grid Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Диаметр, мм" Style="{StaticResource Label}"/>
+                            <ComboBox ItemsSource="{Binding Diameters}" SelectedItem="{Binding SelectedDiameter}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Шаг, мм" Style="{StaticResource Label}"/>
+                            <ComboBox ItemsSource="{Binding Pitches}" SelectedItem="{Binding SelectedPitch}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Поле допуска" Style="{StaticResource Label}"/>
+                            <ComboBox IsEditable="True" ItemsSource="{Binding ToleranceList}" Text="{Binding ToleranceText, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="Длина свинчивания" Style="{StaticResource Label}"/>
+                            <TextBox Text="{Binding LengthText, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+                <StackPanel Visibility="{Binding IsManual, Converter={StaticResource BoolToVis}}" Margin="0,6,0,0">
+                    <TextBlock Text="Обозначение резьбы" Style="{StaticResource Label}"/>
+                    <TextBox Text="{Binding Manual, UpdateSourceTrigger=PropertyChanged}" Tag="symbols"/>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Допуск формы и расположения -->
+        <DataTemplate DataType="{x:Type dlg:FormToleranceDialogViewModel}">
+            <StackPanel>
+                <TextBlock Text="ТИП ДОПУСКА (ГОСТ 2.308)" Style="{StaticResource Section}" Margin="0,0,0,4"/>
+                <ComboBox ItemsSource="{x:Static dlg:FormToleranceDialogViewModel.Kinds}" SelectedItem="{Binding SelectedKind}"/>
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Текст до" Style="{StaticResource Label}"/>
+                        <ComboBox ItemsSource="{x:Static dlg:FormToleranceDialogViewModel.BeforeOptions}" SelectedItem="{Binding TextBefore}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Значение, мм" Style="{StaticResource Label}"/>
+                        <TextBox Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="/ на длине, мм" Style="{StaticResource Label}"/>
+                        <TextBox Text="{Binding Value2Text, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="6">
+                        <TextBlock Text="Текст после" Style="{StaticResource Label}"/>
+                        <ComboBox ItemsSource="{x:Static dlg:FormToleranceDialogViewModel.AfterOptions}" SelectedItem="{Binding TextAfter}"/>
+                    </StackPanel>
+                </Grid>
+                <Grid Margin="0,4,0,0" IsEnabled="{Binding BasesEnabled}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="80"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="80"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="База 1" Style="{StaticResource Label}"/>
+                    <TextBox Grid.Column="1" Text="{Binding Base1, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,18,3"/>
+                    <TextBlock Grid.Column="2" Text="База 2" Style="{StaticResource Label}"/>
+                    <TextBox Grid.Column="3" Text="{Binding Base2, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Измеряемая величина -->
+        <DataTemplate DataType="{x:Type dlg:QuantityDialogViewModel}">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Значение" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="ValueBox" Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Единица" Style="{StaticResource Label}"/>
+                        <ComboBox IsEditable="True" ItemsSource="{x:Static dlg:QuantityDialogViewModel.Units}" Text="{Binding Unit, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="ОТКЛОНЕНИЯ" Style="{StaticResource Section}"/>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox Content="Включить в обозначение" IsChecked="{Binding IncludeDeviations}"/>
+                    <TextBlock Text="Верхнее" Style="{StaticResource Label}"/>
+                    <TextBox Width="96" Text="{Binding UpperText, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,14,3"/>
+                    <TextBlock Text="Нижнее" Style="{StaticResource Label}"/>
+                    <TextBox Width="96" Text="{Binding LowerText, UpdateSourceTrigger=PropertyChanged}"/>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Маркер -->
+        <DataTemplate DataType="{x:Type dlg:MarkerDialogViewModel}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Номер маркера (поверхности на эскизе)" Style="{StaticResource Label}"/>
+                <TextBox Width="80" Text="{Binding NumberText, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+        </DataTemplate>
+    </ui:FluentWindow.Resources>
+
+    <Grid Background="{StaticResource Zs.Panel}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ui:TitleBar Height="36" ShowMaximize="False" ShowMinimize="False">
+            <ui:TitleBar.Header>
+                <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Title}"/>
+            </ui:TitleBar.Header>
+        </ui:TitleBar>
+
+        <ContentControl x:Name="Fields" Grid.Row="1" Margin="20,8,20,8" Content="{Binding}" Focusable="False"/>
+
+        <!-- Предпросмотр: так объект напечатается в карте -->
+        <Border Grid.Row="2" Style="{StaticResource ZsGroup}" Margin="20,4,20,10" Padding="16,10">
+            <StackPanel>
+                <TextBlock Text="ПРЕДПРОСМОТР" Style="{StaticResource ZsSectionLabel}"/>
+                <TextBlock x:Name="PreviewText" Text="{Binding Preview}" FontSize="22" Foreground="{StaticResource Zs.Accent}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="3" Margin="20,0,20,18">
+            <TextBlock Text="{Binding Error}" Foreground="{StaticResource Zs.Error}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,220,0"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="OkButton" Content="ОК" MinWidth="96" Height="34" IsDefault="True" IsEnabled="{Binding CanAccept}"
+                        Style="{StaticResource ZsPrimaryButton}" Click="OnOk"/>
+                <Button Content="Отмена" MinWidth="96" Height="34" Margin="8,0,0,0" IsCancel="True"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>
