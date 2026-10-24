@@ -342,14 +342,15 @@ public sealed class PreviewTests : DocumentsUiFixture
     }
 }
 
-public sealed class DocumentsViewsTests : DocumentsUiFixture
+[Collection(WpfCollection.Name)]
+public sealed class DocumentsViewsTests(WpfApp wpf) : DocumentsUiFixture
 {
     [Fact]
     public void Card_set_tab_and_preview_load_render_and_draw_the_page()
     {
         var nonWhite = 0;
         var highlighted = 0;
-        DocumentsWpfHost.Run(() =>
+        wpf.Run(() =>
         {
             var settings = new AppSettings();
             var tab = new ZiTech.App.Views.Documents.CardSetTabProvider(new DocumentsController(null!, settings))
@@ -373,7 +374,7 @@ public sealed class DocumentsViewsTests : DocumentsUiFixture
 
                 var view = (PreviewView)preview;
                 var pvm = (PreviewViewModel)typeof(PreviewView).GetField("_vm", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view)!;
-                Assert.True(DocumentsWpfHost.PumpUntil(() => pvm.Pages.Count > 0 && pvm.LastBuild.IsCompleted, TimeSpan.FromSeconds(20)),
+                Assert.True(WpfApp.PumpUntil(() => pvm.Pages.Count > 0 && pvm.LastBuild.IsCompleted, TimeSpan.FromSeconds(20)),
                     "Предпросмотр не построился");
                 Doc.SelectedObject = Op2;
                 host.UpdateLayout();

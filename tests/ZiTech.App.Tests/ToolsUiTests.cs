@@ -5,7 +5,6 @@ using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Check;
 using ZiTech.App.Views.Search;
 using ZiTech.App.Views.Settings;
-using ZiTech.App.Tests.DocumentsUi;
 using ZiTech.Core.Editing;
 using ZiTech.Core.Model;
 using ZiTech.Core.Text;
@@ -14,12 +13,13 @@ using ZiTech.Storage;
 namespace ZiTech.App.Tests;
 
 /// <summary>Проверка ТП, поиск/замена и настройки (таск 11).</summary>
-public sealed class ToolsUiTests : IDisposable
+[Collection(WpfCollection.Name)]
+public sealed class ToolsUiTests(WpfApp wpf) : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "zitech-tools-tests-" + Guid.NewGuid().ToString("N"));
+    private readonly WpfApp _wpf = wpf;
+    private readonly string _dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "zitech-tools-tests-" + Guid.NewGuid().ToString("N"))).FullName;
     private readonly List<DocumentViewModel> _docs = [];
 
-    public ToolsUiTests() => Directory.CreateDirectory(_dir);
 
     public void Dispose()
     {
@@ -171,7 +171,7 @@ public sealed class ToolsUiTests : IDisposable
     {
         var (doc, _, _) = NewDoc();
         var settings = AppSettings.Load(Path.Combine(_dir, "s4.json"));
-        DocumentsWpfHost.Run(() =>
+        _wpf.Run(() =>
         {
             var panel = new CheckPanelProvider().Create(new PanelContext(doc, null!, _ => { }));
             Assert.NotNull(panel);

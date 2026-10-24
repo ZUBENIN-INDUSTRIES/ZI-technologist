@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using ZiTech.App.Shell;
 using ZiTech.App.ViewModels;
+using ZiTech.App.Views.Catalogs;
 using ZiTech.Core.Model;
 using ZiTech.Core.Ops;
 using ZiTech.Core.Text;
@@ -33,9 +34,20 @@ public sealed class NodeTextTabProvider(string id, string title, Func<object, bo
         new StepEditor { DataContext = new NodeTextViewModel(context.Document, (ProcessNode)context.Target) };
 }
 
-/// <summary>Вкладка «Оснащение» перехода — те же карточки, что у операции.</summary>
-public sealed class StepToolingTabProvider(IEnumerable<IResourceCatalogPicker> pickers) : IEditorTabProvider
+/// <summary>Вкладка «Оснащение» перехода — те же карточки, что у операции (подсказки из справочника — если он подключён).</summary>
+public sealed class StepToolingTabProvider : IEditorTabProvider
 {
+    private readonly IResourceCatalogPicker? _picker;
+    private readonly ICatalogSuggest? _suggest;
+
+    public StepToolingTabProvider(IEnumerable<IResourceCatalogPicker> pickers) : this(pickers, []) { }
+
+    public StepToolingTabProvider(IEnumerable<IResourceCatalogPicker> pickers, IEnumerable<ICatalogSuggest> suggests)
+    {
+        _picker = pickers.LastOrDefault();
+        _suggest = suggests.LastOrDefault();
+    }
+
     public string Id => "step.tooling";
     public string Title => "Оснащение";
     public int Order => 20;
@@ -44,7 +56,7 @@ public sealed class StepToolingTabProvider(IEnumerable<IResourceCatalogPicker> p
     public FrameworkElement Create(EditorContext context)
     {
         var step = (Step)context.Target;
-        return new ResourceListView { DataContext = ResourceListViewModel.ForTooling(context.Document, () => step.Tooling, pickers.LastOrDefault(), context.Shell) };
+        return new ResourceListView { DataContext = ResourceListViewModel.ForTooling(context.Document, () => step.Tooling, _picker, context.Shell, _suggest) };
     }
 }
 

@@ -51,6 +51,7 @@ internal sealed class SketchFakeKompas(byte[]? png) : IKompasBridge
     public Task OpenInKompasAsync(string path) => Task.CompletedTask;
 }
 
+[Collection(WpfCollection.Name)]
 public class SketchesUiTests : IDisposable
 {
     private readonly DocumentViewModel _doc = new(TechProcess.CreateNew(), new ZitAssets(), null, null, null);
@@ -58,8 +59,13 @@ public class SketchesUiTests : IDisposable
     private readonly SketchFakePlatform _platform = new();
     private readonly Operation _op = new() { Name = "Токарная" };
     private readonly List<string> _temp = [];
+    private readonly WpfApp _wpf;
 
-    public SketchesUiTests() => _doc.Execute(ProcessOps.AddOperation(_op));
+    public SketchesUiTests(WpfApp wpf)
+    {
+        _wpf = wpf;
+        _doc.Execute(ProcessOps.AddOperation(_op));
+    }
 
     public void Dispose()
     {
@@ -265,27 +271,18 @@ public class SketchesUiTests : IDisposable
     [Fact]
     public void View_builds_on_sta_thread()
     {
-        Exception? error = null;
-        var t = new Thread(() =>
+        _wpf.Run(() =>
         {
-            try
-            {
-                var vm = Vm();
-                vm.AddFromFile(TempFile("a.png", Png(8, 8, 1)));
-                var view = new SketchesView(vm);
-                view.Measure(new Size(900, 600));
-                view.Arrange(new Rect(0, 0, 900, 600));
-                vm.ZoomInCommand.Execute(null);
-                view.Measure(new Size(900, 600));
-                Assert.False(vm.FitToWindow);
-                Assert.Equal("125%", vm.ZoomText);
-            }
-            catch (Exception ex) { error = ex; }
+            var vm = Vm();
+            vm.AddFromFile(TempFile("a.png", Png(8, 8, 1)));
+            var view = new SketchesView(vm);
+            view.Measure(new Size(900, 600));
+            view.Arrange(new Rect(0, 0, 900, 600));
+            vm.ZoomInCommand.Execute(null);
+            view.Measure(new Size(900, 600));
+            Assert.False(vm.FitToWindow);
+            Assert.Equal("125%", vm.ZoomText);
         });
-        t.SetApartmentState(ApartmentState.STA);
-        t.Start();
-        t.Join();
-        Assert.Null(error);
     }
 }
 

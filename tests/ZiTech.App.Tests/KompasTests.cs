@@ -1,3 +1,4 @@
+using System.IO;
 using ZiTech.Core.Editing;
 using ZiTech.Core.Model;
 using ZiTech.App.Shell;
@@ -131,6 +132,37 @@ public class NullKompasBridgeTests
         Assert.Null(await b.ReadFileAsync(@"C:\nope.m3d"));
         Assert.Null(await b.ExportSheetPngAsync(@"C:\nope.cdw"));
         Assert.Equal("КОМПАС: не найден", b.StatusText);
+    }
+}
+
+public class KompasPathSettingTests
+{
+    [Fact]
+    public void Bridge_takes_kompas_executable_from_settings_when_the_file_exists()
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "zitech-kompaspath-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            var exe = Path.Combine(dir, "kompas.exe");
+            File.WriteAllBytes(exe, []);
+            var settings = new AppSettings { KompasPath = exe };
+            var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+            Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, settings);
+            services.AddKompas();
+            using var sp = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+
+            // Путь задан — КОМПАС считается установленным, даже если ProgID не зарегистрирован.
+            var bridge = Assert.IsType<KompasBridge>(Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IKompasBridge>(sp));
+            Assert.True(bridge.IsAvailable);
+            Assert.Equal(exe, bridge.ExecutablePath);
+
+            // Настройка читается при каждом обращении; пустой или несуществующий путь — как не задан.
+            settings.KompasPath = Path.Combine(dir, "нет.exe");
+            Assert.Null(bridge.ExecutablePath);
+            settings.KompasPath = "";
+            Assert.Null(bridge.ExecutablePath);
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
     }
 }
 

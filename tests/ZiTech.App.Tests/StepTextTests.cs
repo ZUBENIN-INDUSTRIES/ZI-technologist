@@ -222,18 +222,6 @@ public class StepTextTests : IDisposable
         Assert.Equal(("1", false), (step.Number, step.ManualNumber));
     }
 
-    /// <summary>Ресурсы темы (Zs.*) нужны XAML-разметке; Application — один на процесс.</summary>
-    internal static void EnsureApp()
-    {
-        var app = System.Windows.Application.Current;
-        if (app is null)
-        {
-            try { app = new App(); }
-            catch (InvalidOperationException) { app = System.Windows.Application.Current; }
-        }
-        if (app is App a && a.Resources.MergedDictionaries.Count == 0) a.InitializeComponent();
-    }
-
     internal sealed class SelectedDocShell(DocumentViewModel doc) : IShell
     {
         public DocumentViewModel? ActiveDocument => doc;
@@ -252,15 +240,8 @@ public class StepTextTests : IDisposable
     }
 }
 
-/// <summary>
-/// Окна WPF — после параллельных тестов: Application один на процесс, и его ресурсы (Zs.*) не должны
-/// загружаться одновременно из разных потоков.
-/// </summary>
-[CollectionDefinition("StepText WPF", DisableParallelization = true)]
-public sealed class StepTextWpfCollection;
-
-[Collection("StepText WPF")]
-public sealed class StepTextWpfTests : IDisposable
+[Collection(WpfCollection.Name)]
+public sealed class StepTextWpfTests(WpfApp wpf) : IDisposable
 {
     private readonly StepTextTests _t = new();
     private DocumentViewModel _doc => _t._doc;
@@ -276,92 +257,72 @@ public sealed class StepTextWpfTests : IDisposable
         var dim = new DimensionObj { Nominal = 20, Deviation = "js", Grade = 6, Upper = 0.0065, Lower = -0.0065 };
         var step = AddStep(new RichText { Segments = { new TextRun { Text = "Точить ", Bold = true }, dim, new TextRun { Text = "2", Script = Script.Super }, new TextRun { Text = "\nконец" } } });
         _doc.SelectedObject = step;
-        Exception? error = null;
-        var t = new Thread(() =>
+        wpf.Run(() =>
         {
-            try
-            {
-                StepTextTests.EnsureApp();
-                var hub = new TextInsertService(new StepTextTests.SelectedDocShell(_doc), _dialogs);
-                var provider = new RichTextTabProvider("step.text", "Текст перехода", x => x is Step, false, hub, _dialogs);
-                var view = (NodeTextView)provider.Create(new EditorContext(_doc, step, new StepTextTests.SelectedDocShell(_doc)));
-                var host = new System.Windows.Window { Content = view, Width = 900, Height = 500 };
-                host.Show();
-                host.UpdateLayout();
-                Assert.NotNull(view.NumberBox);
-                var box = view.Editor.TextBox;
+            var hub = new TextInsertService(new StepTextTests.SelectedDocShell(_doc), _dialogs);
+            var provider = new RichTextTabProvider("step.text", "Текст перехода", x => x is Step, false, hub, _dialogs);
+            var view = (NodeTextView)provider.Create(new EditorContext(_doc, step, new StepTextTests.SelectedDocShell(_doc)));
+            var host = new System.Windows.Window { Content = view, Width = 900, Height = 500 };
+            host.Show();
+            host.UpdateLayout();
+            Assert.NotNull(view.NumberBox);
+            var box = view.Editor.TextBox;
 
-                // Объект — элемент с Tag, текст и оформление переживают обратное преобразование.
-                var containers = box.Document.Blocks.OfType<Paragraph>().SelectMany(p => p.Inlines).OfType<InlineUIContainer>().ToList();
-                Assert.Same(dim, Assert.Single(containers).Tag);
-                Assert.Equal(2, box.Document.Blocks.Count);
-                var back = FlowTextMapper.FromDocument(box.Document);
-                Assert.Equal(step.Text.ToPlain(), back.ToPlain());
-                Assert.Equal(Script.Super, back.Segments.OfType<TextRun>().Single(r => r.Text == "2").Script);
-                Assert.True(back.Segments.OfType<TextRun>().First().Bold);
+            // Объект — элемент с Tag, текст и оформление переживают обратное преобразование.
+            var containers = box.Document.Blocks.OfType<Paragraph>().SelectMany(p => p.Inlines).OfType<InlineUIContainer>().ToList();
+            Assert.Same(dim, Assert.Single(containers).Tag);
+            Assert.Equal(2, box.Document.Blocks.Count);
+            var back = FlowTextMapper.FromDocument(box.Document);
+            Assert.Equal(step.Text.ToPlain(), back.ToPlain());
+            Assert.Equal(Script.Super, back.Segments.OfType<TextRun>().Single(r => r.Text == "2").Script);
+            Assert.True(back.Segments.OfType<TextRun>().First().Bold);
 
-                // Вставка в позицию курсора — через ленту (активный редактор).
-                hub.Activate(view.Editor);
-                box.CaretPosition = box.Document.ContentStart.GetPositionAtOffset(3)!;   // внутри «Точить»
-                _dialogs.OnCreate = (_, _) => new MarkerObj { Number = 9 };
-                hub.Insert(InlineKind.Marker);
-                Assert.StartsWith("Т(9)очить", step.Text.ToPlain());
+            // Вставка в позицию курсора — через ленту (активный редактор).
+            hub.Activate(view.Editor);
+            box.CaretPosition = box.Document.ContentStart.GetPositionAtOffset(3)!;   // внутри «Точить»
+            _dialogs.OnCreate = (_, _) => new MarkerObj { Number = 9 };
+            hub.Insert(InlineKind.Marker);
+            Assert.StartsWith("Т(9)очить", step.Text.ToPlain());
 
-                // Удаление объекта клавишами — правка текста; отмена возвращает объект и редактор его показывает.
-                var c = box.Document.Blocks.OfType<Paragraph>().First().Inlines.OfType<InlineUIContainer>().Single(x => x.Tag is DimensionObj);
-                box.Selection.Select(c.ElementStart, c.ElementEnd);
-                box.Selection.Text = "";
-                view.Editor.Flush();
-                Assert.DoesNotContain(step.Text.Objects, o => o is DimensionObj);
-                _doc.Undo();
-                Assert.Contains(step.Text.Objects, o => o is DimensionObj);
-                Assert.Contains(box.Document.Blocks.OfType<Paragraph>().SelectMany(p => p.Inlines).OfType<InlineUIContainer>(), x => x.Tag is DimensionObj);
+            // Удаление объекта клавишами — правка текста; отмена возвращает объект и редактор его показывает.
+            var c = box.Document.Blocks.OfType<Paragraph>().First().Inlines.OfType<InlineUIContainer>().Single(x => x.Tag is DimensionObj);
+            box.Selection.Select(c.ElementStart, c.ElementEnd);
+            box.Selection.Text = "";
+            view.Editor.Flush();
+            Assert.DoesNotContain(step.Text.Objects, o => o is DimensionObj);
+            _doc.Undo();
+            Assert.Contains(step.Text.Objects, o => o is DimensionObj);
+            Assert.Contains(box.Document.Blocks.OfType<Paragraph>().SelectMany(p => p.Inlines).OfType<InlineUIContainer>(), x => x.Tag is DimensionObj);
 
-                // Набранный текст записывается одной правкой.
-                box.CaretPosition = box.Document.ContentEnd;
-                box.CaretPosition.InsertTextInRun(" ок");
-                view.Editor.Flush();
-                Assert.EndsWith("конец ок", step.Text.ToPlain());
-                view.Dispose();
-                host.Close();
-            }
-            catch (Exception e) { error = e; }
+            // Набранный текст записывается одной правкой.
+            box.CaretPosition = box.Document.ContentEnd;
+            box.CaretPosition.InsertTextInRun(" ок");
+            view.Editor.Flush();
+            Assert.EndsWith("конец ок", step.Text.ToPlain());
+            view.Dispose();
+            host.Close();
         });
-        t.SetApartmentState(ApartmentState.STA);
-        t.Start();
-        t.Join();
-        Assert.Null(error);
     }
 
     [Fact]
     public void Dialog_windows_load_without_exceptions()
     {
-        Exception? error = null;
-        var t = new Thread(() =>
+        wpf.Run(() =>
         {
-            try
+            var ctx = new RichText();
+            foreach (var kind in Enum.GetValues<InlineKind>().Where(k => k != InlineKind.Symbol))
             {
-                StepTextTests.EnsureApp();
-                var ctx = new RichText();
-                foreach (var kind in Enum.GetValues<InlineKind>().Where(k => k != InlineKind.Symbol))
-                {
-                    var vm = InlineObjectDialogs.ViewModelFor(InlineObjectDialogs.NewObject(kind, ctx)!, ctx)!;
-                    var w = new InlineObjectWindow(vm);
-                    w.Show();
-                    w.UpdateLayout();
-                    w.Close();
-                }
-                var st = new SymbolTableWindow(new SymbolTableViewModel(new SymbolFavorites(new AppSettings())));
-                st.Show();
-                st.UpdateLayout();
-                st.Close();
+                var vm = InlineObjectDialogs.ViewModelFor(InlineObjectDialogs.NewObject(kind, ctx)!, ctx)!;
+                var w = new InlineObjectWindow(vm);
+                w.Show();
+                w.UpdateLayout();
+                w.Close();
             }
-            catch (Exception e) { error = e; }
+            var st = new SymbolTableWindow(new SymbolTableViewModel(new SymbolFavorites(new AppSettings())));
+            st.Show();
+            st.UpdateLayout();
+            st.Close();
         });
-        t.SetApartmentState(ApartmentState.STA);
-        t.Start();
-        t.Join();
-        Assert.Null(error);
     }
 
 }

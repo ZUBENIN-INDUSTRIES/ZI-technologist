@@ -29,7 +29,8 @@ internal sealed class FakeCatalogPicker(CatalogItem? result) : ICatalogPicker
     public CatalogItem? AddFrom(CatalogKind kind, IReadOnlyDictionary<string, string> fields) => null;
 }
 
-public sealed class CalcUiTests : IDisposable
+[Collection(WpfCollection.Name)]
+public sealed class CalcUiTests(WpfApp wpf) : IDisposable
 {
     private readonly DocumentViewModel _doc = new(TechProcess.CreateNew(), new ZitAssets(), null, null, null);
     public void Dispose() => _doc.Dispose();
@@ -338,49 +339,33 @@ public sealed class CalcUiTests : IDisposable
         using var sp = services.BuildServiceProvider();
         var tabs = sp.GetServices<IEditorTabProvider>().ToList();
 
-        Exception? error = null;
-        var t = new Thread(() =>
+        wpf.Run(() =>
         {
-            try
-            {
-                // Application создаётся один раз на процесс и привязан к своему потоку. Если его уже создал другой
-                // UI-тест (параллельно или раньше), раскладку здесь проверять негде — модельные тесты выше выполнены.
-                if (System.Windows.Application.Current is not null) return;
-                System.Windows.Application app;
-                try { app = new App(); }
-                catch (InvalidOperationException) { return; }
-                ((App)app).InitializeComponent();
-                foreach (var target in new object[] { _doc.Process, op, step })
-                    foreach (var tab in ProviderSet.EditorTabs(tabs, target))
+            foreach (var target in new object[] { _doc.Process, op, step })
+                foreach (var tab in ProviderSet.EditorTabs(tabs, target))
+                {
+                    var view = tab.Create(new EditorContext(_doc, target, new FakeShellStub()));
+                    var host = new System.Windows.Window { Content = view, Width = 1100, Height = 700 };
+                    host.Show();
+                    host.UpdateLayout();
+                    if (view.DataContext is ModesViewModel modes)
                     {
-                        var view = tab.Create(new EditorContext(_doc, target, new FakeShellStub()));
-                        var host = new System.Windows.Window { Content = view, Width = 1100, Height = 700 };
-                        host.Show();
+                        foreach (var kind in ModeKinds.All) { modes.KindId = kind.Id; host.UpdateLayout(); }
+                        modes.KindId = ModeKinds.Turning;
+                        modes.Rows.Single(r => r.Key == "n").Text = "1000";
                         host.UpdateLayout();
-                        if (view.DataContext is ModesViewModel modes)
-                        {
-                            foreach (var kind in ModeKinds.All) { modes.KindId = kind.Id; host.UpdateLayout(); }
-                            modes.KindId = ModeKinds.Turning;
-                            modes.Rows.Single(r => r.Key == "n").Text = "1000";
-                            host.UpdateLayout();
-                        }
-                        if (view.DataContext is SourceDataViewModel src)
-                        {
-                            src.Selected = src.Materials[0];
-                            src.Drawings.Selected = src.Drawings.Items[0];
-                            Assert.True(src.Drawings.HasPreview);
-                            host.UpdateLayout();
-                        }
-                        (view.DataContext as IDisposable)?.Dispose();
-                        host.Close();
                     }
-            }
-            catch (Exception e) { error = e; }
+                    if (view.DataContext is SourceDataViewModel src)
+                    {
+                        src.Selected = src.Materials[0];
+                        src.Drawings.Selected = src.Drawings.Items[0];
+                        Assert.True(src.Drawings.HasPreview);
+                        host.UpdateLayout();
+                    }
+                    (view.DataContext as IDisposable)?.Dispose();
+                    host.Close();
+                }
         });
-        t.SetApartmentState(ApartmentState.STA);
-        t.Start();
-        t.Join();
-        Assert.Null(error);
     }
 
     private sealed class NoSuggest : ICatalogSuggest

@@ -5,14 +5,17 @@ using ZiTech.Catalogs;
 
 namespace ZiTech.App.Tests;
 
+[Collection(WpfCollection.Name)]
 public sealed class CatalogsUiTests : IDisposable
 {
+    private readonly WpfApp _wpf;
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "zitech-catui-" + Guid.NewGuid().ToString("N"));
     private readonly SqliteCatalogStore _store;
     private readonly FakeDialogs _dialogs = new();
 
-    public CatalogsUiTests()
+    public CatalogsUiTests(WpfApp wpf)
     {
+        _wpf = wpf;
         Directory.CreateDirectory(_dir);
         _store = new SqliteCatalogStore(Path.Combine(_dir, "catalogs.db"));
     }
@@ -128,28 +131,20 @@ public sealed class CatalogsUiTests : IDisposable
     [Fact]
     public void Catalogs_view_and_picker_window_load_without_exceptions()
     {
-        Exception? error = null;
-        var t = new Thread(() =>
+        _wpf.Run(() =>
         {
+            var vm = Vm();
+            var view = new CatalogsView(vm);
+            var host = new System.Windows.Window { Content = view, Width = 1100, Height = 650 };
+            host.Show();
             try
             {
-                var app = System.Windows.Application.Current ?? new App();
-                if (app.Resources.MergedDictionaries.Count == 0) ((App)app).InitializeComponent();
-                var vm = Vm();
-                var view = new CatalogsView(vm);
-                var host = new System.Windows.Window { Content = view, Width = 1100, Height = 650 };
-                host.Show();
                 host.UpdateLayout();
                 foreach (var k in vm.Kinds) { vm.SelectedKind = k; host.UpdateLayout(); }
                 vm.AddItem();
                 host.UpdateLayout();
-                host.Close();
             }
-            catch (Exception e) { error = e; }
+            finally { host.Close(); }
         });
-        t.SetApartmentState(ApartmentState.STA);
-        t.Start();
-        t.Join();
-        Assert.Null(error);
     }
 }

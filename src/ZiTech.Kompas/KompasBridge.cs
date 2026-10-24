@@ -6,6 +6,8 @@ namespace ZiTech.Kompas;
 /// КОМПАС-3D через COM с поздним связыванием (API7, запуск — через API5), в собственном STA-потоке.
 /// Подключается к запущенному пользователем КОМПАС (его не закрывает и его документы не трогает) или запускает
 /// скрытый экземпляр, который закрывается в <see cref="Dispose"/>. Ошибки → null/false и <see cref="LastError"/>.
+/// Если в настройках задан путь к КОМПАС (<see cref="ExecutablePath"/>), запускается и открывает файлы именно он
+/// (видимым окном — его не закрываем).
 /// </summary>
 public sealed class KompasBridge : IKompasBridge, IDisposable
 {
@@ -34,10 +36,30 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
     private string? _version;
     private string? _lastError;
     private bool _disposed;
+    private readonly Func<string?> _kompasPath;
+    private readonly bool _registered;
 
-    public KompasBridge() => IsAvailable = Type.GetTypeFromProgID(ProgId7) is not null;
+    /// <param name="kompasPath">Путь к исполняемому файлу КОМПАС из настроек (читается при каждом обращении); пусто — не задан.</param>
+    public KompasBridge(Func<string?>? kompasPath = null)
+    {
+        _kompasPath = kompasPath ?? (() => null);
+        _registered = Type.GetTypeFromProgID(ProgId7) is not null;
+        IsAvailable = _registered || ExecutablePath is not null;
+    }
 
     public bool IsAvailable { get; }
+
+    /// <summary>Путь к КОМПАС из настроек, если он задан и файл существует; иначе null (КОМПАС ищется по реестру).</summary>
+    public string? ExecutablePath
+    {
+        get
+        {
+            var path = (_kompasPath() ?? "").Trim().Trim('"');
+            if (path.Length == 0) return null;
+            try { return File.Exists(path) ? Path.GetFullPath(path) : null; }
+            catch (Exception e) when (e is ArgumentException or NotSupportedException or IOException) { return null; }
+        }
+    }
     public bool IsConnected => _app7 is not null;
     public string? LastError => _lastError;
 
@@ -81,7 +103,10 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
                 Drop();
                 Thread.Sleep(1500);
             }
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            if (ExecutablePath is { } exe)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { ArgumentList = { path }, UseShellExecute = false });
+            else
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
             return true;
         }
         var app = _app7!;
@@ -120,6 +145,7 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
         else
         {
             if (!start) return false;
+            if (ExecutablePath is { } exe) return LaunchAndAttach(exe);
             var t = Type.GetTypeFromProgID(ProgId5) ?? throw new KompasException(NullKompasBridge.NotFound);
             var k5 = Activator.CreateInstance(t) ?? throw new KompasException("КОМПАС-3D не запустился.");
             ComLate.Set(k5, "Visible", false);
@@ -130,6 +156,26 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
         try { _version = ReadVersion(_app7); } catch { _version = null; }
         RaiseChanged();
         return true;
+    }
+
+    /// <summary>Запустить КОМПАС из настроек (обычным окном) и дождаться, пока он зарегистрируется в системе.</summary>
+    private bool LaunchAndAttach(string exe)
+    {
+        if (!_registered)
+            throw new KompasException($"КОМПАС-3D ({exe}) не зарегистрирован в системе как COM-сервер — данные из него взять нельзя. Переустановите КОМПАС.");
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false });
+        var deadline = DateTime.UtcNow + StartTimeout - TimeSpan.FromSeconds(5);
+        while (DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(500);
+            if (ComLate.GetActive(ProgId7) is not { } app) continue;
+            _app7 = app;
+            _startedByUs = false;   // видимое окно пользователя — при выходе не закрываем
+            try { _version = ReadVersion(_app7); } catch { _version = null; }
+            RaiseChanged();
+            return true;
+        }
+        throw new KompasException($"КОМПАС-3D ({exe}) не запустился.");
     }
 
     private static string? ReadVersion(object app)

@@ -41,7 +41,16 @@
                 <TextBlock Grid.Row="1" Grid.Column="1" Text="Код операции"/>
                 <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding Code}"/>
                 <TextBlock Grid.Row="2" Grid.Column="1" Text="Операция"/>
-                <TextBox Grid.Row="2" Grid.Column="2" Text="{Binding Name}" x:Name="NameBox"/>
+                <Grid Grid.Row="2" Grid.Column="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Text="{Binding Name}" x:Name="NameBox" Margin="0,3,4,3"/>
+                    <Button Grid.Column="1" x:Name="PickOperationButton" Content="…" Style="{StaticResource ZsIconButton}" Width="28" Height="28"
+                            Margin="0,0,16,0" ToolTip="Выбрать операцию из справочника (F2)" Command="{Binding PickOperationCommand}"
+                            Visibility="{Binding HasOperationCatalog, Converter={x:Static ed:BoolToVisible.Instance}}"/>
+                </Grid>
                 <TextBlock Grid.Row="3" Grid.Column="1" Text="Номер ИОТ"/>
                 <TextBox Grid.Row="3" Grid.Column="2" Text="{Binding IotNumber}"/>
 
