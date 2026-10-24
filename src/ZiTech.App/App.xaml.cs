@@ -34,10 +34,11 @@ public partial class App : Application
         services.AddCatalogsUi();
         ZiTech.App.Views.Navigator.NavigatorModule.AddNavigator(services);
         services.AddKompasUi();
-        services.AddSketches();
         services.AddDocumentsUi();
         services.AddCalcUi();
         services.AddStepText();
+        services.AddToolsUi();
+        services.AddSketches();
     }
 
     /// <summary>Файл настроек из командной строки (<c>--settings путь</c>) — для проверок, чтобы не трогать %AppData%.</summary>
