@@ -1,0 +1,174 @@
+<UserControl x:Class="ZiTech.App.Views.Documents.CardsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <UserControl.Resources>
+        <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+        </Style>
+        <Style x:Key="Fld" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Margin" Value="0,3"/>
+        </Style>
+        <Style x:Key="Chk" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Margin" Value="0,3"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Список карт -->
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <WrapPanel Margin="0,0,0,6">
+                <Button Margin="0,0,4,4" ToolTip="Добавить карту из шаблона" Click="OnAdd" IsEnabled="{Binding IsEditable}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Add20" FontSize="16" Margin="0,0,6,0"/>
+                        <TextBlock Text="Добавить шаблон"/>
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,4,4" ToolTip="Переместить выше" Click="OnUp" IsEnabled="{Binding CanMoveUp}">
+                    <ui:SymbolIcon Symbol="ArrowUp20" FontSize="16"/>
+                </Button>
+                <Button Margin="0,0,4,4" ToolTip="Переместить ниже" Click="OnDown" IsEnabled="{Binding CanMoveDown}">
+                    <ui:SymbolIcon Symbol="ArrowDown20" FontSize="16"/>
+                </Button>
+                <Button Margin="0,0,4,4" ToolTip="Удалить карту из комплекта" Click="OnRemove" IsEnabled="{Binding HasSelection}">
+                    <ui:SymbolIcon Symbol="Delete20" FontSize="16"/>
+                </Button>
+                <Button Margin="0,0,0,4" ToolTip="Сформировать комплект (Ctrl+P)" Click="OnGenerate" Style="{StaticResource ZsPrimaryButton}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="DocumentPdf20" FontSize="16" Margin="0,0,6,0"/>
+                        <TextBlock Text="Формировать…"/>
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+            <ListBox Grid.Row="1" ItemsSource="{Binding Cards}" SelectedItem="{Binding SelectedCard, Mode=TwoWay}"
+                     DisplayMemberPath="Display"/>
+        </Grid>
+
+        <!-- Параметры -->
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                <Border Style="{StaticResource ZsGroup}" Padding="14,10" Margin="0,0,0,10" IsEnabled="{Binding IsEditable}">
+                    <StackPanel>
+                        <TextBlock Text="Параметры комплекта" Style="{StaticResource ZsSectionLabel}" Margin="0,0,0,6"/>
+                        <CheckBox Style="{StaticResource Chk}" Content="Объединять операционные карты в один документ"
+                                  IsChecked="{Binding MergeOperationCards}"/>
+                        <CheckBox Style="{StaticResource Chk}" Content="Использовать сквозную нумерацию"
+                                  IsChecked="{Binding ContinuousNumbering}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,3">
+                            <TextBlock Text="Номер первой страницы" Style="{StaticResource Lbl}"/>
+                            <TextBox Width="70" Text="{Binding FirstPage, UpdateSourceTrigger=LostFocus}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel DataContext="{Binding Details}">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Border Style="{StaticResource ZsGroup}" Padding="14,10" Margin="0,0,0,10" IsEnabled="{Binding IsEditable}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource ZsSectionLabel}" Margin="0,0,0,6"/>
+                            <TextBlock Text="Обозначение документа" Style="{StaticResource Lbl}" Margin="0,0,0,4"/>
+                            <ItemsControl ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,1">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="220"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Label}" Style="{StaticResource Lbl}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBox Grid.Column="1" Text="{Binding Designation, UpdateSourceTrigger=LostFocus}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Титульный лист -->
+                    <Border Style="{StaticResource ZsGroup}" Padding="14,10" Margin="0,0,0,10" IsEnabled="{Binding IsEditable}"
+                            Visibility="{Binding IsTitle, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Параметры" Style="{StaticResource ZsSectionLabel}" Grid.ColumnSpan="2" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Row="1" Text="Документ" Style="{StaticResource Lbl}"/>
+                            <ComboBox x:Name="KindBox" Grid.Row="1" Grid.Column="1" IsEditable="True" Margin="0,3"
+                                      Text="{Binding TitleDocumentKind, UpdateSourceTrigger=LostFocus}"/>
+                            <TextBlock Grid.Row="2" Text="Наименование" Style="{StaticResource Lbl}"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Fld}" Text="{Binding TitleName}"/>
+                            <TextBlock Grid.Row="3" Text="Исполнение" Style="{StaticResource Lbl}"/>
+                            <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource Fld}" Text="{Binding TitleExecution}"/>
+                            <TextBlock Grid.Row="4" Text="Акт внедрения" Style="{StaticResource Lbl}"/>
+                            <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource Fld}" Text="{Binding TitleImplementationAct}"/>
+                            <TextBlock Grid.Row="5" Text="Отметка о соответствии" Style="{StaticResource Lbl}"/>
+                            <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource Fld}" Text="{Binding TitleConformityMark}"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Параметры МК / ОК / КЭ / ОКК -->
+                    <Border Style="{StaticResource ZsGroup}" Padding="14,10" Margin="0,0,0,10" IsEnabled="{Binding IsEditable}"
+                            Visibility="{Binding IsTitle, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                        <StackPanel>
+                            <TextBlock Text="Параметры" Style="{StaticResource ZsSectionLabel}" Margin="0,0,0,6"/>
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding IsRoute, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Пустых строк после операции" Style="{StaticResource Lbl}"/>
+                                <TextBox Width="60" Style="{StaticResource Fld}" Text="{Binding EmptyRowsAfterOperation, UpdateSourceTrigger=LostFocus}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding ShowEmptyAfterStep, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Пустых строк после перехода" Style="{StaticResource Lbl}"/>
+                                <TextBox Width="60" Style="{StaticResource Fld}" Text="{Binding EmptyRowsAfterStep, UpdateSourceTrigger=LostFocus}"/>
+                            </StackPanel>
+                            <CheckBox Style="{StaticResource Chk}" Content="Печатать комментарии" IsChecked="{Binding PrintComments}"
+                                      Visibility="{Binding IsRoute, Converter={StaticResource BoolToVis}}"/>
+                            <CheckBox Style="{StaticResource Chk}" Content="Печатать режимы обработки" IsChecked="{Binding PrintModes}"
+                                      Visibility="{Binding IsRoute, Converter={StaticResource BoolToVis}}"/>
+                            <CheckBox Style="{StaticResource Chk}" Content="Начинать операцию на новом листе" IsChecked="{Binding OperationOnNewSheet}"
+                                      Visibility="{Binding IsRoute, Converter={StaticResource BoolToVis}}"/>
+                            <CheckBox Style="{StaticResource Chk}" Content="Подбирать листы по операциям с рядом стоящими" IsChecked="{Binding MatchSheets}"
+                                      Visibility="{Binding ShowMatch, Converter={StaticResource BoolToVis}}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,3" Visibility="{Binding ShowDimension, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Печать размеров" Style="{StaticResource Lbl}"/>
+                                <ComboBox x:Name="DimBox" MinWidth="220" SelectedIndex="{Binding DimensionPrintIndex}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,3" Visibility="{Binding IsRoute, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Графа «Обозначение документа» содержит" Style="{StaticResource Lbl}"/>
+                                <ComboBox x:Name="DocBox" MinWidth="220" SelectedIndex="{Binding DocColumnIndex}"/>
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding ShowTooling, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Оснастка" Style="{StaticResource ZsSectionLabel}" Margin="0,8,0,4"/>
+                                <CheckBox Style="{StaticResource Chk}" Content="Условное обозначение" IsChecked="{Binding ToolingDesignation}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,3">
+                                    <TextBlock Text="Способ печати" Style="{StaticResource Lbl}"/>
+                                    <ComboBox x:Name="ToolBox" MinWidth="260" SelectedIndex="{Binding ToolingPrintIndex}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

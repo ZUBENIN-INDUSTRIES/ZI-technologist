@@ -1,0 +1,185 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using Wpf.Ui.Controls;
+using ZiTech.App.Shell;
+using ZiTech.App.UI.Effects;
+using ZiTech.Storage;
+using Button = System.Windows.Controls.Button;
+using TextBlock = System.Windows.Controls.TextBlock;
+
+namespace ZiTech.App.Views.Documents;
+
+/// <summary>Правая панель «Предпросмотр»: лист карты, листание, масштаб, подсветка выбранной операции.</summary>
+public sealed class PreviewView : Grid, IDisposable
+{
+    private readonly PreviewViewModel _vm;
+    private readonly PageVisual _page = new();
+    private readonly ScrollViewer _scroll;
+    private readonly TextBlock _pageText = new() { MinWidth = 52, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _zoomText = new() { MinWidth = 44, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _status = new() { Margin = new Thickness(0, 6, 0, 0) };
+    private readonly Button _prev, _next;
+    private readonly Button _highlight;
+
+    public PreviewView(PreviewViewModel vm, AppSettings settings)
+    {
+        _vm = vm;
+        Focusable = true;
+        _page.FontFamilyName = ZiTech.Documents.CardFonts.Choose(settings.CardFont).Family;
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        // ── Панель инструментов ──
+        var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+        _prev = Tool(SymbolRegular.ChevronLeft20, "Предыдущий лист (PageUp)", () => _vm.Prev());
+        _next = Tool(SymbolRegular.ChevronRight20, "Следующий лист (PageDown)", () => _vm.Next());
+        bar.Children.Add(_prev);
+        bar.Children.Add(_pageText);
+        bar.Children.Add(_next);
+        bar.Children.Add(Separator());
+        bar.Children.Add(Tool(SymbolRegular.Subtract20, "Уменьшить (Ctrl+колесо)", () => ZoomBy(1 / 1.25)));
+        bar.Children.Add(_zoomText);
+        bar.Children.Add(Tool(SymbolRegular.Add20, "Увеличить (Ctrl+колесо)", () => ZoomBy(1.25)));
+        bar.Children.Add(Tool(SymbolRegular.ArrowAutofitWidth20, "По ширине панели", () => { _vm.Fit = ZoomFit.Width; ApplyFit(); }));
+        bar.Children.Add(Tool(SymbolRegular.PageFit20, "Лист целиком", () => { _vm.Fit = ZoomFit.Page; ApplyFit(); }));
+        bar.Children.Add(Separator());
+        _highlight = Tool(SymbolRegular.Highlight20, "Подсвечивать выбранную операцию (F5 — обновить и показать её лист)",
+            () => _vm.Highlight = !_vm.Highlight);
+        bar.Children.Add(_highlight);
+        bar.Children.Add(Tool(SymbolRegular.ArrowSync20, "Обновить (F5)", () => RefreshNow()));
+        Children.Add(bar);
+
+        // ── Лист ──
+        var sheet = new Border
+        {
+            Child = _page,
+            Background = Brushes.White,
+            Margin = new Thickness(12),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Top,
+            Effect = new DropShadowEffect { BlurRadius = 12, ShadowDepth = 2, Opacity = 0.5 },
+        };
+        _scroll = new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = sheet,
+            Background = Palette.WindowBrush,
+        };
+        SetRow(_scroll, 1);
+        Children.Add(_scroll);
+
+        _status.Style = (Style)Application.Current.FindResource("MutedText");
+        SetRow(_status, 2);
+        Children.Add(_status);
+
+        _vm.PagesChanged += (_, _) => Dispatcher.BeginInvoke(Sync);
+        _vm.ViewChanged += (_, _) => Dispatcher.BeginInvoke(Sync);
+        _vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(PreviewViewModel.Status) or "")
+                Dispatcher.BeginInvoke(() => _status.Text = _vm.Status);
+        };
+        _scroll.SizeChanged += (_, _) => ApplyFit();
+        PreviewMouseWheel += OnWheel;
+        PreviewKeyDown += OnKey;
+        MouseDown += (_, _) => Focus();
+        Sync();
+    }
+
+    private Button Tool(SymbolRegular icon, string tip, Action click)
+    {
+        var b = new Button
+        {
+            Style = (Style)Application.Current.FindResource("ZsIconButton"),
+            Content = new SymbolIcon { Symbol = icon, FontSize = 16 },
+            ToolTip = tip,
+        };
+        b.Click += (_, _) => click();
+        return b;
+    }
+
+    private static Border Separator() => new()
+    {
+        Width = 1,
+        Margin = new Thickness(6, 4, 6, 4),
+        Background = Palette.BorderBrush,
+    };
+
+    private void RefreshNow()
+    {
+        _vm.Refresh(immediately: true);
+        _vm.ShowSelection();
+    }
+
+    private void ZoomBy(double factor)
+    {
+        _vm.Fit = ZoomFit.Manual;
+        _vm.Zoom *= factor;
+    }
+
+    private void ApplyFit()
+    {
+        if (_vm.Fit == ZoomFit.Manual || _vm.CurrentPage is not { } p) return;
+        // Размер берём по ActualWidth/Height, а не по области просмотра: появление полос прокрутки не должно менять масштаб.
+        var w = _scroll.ActualWidth - 24 - 24;
+        var h = _scroll.ActualHeight - 24 - 24;
+        if (w < 60 || h < 60) return;
+        var size = PageVisual.SizeOf(p);
+        var z = w / size.Width;
+        if (_vm.Fit == ZoomFit.Page) z = Math.Min(z, h / size.Height);
+        if (Math.Abs(z / _vm.Zoom - 1) > 0.005) _vm.Zoom = z;
+    }
+
+    private void Sync()
+    {
+        _page.Page = _vm.CurrentPage;
+        _page.HighlightIds = _vm.HighlightIds;
+        _page.Zoom = _vm.Zoom;
+        _pageText.Text = _vm.PageText;
+        _zoomText.Text = _vm.ZoomText;
+        _prev.IsEnabled = _vm.CanPrev;
+        _next.IsEnabled = _vm.CanNext;
+        _status.Text = _vm.Status;
+        _highlight.Background = _vm.Highlight ? Palette.AccentSelectionBrush : Brushes.Transparent;
+        ApplyFit();
+    }
+
+    private void OnWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.Control) return;
+        ZoomBy(e.Delta > 0 ? 1.1 : 1 / 1.1);
+        e.Handled = true;
+    }
+
+    private void OnKey(object sender, KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.F5: RefreshNow(); break;
+            case Key.PageDown: _vm.Next(); break;
+            case Key.PageUp: _vm.Prev(); break;
+            default: return;
+        }
+        e.Handled = true;
+    }
+
+    public void Dispose() => _vm.Dispose();
+}
+
+/// <summary>Правая панель «Предпросмотр» (Id <c>documents.preview</c>).</summary>
+public sealed class PreviewPanelProvider(AppSettings settings) : IRightPanelProvider
+{
+    public const string PanelId = "documents.preview";
+    public string Id => PanelId;
+    public string Title => "Предпросмотр";
+    public int Order => 10;
+
+    public FrameworkElement Create(PanelContext context) =>
+        new PreviewView(new PreviewViewModel(context.Document, settings), settings);
+}
+
