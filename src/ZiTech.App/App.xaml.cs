@@ -34,6 +34,7 @@ public partial class App : Application
         services.AddCatalogsUi();
         ZiTech.App.Views.Navigator.NavigatorModule.AddNavigator(services);
         services.AddKompasUi();
+        services.AddCalcUi();
         services.AddStepText();
     }
 

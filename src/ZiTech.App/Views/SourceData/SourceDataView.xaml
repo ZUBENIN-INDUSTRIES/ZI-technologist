@@ -1,0 +1,143 @@
+<UserControl x:Class="ZiTech.App.Views.SourceData.SourceDataView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:ed="clr-namespace:ZiTech.App.Views.Editors"
+             xmlns:local="clr-namespace:ZiTech.App.Views.SourceData"
+             Foreground="{StaticResource Zs.Text}">
+    <Grid Margin="0,4,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" MinHeight="120"/>
+            <RowDefinition Height="8"/>
+            <RowDefinition Height="*" MinHeight="140"/>
+        </Grid.RowDefinitions>
+
+        <!-- Материалы -->
+        <Border Style="{StaticResource ZsPanel}" Padding="10">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <TextBlock Text="Материалы и заготовка" Style="{StaticResource ZsSectionLabel}" VerticalAlignment="Center" Margin="2,0,16,0"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,4,0"
+                                Command="{Binding AddCommand}" ToolTip="Добавить строку материала">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Add24" Margin="0,0,6,0"/>
+                                <TextBlock Text="Добавить строку" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,12,0"
+                                Command="{Binding RemoveCommand}" ToolTip="Удалить выбранную строку">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Delete24" Margin="0,0,6,0"/>
+                                <TextBlock Text="Удалить строку" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,4,0"
+                                Command="{Binding CalcCommand}" ToolTip="Пересчитать массу заготовки, норму расхода и КИМ выбранной строки">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Calculator24" Margin="0,0,6,0"/>
+                                <TextBlock Text="Рассчитать заготовку" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0"
+                                Command="{Binding PickCommand}" ToolTip="Заполнить из справочника материалов (F2)"
+                                Visibility="{Binding HasCatalog, Converter={x:Static ed:BoolToVisible.Instance}}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="BookOpen24" Margin="0,0,6,0"/>
+                                <TextBlock Text="Из справочника (F2)" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource MutedText}" Margin="2,6,0,0" TextWrapping="Wrap"
+                           Text="Размер заготовки: круг — диаметр, шестигранник — размер под ключ, лист — «толщина×ширина»; длина — в мм, плотность — в кг/м³ (пусто — сталь, 7850). Норма = масса × ЕН, КИМ = масса детали / норма."/>
+                <Grid>
+                    <DataGrid x:Name="Grid" ItemsSource="{Binding Materials}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                              AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              PreparingCellForEdit="OnPreparingCell" CellEditEnding="OnCellEditEnding"
+                              IsReadOnly="{Binding CanEdit, Converter={x:Static ed:InvertBool.Instance}}">
+                        <DataGrid.InputBindings>
+                            <KeyBinding Key="F2" Command="{Binding PickCommand}"/>
+                        </DataGrid.InputBindings>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Основной материал" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="200"/>
+                            <DataGridTextColumn Header="Марка" Binding="{Binding Grade, UpdateSourceTrigger=LostFocus}" Width="110"/>
+                            <DataGridTextColumn Header="ГОСТ" Binding="{Binding Standard, UpdateSourceTrigger=LostFocus}" Width="120"/>
+                            <DataGridTextColumn Header="Твёрдость" Binding="{Binding Hardness, UpdateSourceTrigger=LostFocus}" Width="90"/>
+                            <DataGridTextColumn Header="КД" Binding="{Binding Kd, UpdateSourceTrigger=LostFocus}" Width="60"/>
+                            <DataGridTextColumn Header="ЕН" Binding="{Binding Unit, UpdateSourceTrigger=LostFocus}" Width="60"/>
+                            <DataGridComboBoxColumn Header="Заготовка" SelectedItemBinding="{Binding Shape, UpdateSourceTrigger=PropertyChanged}"
+                                                    ItemsSource="{x:Static local:SourceDataView.ShapeOptions}" Width="170"/>
+                            <DataGridTextColumn Header="Код заготовки" Binding="{Binding BlankCode, UpdateSourceTrigger=LostFocus}" Width="110"/>
+                            <DataGridTextColumn Header="Размер заготовки" Binding="{Binding BlankSize, UpdateSourceTrigger=LostFocus}" Width="120"/>
+                            <DataGridTextColumn Header="Длина, мм" Binding="{Binding BlankLength, UpdateSourceTrigger=LostFocus}" Width="90"/>
+                            <DataGridTextColumn Header="Плотность, кг/м³" Binding="{Binding Density, UpdateSourceTrigger=LostFocus}" Width="120"/>
+                            <DataGridTextColumn Header="Масса заготовки, кг" Binding="{Binding BlankMass, UpdateSourceTrigger=LostFocus}" Width="140"/>
+                            <DataGridTextColumn Header="Норма" Binding="{Binding Rate, Mode=OneWay}" IsReadOnly="True" Width="80"/>
+                            <DataGridTextColumn Header="КИМ" Binding="{Binding Kim, Mode=OneWay}" IsReadOnly="True" Width="80"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Style="{StaticResource MutedText}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                               Text="Материалов нет — нажмите «Добавить строку»"
+                               Visibility="{Binding IsEmpty, Converter={x:Static ed:BoolToVisible.Instance}}"/>
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <GridSplitter Grid.Row="1" Height="8" HorizontalAlignment="Stretch" Background="Transparent" ShowsPreview="False"/>
+
+        <TabControl Grid.Row="2" Style="{StaticResource ZsPanelTabs}">
+            <TabItem Header="ДСЕ">
+                <Border Style="{StaticResource ZsGroup}" Padding="16,12" Margin="0,8,0,0" DataContext="{Binding Part}">
+                    <Grid>
+                        <Grid.Resources>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="0,0,12,0"/>
+                                <Setter Property="TextWrapping" Value="NoWrap"/>
+                            </Style>
+                            <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                <Setter Property="Margin" Value="0,3,16,3"/>
+                                <Setter Property="IsReadOnly" Value="{Binding IsEditable, Converter={x:Static ed:InvertBool.Instance}}"/>
+                            </Style>
+                        </Grid.Resources>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*" MinWidth="200"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*" MinWidth="160"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Наименование"/>
+                        <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Grid.Column="2" Text="Обозначение"/>
+                        <TextBox Grid.Column="3" Text="{Binding Designation, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Grid.Row="1" Text="Объём ДСЕ, м³"/>
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Volume, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="Масса, кг"/>
+                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Mass, UpdateSourceTrigger=LostFocus}" ToolTip="Масса детали — по ней считается КИМ материалов"/>
+                        <TextBlock Grid.Row="2" Text="Длина, мм"/>
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Length, UpdateSourceTrigger=LostFocus}"/>
+                        <StackPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal">
+                            <TextBlock Text="Высота (диаметр), мм"/>
+                            <TextBox Width="110" Text="{Binding Height, UpdateSourceTrigger=LostFocus}"/>
+                            <TextBlock Text="Ширина, мм" Margin="8,0,12,0"/>
+                            <TextBox Width="110" Text="{Binding Width, UpdateSourceTrigger=LostFocus}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </TabItem>
+            <TabItem Header="Чертёж">
+                <local:AttachmentsView DataContext="{Binding Drawings}"/>
+            </TabItem>
+            <TabItem Header="3D модель">
+                <local:AttachmentsView DataContext="{Binding Models}"/>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>
