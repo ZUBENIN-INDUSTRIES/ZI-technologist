@@ -32,6 +32,7 @@ public partial class App : Application
         services.AddShell();
         // ── Модули UI: по одной строке на модуль ──
         services.AddCatalogsUi();
+        ZiTech.App.Views.Navigator.NavigatorModule.AddNavigator(services);
         services.AddKompasUi();
     }
 

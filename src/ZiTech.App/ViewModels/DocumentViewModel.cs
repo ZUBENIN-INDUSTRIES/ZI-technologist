@@ -30,6 +30,11 @@ public sealed partial class DocumentViewModel : ObservableObject, IDisposable
     public Guid TabId { get; } = Guid.NewGuid();
 
     public TechProcess Process { get; }
+    /// <summary>
+    /// Картинки эскизов и вложения документа. Менять — только командой через <see cref="Execute"/>
+    /// (Do добавляет байты, Undo убирает) или с последующим <c>History.MarkDirty()</c>: сами по себе изменения
+    /// <see cref="ZitAssets"/> не помечают документ «•» и не попадают в отмену.
+    /// </summary>
     public ZitAssets Assets { get; }
     public EditHistory History { get; }
 

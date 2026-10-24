@@ -5,6 +5,13 @@ namespace ZiTech.Storage;
 /// Имя ресурса — путь внутри архива: <c>sketches/&lt;guid&gt;.png</c>, <c>attachments/&lt;guid&gt;.pdf</c>.
 /// Это имя и записывается в <c>Sketch.FileName</c> / <c>Attachment.FileName</c>.
 /// </summary>
+/// <remarks>
+/// <see cref="ZitAssets"/> не входит в историю правок: в открытом документе любое изменение
+/// (<see cref="Add"/>, <see cref="Set"/>, <see cref="Remove"/>) делайте <b>командой</b> через
+/// <c>DocumentViewModel.Execute</c> (Do кладёт байты, Undo убирает) — либо, если отмена не нужна,
+/// сразу вызовите <c>History.MarkDirty()</c>. Иначе документ не станет «изменённым»: не появится «•»
+/// и Ctrl+S не сохранит картинки.
+/// </remarks>
 public sealed class ZitAssets
 {
     /// <summary>Папка эскизов в архиве.</summary>

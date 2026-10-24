@@ -10,9 +10,11 @@ namespace ZiTech.Core.Editing;
 /// </summary>
 public static class Numbering
 {
-    public static void Apply(TechProcess p)
+    public static void Apply(TechProcess p) => Apply(p, p.Numbering);
+
+    /// <summary>Пронумеровать по заданным настройкам (например, «Перенумеровать» при выключенной автонумерации).</summary>
+    public static void Apply(TechProcess p, NumberingSettings s)
     {
-        var s = p.Numbering;
         var opIndex = 0;
         foreach (var op in p.Operations())
         {
