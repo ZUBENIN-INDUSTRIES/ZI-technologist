@@ -1,0 +1,371 @@
+using System.Runtime.InteropServices;
+
+namespace ZiTech.Kompas;
+
+/// <summary>
+/// КОМПАС-3D через COM с поздним связыванием (API7, запуск — через API5), в собственном STA-потоке.
+/// Подключается к запущенному пользователем КОМПАС (его не закрывает и его документы не трогает) или запускает
+/// скрытый экземпляр, который закрывается в <see cref="Dispose"/>. Ошибки → null/false и <see cref="LastError"/>.
+/// </summary>
+public sealed class KompasBridge : IKompasBridge, IDisposable
+{
+    public const string ProgId7 = "KOMPAS.Application.7";
+    public const string ProgId5 = "Kompas.Application.5";
+
+    // Константы КОМПАС (Kompas6Constants)
+    private const int DocDrawing = 1, DocPart = 4, DocAssembly = 5;
+    private const int CloseDoNotSave = 0;
+    private const int HideMessageNo = 2;
+    private const int ObjectRasterConvertParameters = 10130;
+    private const int RasterPng = 3, ColorBpp24 = 24, ColorObject = 3, MultiPageOff = 0;
+    private static readonly Guid IidKompasDocument1 = new("58890fe8-e671-4561-994a-600dd29032e4");
+
+    // Графы основной надписи (ГОСТ 2.104): 1 — наименование, 2 — обозначение, 3 — материал, 5 — масса
+    private const int CellName = 1, CellDesignation = 2, CellMaterial = 3, CellMass = 5;
+
+    private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(120);
+    private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(90);
+
+    private readonly object _gate = new();
+    private StaWorker? _worker;
+    private object? _app7;          // IApplication (API7)
+    private object? _app5;          // KompasObject (API5) — только у запущенного нами
+    private bool _startedByUs;
+    private string? _version;
+    private string? _lastError;
+    private bool _disposed;
+
+    public KompasBridge() => IsAvailable = Type.GetTypeFromProgID(ProgId7) is not null;
+
+    public bool IsAvailable { get; }
+    public bool IsConnected => _app7 is not null;
+    public string? LastError => _lastError;
+
+    public string StatusText =>
+        !IsAvailable ? "КОМПАС: не найден"
+        : IsConnected ? $"КОМПАС: подключён{(_version is null ? "" : " " + _version)}"
+        : "КОМПАС: не подключён";
+
+    public event EventHandler? StateChanged;
+
+    // ── Публичные операции ──
+
+    public Task<bool> ConnectAsync(bool startIfNotRunning) =>
+        Run(() => EnsureConnected(startIfNotRunning), false, StartTimeout);
+
+    public Task<KompasDocInfo?> ReadActiveAsync() => Run<KompasDocInfo?>(() =>
+    {
+        if (!EnsureConnected(false)) throw new KompasException("КОМПАС не запущен — откройте деталь или чертёж в КОМПАС-3D.");
+        var doc = ComLate.Get(_app7!, "ActiveDocument") ?? throw new KompasException("В КОМПАС нет активного документа.");
+        try { return ReadDocument(doc); }
+        finally { ComLate.Release(doc); }
+    }, null, CallTimeout);
+
+    public Task<KompasDocInfo?> ReadFileAsync(string path) => Run<KompasDocInfo?>(() =>
+        WithDocument(path, ReadDocument), null, StartTimeout);
+
+    public Task<byte[]?> ExportSheetPngAsync(string cdwPath, int dpi = 200) => Run<byte[]?>(() =>
+        WithDocument(cdwPath, doc => ExportPng(doc, dpi)), null, StartTimeout);
+
+    public Task OpenInKompasAsync(string path) => Run(() =>
+    {
+        if (!File.Exists(path)) throw new KompasException($"Файл не найден: {path}");
+        // Нет КОМПАС пользователя — запускаем его обычным путём (по ассоциации файла), а не через COM:
+        // экземпляр, запущенный через COM, закрывается вместе с нашей программой.
+        if (!EnsureConnected(false) || _startedByUs)
+        {
+            // Свой скрытый экземпляр закрываем, иначе файл по ассоциации откроется в нём — невидимо.
+            if (_startedByUs && _app7 is not null)
+            {
+                try { ComLate.Call(_app7, "Quit"); } catch { /* уже закрыт */ }
+                Drop();
+                Thread.Sleep(1500);
+            }
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            return true;
+        }
+        var app = _app7!;
+        var existing = FindOpen(path);
+        if (existing is not null)
+        {
+            ComLate.Set(existing, "Active", true);
+            ComLate.Release(existing);
+        }
+        else
+        {
+            var docs = ComLate.Get(app, "Documents")!;
+            try { ComLate.Release(ComLate.Call(docs, "Open", path, true, false)); }
+            finally { ComLate.Release(docs); }
+        }
+        return true;
+    }, false, StartTimeout);
+
+    // ── Подключение ──
+
+    private bool EnsureConnected(bool start)
+    {
+        if (_app7 is not null)
+        {
+            try { _ = ComLate.Get(_app7, "Visible"); return true; }
+            catch (Exception ex) when (IsDisconnected(ex)) { Drop(); }
+        }
+        if (!IsAvailable) throw new KompasException(NullKompasBridge.NotFound);
+
+        var running = ComLate.GetActive(ProgId7);
+        if (running is not null)
+        {
+            _app7 = running;
+            _startedByUs = false;
+        }
+        else
+        {
+            if (!start) return false;
+            var t = Type.GetTypeFromProgID(ProgId5) ?? throw new KompasException(NullKompasBridge.NotFound);
+            var k5 = Activator.CreateInstance(t) ?? throw new KompasException("КОМПАС-3D не запустился.");
+            ComLate.Set(k5, "Visible", false);
+            _app5 = k5;
+            _app7 = ComLate.Call(k5, "ksGetApplication7") ?? throw new KompasException("КОМПАС-3D не отдал API7.");
+            _startedByUs = true;
+        }
+        try { _version = ReadVersion(_app7); } catch { _version = null; }
+        RaiseChanged();
+        return true;
+    }
+
+    private static string? ReadVersion(object app)
+    {
+        var name = ComLate.Str(ComLate.Get(app, "ApplicationName", true));
+        var m = System.Text.RegularExpressions.Regex.Match(name, @"v\d+");
+        return m.Success ? m.Value : null;
+    }
+
+    private static bool IsDisconnected(Exception ex)
+    {
+        var e = ex is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : ex;
+        return e is COMException or InvalidComObjectException;
+    }
+
+    private void Drop()
+    {
+        ComLate.Release(_app7);
+        ComLate.Release(_app5);
+        _app7 = _app5 = null;
+        _startedByUs = false;
+        _version = null;
+        RaiseChanged();
+    }
+
+    // ── Документы ──
+
+    /// <summary>Уже открытый в КОМПАС документ с этим путём (его не закрываем).</summary>
+    private object? FindOpen(string path)
+    {
+        var docs = ComLate.Get(_app7!, "Documents")!;
+        try
+        {
+            var count = Convert.ToInt32(ComLate.Get(docs, "Count"));
+            for (var i = 0; i < count; i++)
+            {
+                var d = ComLate.Get(docs, "Item", i);
+                if (d is null) continue;
+                if (KompasText.SamePath(ComLate.Str(ComLate.Get(d, "PathName")), path)) return d;
+                ComLate.Release(d);
+            }
+            return null;
+        }
+        finally { ComLate.Release(docs); }
+    }
+
+    /// <summary>Открыть файл скрыто и только для чтения, выполнить, закрыть без сохранения. Открытый пользователем — не закрывать.</summary>
+    private T WithDocument<T>(string path, Func<object, T> work)
+    {
+        if (!File.Exists(path)) throw new KompasException($"Файл не найден: {path}");
+        EnsureConnected(true);
+        var app = _app7!;
+        var doc = FindOpen(path);
+        var ours = doc is null;
+        var hide = ComLate.Get(app, "HideMessage");
+        try
+        {
+            ComLate.Set(app, "HideMessage", HideMessageNo);
+            if (doc is null)
+            {
+                var docs = ComLate.Get(app, "Documents")!;
+                try { doc = ComLate.Call(docs, "Open", path, false, true); }
+                finally { ComLate.Release(docs); }
+                if (doc is null) throw new KompasException($"КОМПАС не открыл файл {Path.GetFileName(path)} (возможно, он из более новой версии).");
+            }
+            return work(doc);
+        }
+        finally
+        {
+            if (doc is not null)
+            {
+                if (ours) try { ComLate.Call(doc, "Close", CloseDoNotSave); } catch { /* уже закрыт */ }
+                ComLate.Release(doc);
+            }
+            try { ComLate.Set(app, "HideMessage", hide); } catch { /* КОМПАС закрыт */ }
+        }
+    }
+
+    private static KompasDocInfo ReadDocument(object doc)
+    {
+        var path = ComLate.Str(ComLate.Get(doc, "PathName"));
+        var type = Convert.ToInt32(ComLate.Get(doc, "DocumentType"));
+        return type switch
+        {
+            DocPart or DocAssembly => ReadModel(doc, path),
+            DocDrawing => ReadDrawing(doc, path),
+            _ => throw new KompasException("Нужна деталь (.m3d) или чертёж (.cdw)."),
+        };
+    }
+
+    private static KompasDocInfo ReadModel(object doc, string path)
+    {
+        var part = ComLate.Get(doc, "TopPart") ?? throw new KompasException("В модели нет детали.");
+        try
+        {
+            var designation = KompasText.Clean(ComLate.Str(ComLate.Get(part, "Marking")));
+            var name = KompasText.Clean(ComLate.Str(ComLate.Get(part, "Name")));
+            var material = ComLate.Str(ComLate.Get(part, "Material"));
+            // IPart7.Mass — в граммах
+            double? mass = null;
+            try
+            {
+                var g = Convert.ToDouble(ComLate.Get(part, "Mass"));
+                if (g > 0) mass = g / 1000.0;
+            }
+            catch (Exception ex) when (ex is not KompasException) { /* массы нет */ }
+            return new KompasDocInfo(path, designation, name, material, mass);
+        }
+        finally { ComLate.Release(part); }
+    }
+
+    private static KompasDocInfo ReadDrawing(object doc, string path)
+    {
+        var sheets = ComLate.Get(doc, "LayoutSheets") ?? throw new KompasException("В чертеже нет листов.");
+        object? sheet = null, stamp = null;
+        try
+        {
+            sheet = ComLate.Get(sheets, "Item", 0) ?? throw new KompasException("В чертеже нет листов.");
+            stamp = ComLate.Get(sheet, "Stamp") ?? throw new KompasException("На листе нет основной надписи.");
+            string Cell(int n)
+            {
+                var t = ComLate.Get(stamp, "Text", n);
+                try { return t is null ? "" : ComLate.Str(ComLate.Get(t, "Str")); }
+                finally { ComLate.Release(t); }
+            }
+            var material = Cell(CellMaterial);
+            return new KompasDocInfo(path, KompasText.Clean(Cell(CellDesignation)), KompasText.Clean(Cell(CellName)),
+                material, KompasText.ParseMass(Cell(CellMass)));
+        }
+        finally
+        {
+            ComLate.Release(stamp);
+            ComLate.Release(sheet);
+            ComLate.Release(sheets);
+        }
+    }
+
+    private static byte[] ExportPng(object doc, int dpi)
+    {
+        if (Convert.ToInt32(ComLate.Get(doc, "DocumentType")) != DocDrawing)
+            throw new KompasException("В картинку выводится только чертёж (.cdw).");
+        var rp = ComLate.CallAs(doc, IidKompasDocument1, "GetInterface", false, ObjectRasterConvertParameters)
+                 ?? throw new KompasException("КОМПАС не дал параметры растра.");
+        var png = Path.Combine(Path.GetTempPath(), $"zitech-kompas-{Guid.NewGuid():N}.png");
+        try
+        {
+            ComLate.Set(rp, "RasterFormat", RasterPng);
+            ComLate.Set(rp, "ColorBPP", ColorBpp24);
+            ComLate.Set(rp, "ColorType", ColorObject);
+            ComLate.Set(rp, "Resolution", Math.Clamp(dpi, 50, 600));
+            ComLate.Set(rp, "Scale", 1.0);
+            ComLate.Set(rp, "GreyScale", false);
+            ComLate.Set(rp, "OnlyThinLine", false);
+            ComLate.Set(rp, "MultiPageOutput", MultiPageOff);
+            var ok = ComLate.CallAs(doc, IidKompasDocument1, "SaveAsToRasterFormat", false, png, rp);
+            if (ok is false || !File.Exists(png)) throw new KompasException("КОМПАС не сохранил лист в PNG.");
+            return File.ReadAllBytes(png);
+        }
+        finally
+        {
+            ComLate.Release(rp);
+            try { File.Delete(png); } catch (IOException) { /* временный файл */ }
+        }
+    }
+
+    // ── Поток и ошибки ──
+
+    private async Task<T> Run<T>(Func<T> work, T onError, TimeSpan timeout)
+    {
+        if (_disposed) return onError;
+        if (!IsAvailable)
+        {
+            _lastError = NullKompasBridge.NotFound;
+            return onError;
+        }
+        StaWorker worker;
+        lock (_gate)
+        {
+            if (_worker is null || _worker.IsHung)
+            {
+                // Зависший поток бросаем вместе с его COM-объектами — они принадлежат ему
+                _worker?.Dispose();
+                if (_worker is not null) { _app7 = _app5 = null; _startedByUs = false; }
+                _worker = new StaWorker("КОМПАС COM");
+            }
+            worker = _worker;
+        }
+        try
+        {
+            var result = await worker.Run(work, timeout).ConfigureAwait(false);
+            _lastError = null;
+            return result;
+        }
+        catch (Exception ex)
+        {
+            _lastError = Describe(ex);
+            if (worker.IsHung) RaiseChanged();
+            return onError;
+        }
+    }
+
+    private static string Describe(Exception ex)
+    {
+        while (ex is System.Reflection.TargetInvocationException { InnerException: { } inner }) ex = inner;
+        return ex switch
+        {
+            KompasException => ex.Message,
+            TimeoutException => ex.Message,
+            COMException c => $"Ошибка КОМПАС: {c.Message} (0x{c.HResult:X8})",
+            _ => $"Ошибка КОМПАС: {ex.Message}",
+        };
+    }
+
+    private void RaiseChanged()
+    {
+        try { StateChanged?.Invoke(this, EventArgs.Empty); } catch { /* подписчик не должен ронять КОМПАС */ }
+    }
+
+    /// <summary>Закрыть запущенный нами КОМПАС; запущенный пользователем — только отпустить.</summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        var worker = _worker;
+        if (worker is null || worker.IsHung) return;
+        worker.RunSync(() =>
+        {
+            if (_startedByUs && _app7 is not null)
+                try { ComLate.Call(_app7, "Quit"); } catch { /* уже закрыт */ }
+            ComLate.Release(_app7);
+            ComLate.Release(_app5);
+            _app7 = _app5 = null;
+        }, TimeSpan.FromSeconds(20));
+        worker.Dispose();
+    }
+}
+
+/// <summary>Ожидаемая ошибка КОМПАС с текстом для пользователя.</summary>
+public sealed class KompasException(string message) : Exception(message);
