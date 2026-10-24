@@ -7,7 +7,7 @@ namespace ZiTech.Core.Calc;
 /// <summary>
 /// Расчёт заготовки. Масса проката по размерам: круг — π·D²/4·L, шестигранник — (√3/2)·S²·L,
 /// лист — T·B·L (размер «T×B», длина — отдельным полем); поковка и отливка — масса вручную.
-/// Плотность, кг/м³ (по умолчанию сталь, 7850). Норма = масса заготовки × ЕН, КИМ = масса детали / норма.
+/// Плотность, кг/м³ (по умолчанию сталь, 7850). Норма = масса заготовки × ЕН, КИМ = масса детали × ЕН / норма (D01).
 /// Размеры — в мм, длина заготовки — в мм.
 /// </summary>
 public static class BlankCalculator
@@ -22,7 +22,8 @@ public static class BlankCalculator
         if (r.BlankMass is > 0)
         {
             r.Rate = Math.Round(r.BlankMass.Value * NormUnit(r), 6);
-            r.Kim = part.Mass is > 0 && r.Rate is > 0 ? Math.Round(part.Mass.Value / r.Rate.Value, 6) : null;
+            // D01: КИМ = масса детали × ЕН / норма расхода (норма — на ЕН деталей).
+            r.Kim = part.Mass is > 0 && r.Rate is > 0 ? Math.Round(part.Mass.Value * NormUnit(r) / r.Rate.Value, 6) : null;
         }
         else
         {
@@ -34,7 +35,7 @@ public static class BlankCalculator
     /// <summary>Масса заготовки по размерам, кг; null — форма без расчёта или не хватает размеров.</summary>
     public static double? MassFromSize(MaterialRow r)
     {
-        var density = r.Density is > 0 ? r.Density.Value : SteelDensity;
+        var density = r.Density is > 0 ? DensityKgPerM3(r.Density.Value) : SteelDensity;
         var nums = Numbers(r.BlankSize);
         var length = r.BlankLength;
         if (length is not > 0) return null;
@@ -48,6 +49,11 @@ public static class BlankCalculator
         if (areaMm2 is not { } a) return null;
         return a * length.Value * 1e-9 * density;
     }
+
+    /// <summary>
+    /// Плотность в кг/м³: значение меньше 100 — это г/см³ (7,85 → 7850), как в справочнике материалов.
+    /// </summary>
+    public static double DensityKgPerM3(double value) => value is > 0 and < 100 ? Math.Round(value * 1000, 3) : value;
 
     /// <summary>ЕН материала: число из поля «ЕН»; пусто или не число — 1.</summary>
     public static double NormUnit(MaterialRow r) =>

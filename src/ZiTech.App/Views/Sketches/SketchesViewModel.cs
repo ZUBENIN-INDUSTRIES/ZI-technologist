@@ -59,7 +59,7 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
 
         AddFileCommand = new ShellCommand(AddFromFileDialog, () => IsEditable);
         AddClipboardCommand = new ShellCommand(() => AddFromClipboard(), () => IsEditable);
-        AddKompasCommand = new ShellCommand(() => _ = AddFromKompasDialogAsync(), () => IsEditable && KompasAvailable);
+        AddKompasCommand = new ShellCommand(() => Forget(AddFromKompasDialogAsync()), () => IsEditable && KompasAvailable);
         EditCommand = new ShellCommand(() => EditExternally(), () => IsEditable && Selected != null);
         SaveAsCommand = new ShellCommand(SaveSelectedAs, () => Selected != null);
         RemoveCommand = new ShellCommand(RemoveSelected, () => IsEditable && Selected != null);
@@ -176,6 +176,13 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
     public IReadOnlyList<OtherSketch> OtherSketches() =>
         Doc.Process.Operations().Where(o => o != Operation).SelectMany(o => o.Sketches.Select(s => new OtherSketch(o, s))).ToList();
 
+    /// <summary>Запустить без ожидания; ошибка (COM, диск) — в «Сообщения», а не потеряна и не крах окна.</summary>
+    private async void Forget(Task task)
+    {
+        try { await task; }
+        catch (Exception ex) { _log($"КОМПАС: {ex.Message}", MessageSeverity.Error); }
+    }
+
     private async Task AddFromKompasDialogAsync()
     {
         var path = _dialogs.OpenFile("Чертёж КОМПАС-3D (*.cdw)|*.cdw");
@@ -261,10 +268,13 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
         var sketch = item.Sketch;
         var data = _storage.TryGet(sketch.FileName);
         if (data is null) { _dialogs.Error("В документе нет файла этого эскиза."); return null; }
+        if (ExternalFiles.IsBlocked(sketch.FileName)) { _dialogs.Error(ExternalFiles.BlockedMessage(sketch.Title, sketch.FileName)); return null; }
 
         if (!_sessions.TryGetValue(sketch.Id, out var session))
         {
-            session = new SketchEditSession(sketch, data, SketchImages.ExtensionOf(data), EditDebounce, bytes => _post(() => ApplyExternal(sketch, bytes)));
+            // Расширение — из имени ресурса (как его откроет Windows); без расширения — по содержимому.
+            var ext = ExternalFiles.ExtensionOf(sketch.FileName).TrimStart('.');
+            session = new SketchEditSession(sketch, data, ext.Length > 0 ? ext : SketchImages.ExtensionOf(data), EditDebounce, bytes => _post(() => ApplyExternal(sketch, bytes)));
             _sessions[sketch.Id] = session;
         }
         if (!_platform.Launch(session.FilePath))

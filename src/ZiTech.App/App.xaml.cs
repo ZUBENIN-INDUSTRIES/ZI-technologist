@@ -37,6 +37,7 @@ public partial class App : Application
         services.AddStepText();
         services.AddToolsUi();
         services.AddSketches();
+        services.AddHelpUi();
     }
 
     /// <summary>Файл настроек из командной строки (<c>--settings путь</c>) — для проверок, чтобы не трогать %AppData%.</summary>

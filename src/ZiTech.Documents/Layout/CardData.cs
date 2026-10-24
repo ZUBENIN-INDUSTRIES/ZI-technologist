@@ -1,3 +1,4 @@
+using ZiTech.Core.Calc;
 using ZiTech.Core.Model;
 using ZiTech.Core.Text;
 using ZiTech.Documents.Forms;
@@ -52,27 +53,24 @@ internal static class CardData
     public static string Join(params string?[] parts) =>
         string.Join(" ", parts.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!.Trim()));
 
-    /// <summary>Нормы операции для карт: ручные значения важнее суммы по переходам (спецификация §17).</summary>
-    public static (double? To, double? Tv, double? Tpz, double? Tsht, double? Batch) Norms(Operation op)
+    /// <summary>
+    /// Нормы операции для карт — те же, что в таблице нормирования (<see cref="NormCalculator"/>);
+    /// незаданное (0) печатается пустой графой.
+    /// </summary>
+    public static (double? To, double? Tv, double? Tpz, double? Tsht, double? Batch) Norms(TechProcess p, Operation op)
     {
-        var steps = op.Children.OfType<Step>().ToList();
-        double? Sum(Func<TimeNorm, double?> f)
-        {
-            var vals = steps.Select(s => f(s.Norm)).Where(v => v.HasValue).ToList();
-            return vals.Count == 0 ? null : vals.Sum();
-        }
-        var to = op.Norm.To ?? Sum(n => n.To);
-        var tv = op.Norm.Tv ?? Sum(n => n.Tv);
-        double? tsht = op.Norm.TshtManual;
-        if (tsht == null && (to.HasValue || tv.HasValue))
-        {
-            var ktv = op.Norm.Ktv ?? 1;
-            var service = op.Norm.ServicePct ?? op.Equipment.FirstOrDefault()?.ServiceAllowancePct ?? 0;
-            var rest = op.Norm.RestPct ?? 0;
-            tsht = ((to ?? 0) + (tv ?? 0) * ktv) * (1 + (service + rest) / 100);
-            tsht = Math.Round(tsht.Value, 3);
-        }
-        return (to, tv, op.Norm.Tpz, tsht, op.Norm.BatchSize);
+        var r = NormCalculator.Compute(p, op);
+        static double? Print(double v) => v == 0 ? null : Math.Round(v, 3);
+        var batch = op.Norm.BatchSize is { } b && b != 0 ? r.BatchSize : (double?)null;
+        return (Print(r.To), Print(r.Tv), Print(r.Tpz), Print(r.Tsht), batch);
+    }
+
+    /// <summary>«То/Тв» перехода для граф карт (То из режима, если не введено); пусто, если оба не заданы.</summary>
+    public static string StepTime(Step st)
+    {
+        var r = NormCalculator.Compute(st);
+        if (r.To == 0 && r.Tv == 0) return "";
+        return $"{CardText.Num(r.To == 0 ? null : Math.Round(r.To, 3))}/{CardText.Num(r.Tv == 0 ? null : Math.Round(r.Tv, 3))}";
     }
 
     /// <summary>Подписи для штампа: своя у операции (лист согласования), иначе ТП.</summary>

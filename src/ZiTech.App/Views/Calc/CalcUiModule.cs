@@ -28,6 +28,7 @@ public static class CalcUiModule
         services.AddSingleton<IEditorTabProvider, NormTabProvider>();
         services.AddSingleton<IEditorTabProvider, SourceDataTabProvider>();
         services.AddSingleton<IEditorTabProvider, OperationInfoCatalogTabProvider>();
+        services.AddSingleton<IRibbonContributor, CalcRibbon>();
         services.AddSingleton<IStatusBarItemProvider, NormTotalStatusItem>();
         return services;
     }
@@ -37,9 +38,11 @@ public static class CalcUiModule
 /// «Информация об операции» с подсказками из справочника операций в поле «Операция» (F2 — окно выбора, код операции
 /// подставляется). Заменяет вкладку навигатора с тем же Id, строя её же редактор.
 /// </summary>
-internal sealed class OperationInfoCatalogTabProvider(IEnumerable<IResourceCatalogPicker> pickers, ICatalogSuggest suggest) : IEditorTabProvider
+internal sealed class OperationInfoCatalogTabProvider(IEnumerable<IResourceCatalogPicker> pickers, ICatalogSuggest suggest,
+    IEnumerable<ICatalogPicker> catalogs) : IEditorTabProvider
 {
-    private readonly OperationEditorTabProvider _inner = new(pickers);
+    // Тот же редактор, что у навигатора, — со справочником: «…» у наименования и подсказки в карточках ресурсов.
+    private readonly OperationEditorTabProvider _inner = new(pickers, [suggest], catalogs);
 
     public string Id => _inner.Id;
     public string Title => _inner.Title;

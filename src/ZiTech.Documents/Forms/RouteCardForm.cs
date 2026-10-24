@@ -78,7 +78,7 @@ internal sealed class RouteCardForm : GostForm
             var opRows = new List<CardRow>();
             // А: цех, участок, РМ, номер, код и наименование операции, обозначение документа.
             var docColumn = s.DocColumn == DocColumnContent.IotAndNorm
-                ? CardData.Join(op.IotNumber, NormText(op))
+                ? CardData.Join(op.IotNumber, NormText(p, op))
                 : op.IotNumber;
             var aCells = new List<RowCell>
             {
@@ -91,7 +91,7 @@ internal sealed class RouteCardForm : GostForm
             opRows.AddRange(Wrapped(ctx, Pt, RowSymbols.A, CardData.OperationTitle(op), 62.7, 138.1, aCells, TicksA, NoTicks, op.Id, true));
 
             // Б: оборудование и профессии — попарно.
-            var norms = CardData.Norms(op);
+            var norms = CardData.Norms(p, op);
             var n = Math.Max(op.Equipment.Count, op.Workers.Count);
             for (var i = 0; i < n; i++)
             {
@@ -156,9 +156,9 @@ internal sealed class RouteCardForm : GostForm
         return rows;
     }
 
-    private static string NormText(Operation op)
+    private static string NormText(TechProcess p, Operation op)
     {
-        var n = CardData.Norms(op);
+        var n = CardData.Norms(p, op);
         return n.Tsht is { } t ? $"Тшт {CardText.Num(t)}" : "";
     }
 

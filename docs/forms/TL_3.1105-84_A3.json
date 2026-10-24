@@ -1,6 +1,6 @@
 {
- "form": "TL_3.1105-84_timeline_A3",
- "title": "Титульный лист (так выводит Timeline: A3 горизонтальный)",
+ "form": "TL_3.1105-84_A3",
+ "title": "Титульный лист, ГОСТ 3.1105-84 (A3 горизонтальный, образец перечня граф)",
  "source_page": "fiks-1",
  "coords": "мм; начало — левый верхний угол листа; ось Y вниз (как в QuestPDF). Для текста x — начало строки, baseline — базовая линия",
  "page": {
@@ -12,12 +12,12 @@
   "thick": 0.4
  },
  "text": {
-  "font_timeline": "Tahoma, Tf 10.8 pt, горизонтальное сжатие 0.878, наклон 15° (tan=0.26795) — имитация ГОСТ 2.304 тип Б наклонный",
   "recommended": "шрифт ГОСТ 2.304 тип Б наклонный (GOST type B / ISOCPEUR), h≈3.5 мм",
   "caption_pt": 10.8,
   "data_pt_OK_rows": 10.2,
   "date_pt": 6.6,
-  "baseline_rule": "базовая линия = низ ячейки − 0.76 мм; левый отступ текста 0.5 мм от линии графы"
+  "baseline_rule": "базовая линия = низ ячейки − 0.76 мм; левый отступ текста 0.5 мм от линии графы",
+  "font_sample": "Tahoma, Tf 10.8 pt, горизонтальное сжатие 0.878, наклон 15° (tan=0.26795) — имитация ГОСТ 2.304 тип Б наклонный"
  },
  "lines": [
   {
@@ -531,7 +531,7 @@
    ],
    "align": "center",
    "font_pt": 10.8,
-   "note": "Timeline: наименование детали (центр ~304; левой границы нет)"
+   "note": "левой границы нет)"
   },
   {
    "id": "top_b",
@@ -542,8 +542,7 @@
     16.5
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "sheets_total",
@@ -566,8 +565,7 @@
     16.5
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "razrab_fio",
@@ -578,8 +576,7 @@
     20.75
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "razrab_date",
@@ -590,8 +587,7 @@
     20.75
    ],
    "align": "left",
-   "font_pt": 6.6,
-   "note": ""
+   "font_pt": 6.6
   },
   {
    "id": "prov_fio",
@@ -602,8 +598,7 @@
     25
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "org",
@@ -614,8 +609,7 @@
     29.25
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "box_a",
@@ -626,8 +620,7 @@
     29.25
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "box_b",
@@ -638,8 +631,7 @@
     29.25
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "part_name",
@@ -650,8 +642,7 @@
     29.25
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "doc_code",
@@ -662,8 +653,7 @@
     297
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "doc_title",
@@ -674,8 +664,7 @@
     297
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "sheet_seq",
@@ -686,91 +675,8 @@
     297
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   }
  ],
- "table": null,
- "timeline_examples": [
-  {
-   "field": "sheet_seq",
-   "text": "1",
-   "x": 403.97,
-   "baseline": 294.32,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "razrab_fio",
-   "text": "Зубенин Я. И.",
-   "x": 151.4,
-   "baseline": 19.99,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "razrab_date",
-   "text": "16.02.2026",
-   "x": 208.6,
-   "baseline": 19.54,
-   "pt": 6.6,
-   "rot": 0
-  },
-  {
-   "field": "prov_fio",
-   "text": "Дроздов А. А.",
-   "x": 151.4,
-   "baseline": 24.24,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "org",
-   "text": "SDI Solution",
-   "x": 233.4,
-   "baseline": 24.44,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "part_name",
-   "text": "Фиксатор",
-   "x": 381.12,
-   "baseline": 24.44,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "top_a",
-   "text": "Фиксатор",
-   "x": 296.62,
-   "baseline": 13.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "top_b",
-   "text": "Фиксатор",
-   "x": 349.92,
-   "baseline": 13.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "sheets_total",
-   "text": "25",
-   "x": 387.33,
-   "baseline": 13.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "sheet_no",
-   "text": "1",
-   "x": 403.97,
-   "baseline": 13.82,
-   "pt": 10.8,
-   "rot": 0
-  }
- ]
+ "table": null
 }

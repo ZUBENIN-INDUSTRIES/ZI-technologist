@@ -59,8 +59,8 @@ public sealed class DocumentsController(IShell shell, AppSettings settings)
     }
 }
 
-/// <summary>Кнопка «Сформировать» (Ctrl+P) на вкладке ленты «Документы».</summary>
-public sealed class DocumentsRibbon(IShell shell, DocumentsController controller) : IRibbonContributor
+/// <summary>Кнопки «Сформировать» (Ctrl+P) и «Предпросмотр» (F5) на вкладке ленты «Документы».</summary>
+public sealed class DocumentsRibbon(IShell shell, DocumentsController controller, PreviewHub hub) : IRibbonContributor
 {
     public IEnumerable<RibbonItem> GetItems()
     {
@@ -82,6 +82,22 @@ public sealed class DocumentsRibbon(IShell shell, DocumentsController controller
                 Item("PDF и XLSX", ExportFormats.Pdf | ExportFormats.Xlsx, "documents.generate.both", SymbolRegular.DocumentMultiple24),
             ],
         };
+        yield return new RibbonItem(RibbonTabs.Documents, "Вывод", "Предпросмотр", SymbolRegular.Eye24,
+            new ShellCommand(ShowPreview, has))
+        {
+            Id = "documents.preview",
+            Order = 1,
+            Gesture = new KeyGesture(Key.F5),
+            ToolTip = "Открыть панель предпросмотра карт, обновить её и показать лист выбранной операции",
+        };
+    }
+
+    /// <summary>Развернуть правую панель и сразу пересобрать листы активного документа.</summary>
+    internal void ShowPreview()
+    {
+        if (shell.ActiveDocument is not { } doc) return;
+        shell.RightPanelVisible = true;
+        hub.Refresh(doc);
     }
 }
 

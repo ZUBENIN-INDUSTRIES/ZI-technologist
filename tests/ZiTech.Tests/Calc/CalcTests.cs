@@ -184,7 +184,7 @@ public class BlankCalculatorTests
         var mass = Math.PI * 0.05 * 0.05 * 0.5 * 7850;
         Assert.Equal(mass, row.BlankMass!.Value, 4);
         Assert.Equal(mass * 1.1, row.Rate!.Value, 4);
-        Assert.Equal(20 / (mass * 1.1), row.Kim!.Value, 4);
+        Assert.Equal(20 * 1.1 / (mass * 1.1), row.Kim!.Value, 4);   // D01: КИМ = Мд × ЕН / норма
     }
 
     [Fact]
@@ -207,6 +207,16 @@ public class BlankCalculatorTests
         var sheet = new MaterialRow { Shape = BlankShape.Sheet, BlankSize = "2x1000", BlankLength = 2000, Density = 7850 };
         BlankCalculator.Compute(sheet, new PartInfo());
         Assert.Equal(0.002 * 1.0 * 2.0 * 7850, sheet.BlankMass!.Value, 4);
+    }
+
+    [Fact]
+    public void Kim_is_part_mass_times_norm_unit_over_rate_for_unit_100()
+    {
+        // D01: ЕН = 100 деталей; норма = 10 кг × 100 = 1000 кг; КИМ = 4 кг × 100 / 1000 кг = 0,4.
+        var row = new MaterialRow { Shape = BlankShape.Forging, BlankMass = 10, Unit = "100" };
+        BlankCalculator.Compute(row, new PartInfo { Mass = 4 });
+        Assert.Equal(1000.0, row.Rate!.Value, 6);
+        Assert.Equal(0.4, row.Kim!.Value, 6);
     }
 
     [Fact]

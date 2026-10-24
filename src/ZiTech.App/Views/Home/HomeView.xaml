@@ -27,8 +27,6 @@
                     </Button>
                     <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Content="Открыть" Margin="8,0,0,0" Height="38" Click="Open_Click"
                                ToolTip="Открыть ТП (Ctrl+O)"/>
-                    <ui:Button x:Name="ImportButton" Icon="{ui:SymbolIcon ArrowImport24}" Content="Импорт из Timeline" Margin="8,0,0,0" Height="38"
-                               Click="Import_Click" ToolTip="Открыть файл .tdoc Timeline как новый ТП"/>
                 </StackPanel>
                 <TextBlock Grid.Row="1" Text="Последние технологические процессы" Style="{StaticResource ZsSectionLabel}" FontSize="14" Margin="0,0,0,12"/>
                 <TextBlock Grid.Row="2" Text="Здесь появятся ТП, которые вы откроете или сохраните." Style="{StaticResource MutedText}"

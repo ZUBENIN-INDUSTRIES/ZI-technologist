@@ -29,7 +29,17 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
 if (-not (Test-Path $readme)) { Fail "Нет файла $readme" }
 
 Step "Собираю ZI-technologist.exe ($Configuration, win-x64, self-contained, один файл)"
-if (Test-Path $Output) { Remove-Item -Recurse -Force $Output }
+if (Test-Path $Output) {
+    # Удаляем только свою прежнюю сборку: пустую папку или папку с ZI-technologist.exe. Чужую — не трогаем.
+    $item = Get-Item -LiteralPath $Output
+    if (-not $item.PSIsContainer) { Fail "$Output — это файл, а не папка. Укажите другую папку -Output." }
+    $isEmpty = -not (Get-ChildItem -LiteralPath $Output -Force | Select-Object -First 1)
+    $isOurs  = Test-Path -LiteralPath (Join-Path $Output 'ZI-technologist.exe')
+    if (-not ($isEmpty -or $isOurs)) {
+        Fail "Папка $Output не пуста и в ней нет ZI-technologist.exe — не удаляю чужие файлы. Укажите пустую папку -Output."
+    }
+    Remove-Item -LiteralPath $Output -Recurse -Force
+}
 $publishArgs = @(
     'publish', $project, '-c', $Configuration, '-r', 'win-x64', '--self-contained', 'true',
     '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',

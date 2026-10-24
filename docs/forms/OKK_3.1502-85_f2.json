@@ -12,12 +12,12 @@
   "thick": 0.4
  },
  "text": {
-  "font_timeline": "Tahoma, Tf 10.8 pt, горизонтальное сжатие 0.878, наклон 15° (tan=0.26795) — имитация ГОСТ 2.304 тип Б наклонный",
   "recommended": "шрифт ГОСТ 2.304 тип Б наклонный (GOST type B / ISOCPEUR), h≈3.5 мм",
   "caption_pt": 10.8,
   "data_pt_OK_rows": 10.2,
   "date_pt": 6.6,
-  "baseline_rule": "базовая линия = низ ячейки − 0.76 мм; левый отступ текста 0.5 мм от линии графы"
+  "baseline_rule": "базовая линия = низ ячейки − 0.76 мм; левый отступ текста 0.5 мм от линии графы",
+  "font_sample": "Tahoma, Tf 10.8 pt, горизонтальное сжатие 0.878, наклон 15° (tan=0.26795) — имитация ГОСТ 2.304 тип Б наклонный"
  },
  "lines": [
   {
@@ -825,7 +825,7 @@
    ],
    "align": "center",
    "font_pt": 10.8,
-   "note": "Timeline: наименование детали; по ГОСТ 3.1103 предположительно обозначение изделия/детали (сверить); левая граница графы — тик 3 мм на x=153.7"
+   "note": "по ГОСТ 3.1103 предположительно обозначение изделия/детали (сверить); левая граница графы — тик 3 мм на x=153.7"
   },
   {
    "id": "top_b",
@@ -837,7 +837,7 @@
    ],
    "align": "center",
    "font_pt": 10.8,
-   "note": "Timeline: наименование детали; предположительно обозначение документа (сверить)"
+   "note": "предположительно обозначение документа (сверить)"
   },
   {
    "id": "sheets_total",
@@ -872,8 +872,7 @@
     35.75
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "razrab_sign",
@@ -884,8 +883,7 @@
     35.75
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "razrab_date",
@@ -896,8 +894,7 @@
     35.75
    ],
    "align": "left",
-   "font_pt": 6.6,
-   "note": ""
+   "font_pt": 6.6
   },
   {
    "id": "prov_fio",
@@ -908,8 +905,7 @@
     40.0
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "prov_sign",
@@ -920,8 +916,7 @@
     40.0
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "prov_date",
@@ -932,8 +927,7 @@
     40.0
    ],
    "align": "left",
-   "font_pt": 6.6,
-   "note": ""
+   "font_pt": 6.6
   },
   {
    "id": "utv_fio",
@@ -944,8 +938,7 @@
     44.25
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "utv_sign",
@@ -956,8 +949,7 @@
     44.25
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "utv_date",
@@ -968,8 +960,7 @@
     44.25
    ],
    "align": "left",
-   "font_pt": 6.6,
-   "note": ""
+   "font_pt": 6.6
   },
   {
    "id": "extra_role",
@@ -992,8 +983,7 @@
     48.5
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "nkontr_fio",
@@ -1004,8 +994,7 @@
     52.75
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "nkontr_sign",
@@ -1016,8 +1005,7 @@
     52.75
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "nkontr_date",
@@ -1028,8 +1016,7 @@
     52.75
    ],
    "align": "left",
-   "font_pt": 6.6,
-   "note": ""
+   "font_pt": 6.6
   },
   {
    "id": "org",
@@ -1053,7 +1040,7 @@
    ],
    "align": "center",
    "font_pt": 10.8,
-   "note": "в рамке 0.4; Timeline пусто (предп. обозначение изделия/детали)"
+   "note": "в рамке 0.4"
   },
   {
    "id": "box_b",
@@ -1065,7 +1052,7 @@
    ],
    "align": "center",
    "font_pt": 10.8,
-   "note": "в рамке 0.4; Timeline пусто"
+   "note": "в рамке 0.4"
   },
   {
    "id": "part_name",
@@ -1089,7 +1076,7 @@
    ],
    "align": "left",
    "font_pt": 10.8,
-   "note": "тик-разделитель графы на x=114.7; Timeline пусто"
+   "note": "тик-разделитель графы на x=114.7"
   },
   {
    "id": "litera1",
@@ -1100,8 +1087,7 @@
     52.75
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "litera2",
@@ -1112,8 +1098,7 @@
     52.75
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "litera3",
@@ -1124,8 +1109,7 @@
     52.75
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "op_no",
@@ -1232,8 +1216,7 @@
     82.5
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "Tv",
@@ -1244,8 +1227,7 @@
     82.5
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "free_mid",
@@ -1317,305 +1299,7 @@
    ]
   },
   "row_ticks": {
-   "note": "в теле только вертикаль x=18.5; разделители колонок Timeline не рисует; текст колонок с x=19.0 / 84.0 / 149.0"
+   "note": "в теле только вертикаль x=18.5; текст колонок с x=19.0 / 84.0 / 149.0"
   }
- },
- "timeline_examples": [
-  {
-   "field": "sheet_seq",
-   "text": "14",
-   "x": 281.43,
-   "baseline": 207.32,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "top_a",
-   "text": "Гайка",
-   "x": 178.43,
-   "baseline": 28.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "top_b",
-   "text": "Гайка",
-   "x": 231.73,
-   "baseline": 28.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "sheets_total",
-   "text": "1",
-   "x": 266.87,
-   "baseline": 28.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "sheet_no",
-   "text": "1",
-   "x": 282.47,
-   "baseline": 28.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "op_no",
-   "text": "035",
-   "x": 281.69,
-   "baseline": 50.07,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "razrab_fio",
-   "text": "Зубенин Я. И.",
-   "x": 29.9,
-   "baseline": 34.99,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "razrab_date",
-   "text": "16.02.2026",
-   "x": 87.1,
-   "baseline": 34.54,
-   "pt": 6.6,
-   "rot": 0
-  },
-  {
-   "field": "prov_fio",
-   "text": "Дроздов А. А.",
-   "x": 29.9,
-   "baseline": 39.24,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "org",
-   "text": "SDI Solution",
-   "x": 111.9,
-   "baseline": 39.44,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "part_name",
-   "text": "Гайка",
-   "x": 262.93,
-   "baseline": 39.44,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "op_name",
-   "text": "Контрольная",
-   "x": 65.51,
-   "baseline": 62.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "material",
-   "text": "Сталь 30 ГОСТ 1050-2013",
-   "x": 188.25,
-   "baseline": 62.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "equipment",
-   "text": "Стол контролёра",
-   "x": 41.87,
-   "baseline": 77.69,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "T01",
-   "x": 8.81,
-   "baseline": 98.78,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "ШЦ-1-150-0,05 Штангенциркуль ГОСТ 166-89",
-   "x": 19.0,
-   "baseline": 98.78,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "T02",
-   "x": 8.81,
-   "baseline": 107.28,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "03",
-   "x": 9.86,
-   "baseline": 115.78,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "1. Провести контроль всех размеров",
-   "x": 19.0,
-   "baseline": 115.78,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "ШЦ-1-150-0,05",
-   "x": 84.0,
-   "baseline": 115.78,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "Штангенциркуль ГОСТ 166-89",
-   "x": 149.0,
-   "baseline": 115.78,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "04",
-   "x": 9.73,
-   "baseline": 124.24,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "держа деталь в руках",
-   "x": 19.0,
-   "baseline": 124.28,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "Твердомер",
-   "x": 149.0,
-   "baseline": 124.28,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "05",
-   "x": 9.73,
-   "baseline": 132.74,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "М6",
-   "x": 84.0,
-   "baseline": 132.78,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "Калибр пробка",
-   "x": 149.0,
-   "baseline": 132.78,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "06",
-   "x": 9.73,
-   "baseline": 141.24,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "М22х1.5",
-   "x": 84.0,
-   "baseline": 141.28,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "Калибр пробка",
-   "x": 149.0,
-   "baseline": 141.28,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "07",
-   "x": 9.73,
-   "baseline": 149.74,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "08",
-   "x": 9.73,
-   "baseline": 158.24,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "09",
-   "x": 9.73,
-   "baseline": 166.74,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "10",
-   "x": 9.73,
-   "baseline": 175.24,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "11",
-   "x": 9.73,
-   "baseline": 183.74,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "12",
-   "x": 9.73,
-   "baseline": 192.24,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "13",
-   "x": 9.73,
-   "baseline": 200.74,
-   "pt": 10.8,
-   "rot": 0
-  }
- ]
+ }
 }

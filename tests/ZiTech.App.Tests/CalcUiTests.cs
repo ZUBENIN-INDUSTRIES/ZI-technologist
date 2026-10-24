@@ -224,6 +224,22 @@ public sealed class CalcUiTests(WpfApp wpf) : IDisposable
     // ── Исходные данные ──
 
     [Fact]
+    public void Density_typed_below_100_is_grams_per_cm3_like_catalog()
+    {
+        using var vm = new SourceDataViewModel(_doc, null, new FakeShellStub());
+        vm.AddMaterial();
+        var row = vm.Selected!;
+        row.Shape = BlankShapeOption.All.Single(o => o.Shape == BlankShape.Round);
+        row.BlankSize = "100";
+        row.BlankLength = "500";
+        row.Density = "7,85";   // г/см³, как в справочнике
+        Assert.Equal(7850.0, _doc.Process.Source.Materials[0].Density);
+        Assert.Equal(Numbers.Format(Math.Round(Math.PI * 0.05 * 0.05 * 0.5 * 7850, 6)), row.BlankMass);
+        row.Density = "2700";   // кг/м³ — как есть
+        Assert.Equal(2700.0, _doc.Process.Source.Materials[0].Density);
+    }
+
+    [Fact]
     public void Material_rows_are_added_removed_and_blank_values_follow_edits()
     {
         using var vm = new SourceDataViewModel(_doc, null, new FakeShellStub());

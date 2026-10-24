@@ -45,7 +45,8 @@ public sealed class MaterialItemViewModel(SourceDataViewModel owner, MaterialRow
     public string BlankSize { get => row.BlankSize; set => Edit(r => r.BlankSize = (value ?? "").Trim()); }
     public string BlankLength { get => Numbers.Format(row.BlankLength); set => EditNumber(value, (r, v) => r.BlankLength = v); }
     public string BlankMass { get => Numbers.Format(row.BlankMass); set => EditNumber(value, (r, v) => r.BlankMass = v); }
-    public string Density { get => Numbers.Format(row.Density); set => EditNumber(value, (r, v) => r.Density = v); }
+    /// <summary>Плотность, кг/м³; введённое меньше 100 — г/см³ (как при подстановке из справочника).</summary>
+    public string Density { get => Numbers.Format(row.Density); set => EditNumber(value, (r, v) => r.Density = v is { } d ? BlankCalculator.DensityKgPerM3(d) : null); }
 
     /// <summary>Норма расхода и КИМ считаются; ввод вручную не принимается.</summary>
     public string Rate => Numbers.Format(row.Rate);
@@ -171,7 +172,7 @@ public sealed class SourceDataViewModel : EditorViewModelBase
             r.Standard = F("Standard");
             r.Hardness = F("Hardness");
             // В справочнике плотность в г/см³ (7.85), в строке — в кг/м³ (7850).
-            if (density is { } dd) r.Density = dd < 100 ? Math.Round(dd * 1000, 3) : dd;
+            if (density is { } dd) r.Density = BlankCalculator.DensityKgPerM3(dd);
         });
     }
 

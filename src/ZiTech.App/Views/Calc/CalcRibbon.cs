@@ -1,0 +1,49 @@
+using Wpf.Ui.Controls;
+using ZiTech.App.Shell;
+using ZiTech.Core.Model;
+
+namespace ZiTech.App.Views.Calc;
+
+/// <summary>
+/// Вкладка ленты «Расчёты»: переход к вкладкам «Режимы» (переход) и «Трудовое нормирование» выбранного узла.
+/// Нормирование для узла без этой вкладки открывается на корне ТП (таблица по всему дереву).
+/// </summary>
+public sealed class CalcRibbon(IShell shell, IEnumerable<IEditorTabProvider> tabs) : IRibbonContributor
+{
+    public const string ModesTabId = "step.modes";
+    public const string NormTabId = "norm";
+
+    /// <summary>Выбор вкладки редактора по заголовку (в тестах — подмена).</summary>
+    internal Func<string, bool> SelectTab { get; set; } = EditorTabSelector.SelectInMainWindow;
+
+    public IEnumerable<RibbonItem> GetItems()
+    {
+        const string tab = RibbonTabs.Calculations;
+        yield return new RibbonItem(tab, "Расчёты", "Режимы", SymbolRegular.Gauge24,
+            new ShellCommand(() => Go(ModesTabId), () => Provider(ModesTabId) is { } p && shell.ActiveDocument is { } d && p.AppliesTo(d.SelectedObject)))
+        {
+            Id = "calc.modes", Order = 0,
+            ToolTip = "Режимы резания выбранного перехода: n, V, Sм, То и строка режима",
+        };
+        yield return new RibbonItem(tab, "Расчёты", "Нормирование", SymbolRegular.Timer24,
+            new ShellCommand(() => Go(NormTabId), () => shell.ActiveDocument is not null && Provider(NormTabId) is not null))
+        {
+            Id = "calc.norm", Order = 1,
+            ToolTip = "Трудовое нормирование выбранного узла (То, Тв, Тшт, Тпз, Тшт.к)",
+        };
+    }
+
+    private IEditorTabProvider? Provider(string id) => tabs.LastOrDefault(t => t.Id == id);
+
+    /// <summary>Открыть вкладку <paramref name="id"/> у выбранного узла (нормирование — при необходимости у корня ТП).</summary>
+    internal bool Go(string id)
+    {
+        if (shell.ActiveDocument is not { } doc || Provider(id) is not { } p) return false;
+        if (!p.AppliesTo(doc.SelectedObject))
+        {
+            if (id != NormTabId || !p.AppliesTo(doc.Process)) return false;
+            doc.SelectedObject = doc.Process;
+        }
+        return SelectTab(p.Title);
+    }
+}

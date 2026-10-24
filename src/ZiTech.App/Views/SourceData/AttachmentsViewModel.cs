@@ -127,16 +127,23 @@ public sealed class AttachmentsViewModel : ObservableObject, IDisposable
         Selected = Items.Count == 0 ? null : Items[Math.Clamp(index, 0, Items.Count - 1)];
     }
 
-    /// <summary>Открыть выбранный файл программой по умолчанию (копия во временной папке).</summary>
+    /// <summary>
+    /// Открыть выбранный файл программой по умолчанию (копия во временной папке). Расширение копии — из имени
+    /// ресурса в архиве, а не из подписи; исполняемые типы не открываются (<see cref="ExternalFiles"/>).
+    /// </summary>
     public void OpenExternal()
     {
         if (Selected is not { } a || !_doc.Assets.Contains(a.FileName)) return;
+        if (ExternalFiles.IsBlocked(a.FileName))
+        {
+            _shell?.Dialogs.Error(ExternalFiles.BlockedMessage(a.Title, a.FileName));
+            return;
+        }
         try
         {
             var dir = Path.Combine(Path.GetTempPath(), "ZI-technologist", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
-            var name = string.Concat((string.IsNullOrWhiteSpace(a.Title) ? "file" : a.Title).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-            var path = Path.Combine(dir, name);
+            var path = Path.Combine(dir, ExternalFiles.TempName(a.Title, a.FileName));
             File.WriteAllBytes(path, _doc.Assets.Get(a.FileName));
             _openExternal(path);
         }

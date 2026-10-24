@@ -76,7 +76,7 @@ internal sealed class InspectionCardForm : GostForm
     private static void Header(SheetWriter w, FormGrid g, TechProcess p, Operation op)
     {
         var m = p.Source.Materials.FirstOrDefault();
-        var norms = CardData.Norms(op);
+        var norms = CardData.Norms(p, op);
         w.Field(g.Field("op_name"), op.Name);
         if (m != null) w.Field(g.Field("material"), CardData.MaterialText(m));
         w.Field(g.Field("md"), CardText.Num(p.Source.Part.Mass));
@@ -100,7 +100,7 @@ internal sealed class InspectionCardForm : GostForm
                 continue;
             }
             if (child is not Step st) continue;
-            var time = st.Norm.To.HasValue || st.Norm.Tv.HasValue ? $"{CardText.Num(st.Norm.To)}/{CardText.Num(st.Norm.Tv)}" : "";
+            var time = CardData.StepTime(st);
             rows.AddRange(Block(ctx, CardData.StepText(st, text), ToolPairs(ctx, st.Tooling, s), time, st.Id));
             if (s.PrintComments)
                 foreach (var sc in st.Children.OfType<Comment>()) AddComment(rows, ctx, sc, text);

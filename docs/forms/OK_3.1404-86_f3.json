@@ -12,12 +12,12 @@
   "thick": 0.4
  },
  "text": {
-  "font_timeline": "Tahoma, Tf 10.8 pt, горизонтальное сжатие 0.878, наклон 15° (tan=0.26795) — имитация ГОСТ 2.304 тип Б наклонный",
   "recommended": "шрифт ГОСТ 2.304 тип Б наклонный (GOST type B / ISOCPEUR), h≈3.5 мм",
   "caption_pt": 10.8,
   "data_pt_OK_rows": 10.2,
   "date_pt": 6.6,
-  "baseline_rule": "базовая линия = низ ячейки − 0.76 мм; левый отступ текста 0.5 мм от линии графы"
+  "baseline_rule": "базовая линия = низ ячейки − 0.76 мм; левый отступ текста 0.5 мм от линии графы",
+  "font_sample": "Tahoma, Tf 10.8 pt, горизонтальное сжатие 0.878, наклон 15° (tan=0.26795) — имитация ГОСТ 2.304 тип Б наклонный"
  },
  "lines": [
   {
@@ -1042,7 +1042,7 @@
    ],
    "align": "center",
    "font_pt": 10.8,
-   "note": "Timeline: наименование детали; по ГОСТ 3.1103 предположительно обозначение изделия/детали (сверить); левая граница графы — тик 3 мм на x=153.7"
+   "note": "по ГОСТ 3.1103 предположительно обозначение изделия/детали (сверить); левая граница графы — тик 3 мм на x=153.7"
   },
   {
    "id": "top_b",
@@ -1054,7 +1054,7 @@
    ],
    "align": "center",
    "font_pt": 10.8,
-   "note": "Timeline: наименование детали; предположительно обозначение документа (сверить)"
+   "note": "предположительно обозначение документа (сверить)"
   },
   {
    "id": "sheets_total",
@@ -1089,8 +1089,7 @@
     35.75
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "razrab_sign",
@@ -1101,8 +1100,7 @@
     35.75
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "razrab_date",
@@ -1113,8 +1111,7 @@
     35.75
    ],
    "align": "left",
-   "font_pt": 6.6,
-   "note": ""
+   "font_pt": 6.6
   },
   {
    "id": "prov_fio",
@@ -1125,8 +1122,7 @@
     40.0
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "prov_sign",
@@ -1137,8 +1133,7 @@
     40.0
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "prov_date",
@@ -1149,8 +1144,7 @@
     40.0
    ],
    "align": "left",
-   "font_pt": 6.6,
-   "note": ""
+   "font_pt": 6.6
   },
   {
    "id": "utv_fio",
@@ -1161,8 +1155,7 @@
     44.25
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "utv_sign",
@@ -1173,8 +1166,7 @@
     44.25
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "utv_date",
@@ -1185,8 +1177,7 @@
     44.25
    ],
    "align": "left",
-   "font_pt": 6.6,
-   "note": ""
+   "font_pt": 6.6
   },
   {
    "id": "extra_role",
@@ -1209,8 +1200,7 @@
     48.5
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "nkontr_fio",
@@ -1221,8 +1211,7 @@
     52.75
    ],
    "align": "left",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "nkontr_sign",
@@ -1233,8 +1222,7 @@
     52.75
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "nkontr_date",
@@ -1245,8 +1233,7 @@
     52.75
    ],
    "align": "left",
-   "font_pt": 6.6,
-   "note": ""
+   "font_pt": 6.6
   },
   {
    "id": "org",
@@ -1270,7 +1257,7 @@
    ],
    "align": "center",
    "font_pt": 10.8,
-   "note": "в рамке 0.4; Timeline пусто (предп. обозначение изделия/детали)"
+   "note": "в рамке 0.4"
   },
   {
    "id": "box_b",
@@ -1282,7 +1269,7 @@
    ],
    "align": "center",
    "font_pt": 10.8,
-   "note": "в рамке 0.4; Timeline пусто"
+   "note": "в рамке 0.4"
   },
   {
    "id": "part_name",
@@ -1306,7 +1293,7 @@
    ],
    "align": "left",
    "font_pt": 10.8,
-   "note": "тик-разделитель графы на x=114.7; Timeline пусто"
+   "note": "тик-разделитель графы на x=114.7"
   },
   {
    "id": "litera1",
@@ -1317,8 +1304,7 @@
     52.75
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "litera2",
@@ -1329,8 +1315,7 @@
     52.75
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "litera3",
@@ -1341,8 +1326,7 @@
     52.75
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "op_no",
@@ -1437,8 +1421,7 @@
     65.5
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": "ЕВ (Timeline: кг)"
+   "font_pt": 10.8
   },
   {
    "id": "md",
@@ -1521,8 +1504,7 @@
     82.5
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "Tv",
@@ -1533,8 +1515,7 @@
     82.5
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "Tpz",
@@ -1545,8 +1526,7 @@
     82.5
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "Tsht",
@@ -1557,8 +1537,7 @@
     82.5
    ],
    "align": "center",
-   "font_pt": 10.8,
-   "note": ""
+   "font_pt": 10.8
   },
   {
    "id": "coolant",
@@ -1656,407 +1635,5 @@
    "tick_len": 2.0
   },
   "after_body": "полоса 197.25–201.5 (h=4.25) с ячейками, вертикали x=49.7,60.1,70.5,93.9,114.7,130.3,140.7,151.1,174.5,195.3,210.9,221.3,231.7,255.1,275.9; назначение сверить с ГОСТ"
- },
- "timeline_examples": [
-  {
-   "field": "sheet_seq",
-   "text": "5",
-   "x": 282.47,
-   "baseline": 207.32,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "top_a",
-   "text": "Крышка уплотнительная",
-   "x": 161.76,
-   "baseline": 28.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "top_b",
-   "text": "Крышка уплотнительная",
-   "x": 215.06,
-   "baseline": 28.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "sheets_total",
-   "text": "3",
-   "x": 266.87,
-   "baseline": 28.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "sheet_no",
-   "text": "1",
-   "x": 282.47,
-   "baseline": 28.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "op_no",
-   "text": "010",
-   "x": 281.69,
-   "baseline": 50.07,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "razrab_fio",
-   "text": "Наумов И.",
-   "x": 29.9,
-   "baseline": 34.99,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "razrab_date",
-   "text": "20.09.2026",
-   "x": 87.1,
-   "baseline": 34.54,
-   "pt": 6.6,
-   "rot": 0
-  },
-  {
-   "field": "prov_fio",
-   "text": "Дроздов А.",
-   "x": 29.9,
-   "baseline": 39.24,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "org",
-   "text": "SDI Solution",
-   "x": 111.9,
-   "baseline": 39.44,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "part_name",
-   "text": "Крышка уплотнительная",
-   "x": 246.26,
-   "baseline": 39.44,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "op_name",
-   "text": "Токарно-фрезерная с ЧПУ",
-   "x": 21.22,
-   "baseline": 62.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "material",
-   "text": "Сталь 12Х18Н10Т ГОСТ 5632-72",
-   "x": 87.77,
-   "baseline": 62.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "equipment",
-   "text": "Обрабатывающий центр с пруткоподачей",
-   "x": 6.95,
-   "baseline": 77.69,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "hardness",
-   "text": "170-210 НВ",
-   "x": 152.69,
-   "baseline": 62.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "ev",
-   "text": "кг",
-   "x": 180.37,
-   "baseline": 62.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "profile",
-   "text": "x200",
-   "x": 228.75,
-   "baseline": 62.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "mz",
-   "text": "25",
-   "x": 267.13,
-   "baseline": 62.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "koid",
-   "text": "1",
-   "x": 283.77,
-   "baseline": 62.82,
-   "pt": 10.8,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "О01",
-   "x": 8.59,
-   "baseline": 94.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "1. Установить и закрепить согласно искизу",
-   "x": 19.0,
-   "baseline": 94.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "T02",
-   "x": 8.81,
-   "baseline": 103.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "Патрон цанговый",
-   "x": 19.0,
-   "baseline": 103.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "О03",
-   "x": 8.59,
-   "baseline": 111.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "2. Подрезать торец",
-   "x": 19.0,
-   "baseline": 111.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "T04",
-   "x": 8.81,
-   "baseline": 120.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "Резец проходной упорный",
-   "x": 19.0,
-   "baseline": 120.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "О05",
-   "x": 8.59,
-   "baseline": 128.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "3. Центровать отверстие 10",
-   "x": 19.0,
-   "baseline": 128.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "T06",
-   "x": 8.81,
-   "baseline": 137.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "",
-   "x": 19.0,
-   "baseline": 137.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "3 Сверло центровочное",
-   "x": 21.3,
-   "baseline": 137.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "О07",
-   "x": 8.59,
-   "baseline": 145.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "4. Сверлить отверстие 10 на глубину 90",
-   "x": 19.0,
-   "baseline": 145.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "",
-   "x": 77.56,
-   "baseline": 145.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "1",
-   "x": 79.86,
-   "baseline": 145.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "T08",
-   "x": 8.81,
-   "baseline": 154.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "",
-   "x": 19.0,
-   "baseline": 154.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "75 Сверло",
-   "x": 21.3,
-   "baseline": 154.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "О09",
-   "x": 8.59,
-   "baseline": 162.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "5. Точить наружний контур по программе ЧПУ, выдерживая размер 1, 6, 7, 11, 12, 13 15, 16, 17",
-   "x": 19.0,
-   "baseline": 162.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "T10",
-   "x": 8.81,
-   "baseline": 171.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "Резец проходной",
-   "x": 19.0,
-   "baseline": 171.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "T11",
-   "x": 8.81,
-   "baseline": 179.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "Резец канавочный",
-   "x": 19.0,
-   "baseline": 179.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "T12",
-   "x": 8.81,
-   "baseline": 188.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "Резец проходной упорный",
-   "x": 19.0,
-   "baseline": 188.03,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "О13",
-   "x": 8.59,
-   "baseline": 196.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "table_body",
-   "text": "6. Точить внутренний контур по программе ЧПУ, выдерживая размер 5, 8, 9, 21, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30.",
-   "x": 19.0,
-   "baseline": 196.53,
-   "pt": 10.2,
-   "rot": 0
-  },
-  {
-   "field": "coolant",
-   "text": "Эмульсия",
-   "x": 250.54,
-   "baseline": 77.69,
-   "pt": 10.8,
-   "rot": 0
-  }
- ]
+ }
 }

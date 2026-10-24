@@ -60,7 +60,7 @@ internal sealed class OperationCardForm : GostForm
     private static void Header(SheetWriter w, Forms.FormGrid g, TechProcess p, Operation op)
     {
         var m = p.Source.Materials.FirstOrDefault();
-        var norms = CardData.Norms(op);
+        var norms = CardData.Norms(p, op);
         w.Field(g.Field("op_name"), op.Name);
         if (m != null)
         {

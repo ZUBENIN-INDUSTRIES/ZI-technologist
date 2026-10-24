@@ -22,6 +22,10 @@ public sealed class PreviewViewModel : ObservableObject, IDisposable
     public static readonly TimeSpan DefaultDebounce = TimeSpan.FromMilliseconds(250);
 
     private readonly DocumentViewModel _doc;
+
+    /// <summary>Документ, листы которого показывает предпросмотр.</summary>
+    public DocumentViewModel Document => _doc;
+
     private readonly AppSettings _settings;
     private readonly SynchronizationContext? _ui;
     private CancellationTokenSource? _cts;

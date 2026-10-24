@@ -6,6 +6,7 @@ using System.Windows.Media.Effects;
 using Wpf.Ui.Controls;
 using ZiTech.App.Shell;
 using ZiTech.App.UI.Effects;
+using ZiTech.App.ViewModels;
 using ZiTech.Storage;
 using Button = System.Windows.Controls.Button;
 using TextBlock = System.Windows.Controls.TextBlock;
@@ -23,10 +24,12 @@ public sealed class PreviewView : Grid, IDisposable
     private readonly TextBlock _status = new() { Margin = new Thickness(0, 6, 0, 0) };
     private readonly Button _prev, _next;
     private readonly Button _highlight;
+    private readonly PreviewHub? _hub;
 
-    public PreviewView(PreviewViewModel vm, AppSettings settings)
+    public PreviewView(PreviewViewModel vm, AppSettings settings, PreviewHub? hub = null)
     {
         _vm = vm;
+        _hub = hub;
         Focusable = true;
         _page.FontFamilyName = ZiTech.Documents.CardFonts.Choose(settings.CardFont).Family;
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -168,18 +171,54 @@ public sealed class PreviewView : Grid, IDisposable
         e.Handled = true;
     }
 
-    public void Dispose() => _vm.Dispose();
+    public void Dispose()
+    {
+        _hub?.Unregister(_vm);
+        _vm.Dispose();
+    }
 }
 
 /// <summary>Правая панель «Предпросмотр» (Id <c>documents.preview</c>).</summary>
-public sealed class PreviewPanelProvider(AppSettings settings) : IRightPanelProvider
+public sealed class PreviewPanelProvider(AppSettings settings, PreviewHub? hub = null) : IRightPanelProvider
 {
     public const string PanelId = "documents.preview";
     public string Id => PanelId;
     public string Title => "Предпросмотр";
     public int Order => 10;
 
-    public FrameworkElement Create(PanelContext context) =>
-        new PreviewView(new PreviewViewModel(context.Document, settings), settings);
+    public FrameworkElement Create(PanelContext context)
+    {
+        var vm = new PreviewViewModel(context.Document, settings);
+        hub?.Register(vm);
+        return new PreviewView(vm, settings, hub);
+    }
+}
+
+/// <summary>
+/// Открытые предпросмотры по документам — для команды ленты «Предпросмотр» (F5 на уровне окна):
+/// обновить панель активного документа и показать лист выбранной операции.
+/// </summary>
+public sealed class PreviewHub
+{
+    private readonly List<PreviewViewModel> _open = [];
+
+    public void Register(PreviewViewModel vm)
+    {
+        if (!_open.Contains(vm)) _open.Add(vm);
+    }
+
+    public void Unregister(PreviewViewModel vm) => _open.Remove(vm);
+
+    /// <summary>Предпросмотр документа или null (панель ещё не создана).</summary>
+    public PreviewViewModel? For(DocumentViewModel doc) => _open.LastOrDefault(v => ReferenceEquals(v.Document, doc));
+
+    /// <summary>Пересобрать сразу и перейти к листу выбранного узла; false — у документа нет панели.</summary>
+    public bool Refresh(DocumentViewModel doc)
+    {
+        if (For(doc) is not { } vm) return false;
+        vm.Refresh(immediately: true);
+        vm.ShowSelection();
+        return true;
+    }
 }
 
