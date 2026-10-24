@@ -94,7 +94,8 @@ public static class Numbers
         return true;
     }
 
-    public static string Format(double? v) => v is { } d ? d.ToString("0.###", CultureInfo.InvariantCulture) : "";
+    /// <summary>Число для показа: до тысячных, с десятичной запятой, как в картах («0,2»).</summary>
+    public static string Format(double? v) => v is { } d ? d.ToString("0.###", CultureInfo.InvariantCulture).Replace('.', ',') : "";
 }
 
 /// <summary>Источник подсказок автодополнения для полей карточки («Объекты из ТП» и справочник).</summary>

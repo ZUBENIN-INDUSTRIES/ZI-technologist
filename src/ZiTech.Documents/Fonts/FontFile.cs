@@ -63,12 +63,35 @@ internal sealed class FontFile
 
     private HashSet<int> LoadChars()
     {
-        var set = new HashSet<int>();
+        var map = new Dictionary<int, int>();
+        LoadCmap(map);
+        var set = new HashSet<int>(map.Keys);
+        DropCodePageAliases(map, set);
+        return set;
+    }
+
+    /// <summary>
+    /// Старые русифицированные шрифты (GOST type A/B из КОМПАС) построены в раскладке cp1251: глиф буквы «Ч»
+    /// отображён и на U+0427, и на U+00D7 «×», «Ш» — на U+0428 и U+00D8 «Ø» и т. д. Такой знак Latin-1
+    /// (0x80–0xFF), чей глиф совпадает с глифом буквы или «№» вне Latin-1, на самом деле в шрифте отсутствует.
+    /// </summary>
+    private static void DropCodePageAliases(Dictionary<int, int> map, HashSet<int> set)
+    {
+        var owners = new Dictionary<int, int>();
+        foreach (var (c, glyph) in map)
+            if (c is > 0xFF and <= 0xFFFF && (c == 0x2116 || char.IsLetter((char)c))) owners.TryAdd(glyph, c);
+        foreach (var (c, glyph) in map)
+            if (c is >= 0x80 and <= 0xFF && owners.ContainsKey(glyph)) set.Remove(c);
+    }
+
+    /// <summary>Таблица cmap: кодовая точка → номер глифа.</summary>
+    private void LoadCmap(Dictionary<int, int> set)
+    {
         try
         {
             using var fs = File.OpenRead(Path);
             var tables = ReadTables(fs);
-            if (tables == null || !tables.TryGetValue("cmap", out var cmapRec)) return set;
+            if (tables == null || !tables.TryGetValue("cmap", out var cmapRec)) return;
             var cmap = ReadBlock(fs, cmapRec);
             var n = BinaryPrimitives.ReadUInt16BigEndian(cmap.AsSpan(2));
             int best = -1, bestRank = -1;
@@ -89,7 +112,7 @@ internal sealed class FontFile
                 };
                 if (rank > bestRank) { bestRank = rank; best = offset; }
             }
-            if (best < 0) return set;
+            if (best < 0) return;
             var format = BinaryPrimitives.ReadUInt16BigEndian(cmap.AsSpan(best));
             if (format == 4) ReadFormat4(cmap.AsSpan(best), set, bestRank == 0);
             else if (format == 12) ReadFormat12(cmap.AsSpan(best), set);
@@ -97,10 +120,9 @@ internal sealed class FontFile
         catch (IOException) { }
         catch (ArgumentException) { }
         catch (IndexOutOfRangeException) { }
-        return set;
     }
 
-    private static void ReadFormat4(ReadOnlySpan<byte> t, HashSet<int> set, bool symbol)
+    private static void ReadFormat4(ReadOnlySpan<byte> t, Dictionary<int, int> set, bool symbol)
     {
         var segX2 = BinaryPrimitives.ReadUInt16BigEndian(t[6..]);
         var seg = segX2 / 2;
@@ -123,14 +145,14 @@ internal sealed class FontFile
                     if (glyph != 0) glyph = (glyph + delta) & 0xFFFF;
                 }
                 if (glyph == 0) continue;
-                set.Add(c);
+                set[c] = glyph;
                 // Символьные шрифты (3,0) кладут знаки в U+F0xx — доступны и по младшему байту.
-                if (symbol && c >= 0xF000 && c <= 0xF0FF) set.Add(c - 0xF000);
+                if (symbol && c >= 0xF000 && c <= 0xF0FF) set.TryAdd(c - 0xF000, glyph);
             }
         }
     }
 
-    private static void ReadFormat12(ReadOnlySpan<byte> t, HashSet<int> set)
+    private static void ReadFormat12(ReadOnlySpan<byte> t, Dictionary<int, int> set)
     {
         var groups = (int)BinaryPrimitives.ReadUInt32BigEndian(t[12..]);
         for (var i = 0; i < groups; i++)
@@ -140,7 +162,7 @@ internal sealed class FontFile
             var end = (int)BinaryPrimitives.ReadUInt32BigEndian(t[(g + 4)..]);
             var glyph = BinaryPrimitives.ReadUInt32BigEndian(t[(g + 8)..]);
             for (var c = start; c <= end && c < 0x30000; c++)
-                if (glyph + (uint)(c - start) != 0) set.Add(c);
+                if (glyph + (uint)(c - start) != 0) set[c] = (int)(glyph + (uint)(c - start));
         }
     }
 

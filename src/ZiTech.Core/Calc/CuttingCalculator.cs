@@ -105,7 +105,7 @@ public static class CuttingCalculator
     }
 
     /// <summary>
-    /// Строка режима из ненулевых параметров: «L=140 мм; t=5 мм; So=0.2 мм/об; n=1000 об/мин.».
+    /// Строка режима из ненулевых параметров: «L=140 мм; t=5 мм; So=0,2 мм/об; n=1000 об/мин.».
     /// Позиция наладки и рассчитанное То в строку не входят.
     /// </summary>
     public static string BuildModeLine(CuttingMode m)
@@ -129,5 +129,6 @@ public static class CuttingCalculator
 
     private static double? Positive(double? v) => v is > 0 ? v : null;
 
-    private static string Fmt(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+    /// <summary>Число с десятичной запятой, как в картах ГОСТ: «0,2».</summary>
+    private static string Fmt(double v) => v.ToString("0.###", CultureInfo.InvariantCulture).Replace('.', ',');
 }

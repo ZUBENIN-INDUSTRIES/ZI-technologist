@@ -52,6 +52,14 @@ public sealed class PageVisual : FrameworkElement
     protected override Size MeasureOverride(Size availableSize) =>
         _page is null ? new Size(0, 0) : new Size(_page.WidthMm * DipPerMm * _zoom, _page.HeightMm * DipPerMm * _zoom);
 
+    private static readonly Dictionary<string, FontFamily> Families = [];
+
+    private static FontFamily FontFamilyOf(string name)
+    {
+        if (!Families.TryGetValue(name, out var f)) Families[name] = f = new FontFamily(name);
+        return f;
+    }
+
     private Typeface TypefaceFor(string family)
     {
         if (family != _fontFamily)
@@ -99,6 +107,13 @@ public sealed class PageVisual : FrameworkElement
         var ft = new FormattedText(t.Text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
             t.Italic ? TypefaceFor(family) : new Typeface(new FontFamily(family), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
             emMm, Brushes.Black, pixelsPerDip);
+        // Знаки, которых нет в шрифте карт («×», «Ø» у GOST type B), — запасным шрифтом, как в PDF.
+        var at = 0;
+        foreach (var (run, fam) in ZiTech.Documents.CardFonts.Runs(t.Text, family))
+        {
+            if (fam != family) ft.SetFontFamily(FontFamilyOf(fam), at, run.Length);
+            at += run.Length;
+        }
         var width = ft.WidthIncludingTrailingWhitespace * t.Condense;
         var x = t.Align switch
         {

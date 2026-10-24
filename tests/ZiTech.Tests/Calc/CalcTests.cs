@@ -44,7 +44,7 @@ public class CuttingCalculatorTests
     public void Mode_line_lists_non_zero_parameters_with_units()
     {
         var m = Turning(("L", 3), ("t", 5), ("So", 0.2), ("n", 800), ("i", 0));
-        Assert.Equal("L=3 мм; t=5 мм; So=0.2 мм/об; n=800 об/мин.", CuttingCalculator.BuildModeLine(m));
+        Assert.Equal("L=3 мм; t=5 мм; So=0,2 мм/об; n=800 об/мин.", CuttingCalculator.BuildModeLine(m));
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class CuttingCalculatorTests
     {
         var auto = Turning(("L", 3), ("So", 0.2), ("n", 800));
         CuttingCalculator.Compute(auto, null, []);
-        Assert.Equal("L=3 мм; So=0.2 мм/об; Sм=160 мм/мин; n=800 об/мин.", auto.ModeLine);
+        Assert.Equal("L=3 мм; So=0,2 мм/об; Sм=160 мм/мин; n=800 об/мин.", auto.ModeLine);
 
         var manual = Turning(("L", 3), ("n", 800));
         manual.ModeLine = "моя строка";

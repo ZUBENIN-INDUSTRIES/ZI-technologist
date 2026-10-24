@@ -27,10 +27,12 @@ dotnet run --project src/ZiTech.App
 ```
 
 Запущенная программа блокирует папку `bin/` — закройте её перед сборкой.
-Готовый exe: `src/ZiTech.App/bin/Debug/net8.0-windows/ZI-technologist.exe`.
+Готовый exe после `dotnet build ZiTech.sln -c Debug`: `src/ZiTech.App/bin/x64/Debug/net8.0-windows/ZI-technologist.exe`
+(`dotnet run --project src/ZiTech.App` собирает свою копию в `src/ZiTech.App/bin/Debug/net8.0-windows/`).
 
 Параметры командной строки: пути к файлам `.zit` — открыть их; `--settings <путь>` — взять настройки
-из своего файла вместо `%AppData%\ZI-technologist\settings.json` (удобно для проверок).
+из своего файла вместо `%AppData%\ZI-technologist\settings.json`; справочники (`catalogs.db`) тогда тоже лежат
+рядом с этим файлом (удобно для проверок — настоящие настройки и справочники не трогаются).
 
 ## Где что хранится
 

@@ -49,6 +49,22 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
+    public void Settings_path_puts_catalogs_db_next_to_settings_file()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "zitech-cat-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var services = new ServiceCollection();
+            App.ConfigureServices(services, Path.Combine(dir, "settings.json"));
+            using (var sp = services.BuildServiceProvider())
+                sp.GetRequiredService<ICatalogStore>().Groups(CatalogKind.Equipment);   // только чтение: база создаётся пустой
+            Assert.True(File.Exists(Path.Combine(dir, "catalogs.db")));
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    [Fact]
     public void Full_composition_ribbon_has_all_tabs_with_calc_help_and_preview_buttons()
     {
         var dir = Path.Combine(Path.GetTempPath(), "zitech-comp-" + Guid.NewGuid().ToString("N"));

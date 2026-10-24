@@ -24,7 +24,7 @@ public partial class App : Application
     internal static void ConfigureServices(IServiceCollection services, string? settingsPath)
     {
         services.AddStorage(settingsPath);
-        services.AddCatalogs();
+        services.AddCatalogs(CatalogsPathFor(settingsPath));
         services.AddDocuments();
         services.AddKompas();
         services.AddShell();
@@ -39,6 +39,14 @@ public partial class App : Application
         services.AddSketches();
         services.AddHelpUi();
     }
+
+    /// <summary>
+    /// Справочники при своём файле настроек — <c>catalogs.db</c> рядом с ним (проверка не трогает %AppData%);
+    /// без <c>--settings</c> — null, путь по умолчанию.
+    /// </summary>
+    internal static string? CatalogsPathFor(string? settingsPath) =>
+        string.IsNullOrWhiteSpace(settingsPath) ? null
+            : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsPath)) ?? ".", "catalogs.db");
 
     /// <summary>Файл настроек из командной строки (<c>--settings путь</c>) — для проверок, чтобы не трогать %AppData%.</summary>
     internal static string? ParseSettingsPath(IReadOnlyList<string> args)

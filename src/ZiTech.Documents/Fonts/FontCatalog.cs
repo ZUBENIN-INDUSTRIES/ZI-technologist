@@ -113,6 +113,12 @@ public static class CardFonts
     /// <summary>Установлен ли шрифт в Windows.</summary>
     public static bool IsInstalled(string family) => FontCatalog.IsInstalled(family);
 
+    /// <summary>
+    /// Куски строки и семейство для каждого: знаки, которых в шрифте карт нет (или на их месте нарисовано другое,
+    /// как «Ч» вместо «×» в GOST type B), берутся из запасных шрифтов. Один разбор для PDF и предпросмотра.
+    /// </summary>
+    public static IReadOnlyList<(string Text, string Family)> Runs(string text, string family) => TextMeasurer.Runs(text, family);
+
     private static double CondenseFor(string family) =>
         string.Equals(family, FallbackFamily, StringComparison.OrdinalIgnoreCase) ? ArialCondense : 1.0;
 }

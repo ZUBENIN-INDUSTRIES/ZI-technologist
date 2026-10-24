@@ -120,11 +120,12 @@ public sealed class CalcUiTests(WpfApp wpf) : IDisposable
         vm.Rows.Single(r => r.Key == "So").Text = "0,2";
         vm.Rows.Single(r => r.Key == "n").Text = "1000";
 
-        Assert.Equal("106.8", vm.Rows.Single(r => r.Key == "V").Text);
+        Assert.Equal("106,8", vm.Rows.Single(r => r.Key == "V").Text);
         Assert.Equal("200", vm.Rows.Single(r => r.Key == "Sm").Text);
-        Assert.Equal("2.84", vm.ToText);
+        Assert.Equal("2,84", vm.ToText);
         Assert.Equal(2.84, NormCalculator.Compute(step).To, 6);
         Assert.StartsWith("D=34 мм; L=140 мм; l1=2 мм; i=4;", vm.ModeLine);
+        Assert.Contains("So=0,2 мм/об;", vm.ModeLine);
         Assert.EndsWith("n=1000 об/мин.", vm.ModeLine);
 
         _doc.Undo();                                      // одна правка — ввод n целиком
@@ -177,23 +178,25 @@ public sealed class CalcUiTests(WpfApp wpf) : IDisposable
         var opRow = vm.Rows.Single(r => ReferenceEquals(r.Node, op));
         opRow.ServicePct = "4";
         opRow.RestPct = "4";
-        Assert.Equal("1.08", opRow.Tsht);
+        Assert.Equal("1,08", opRow.Tsht);
         opRow.Tpz = "12";
         opRow.BatchSize = "4";
         opRow.RestPct = "10";
-        Assert.Equal("1.14", opRow.Tsht);
-        Assert.Equal("4.14", opRow.Tshtk);
+        Assert.Equal("1,14", opRow.Tsht);
+        Assert.Equal("4,14", opRow.Tshtk);
 
-        opRow.Tsht = "5";                                  // ручное значение важнее
+        opRow.Tsht = "5.5";                                // ручное значение важнее; точка тоже принимается
+        Assert.Equal("5,5", opRow.Tsht);
+        opRow.Tsht = "5";
         Assert.Equal("5", opRow.Tsht);
         Assert.True(opRow.TshtManual);
         opRow.Tsht = "";                                   // очистка возвращает расчёт
-        Assert.Equal("1.14", opRow.Tsht);
+        Assert.Equal("1,14", opRow.Tsht);
         Assert.False(opRow.TshtManual);
 
         var root = vm.Rows[0];
-        Assert.Equal("1.14", root.Tsht);
-        Assert.Contains("Тшт = 1.14", vm.Summary);
+        Assert.Equal("1,14", root.Tsht);
+        Assert.Contains("Тшт = 1,14", vm.Summary);
     }
 
     [Fact]
@@ -216,9 +219,9 @@ public sealed class CalcUiTests(WpfApp wpf) : IDisposable
     [Fact]
     public void Norm_total_text_is_trimmed()
     {
-        Assert.Equal("1.14", NormTotalStatusItem.TotalText(1.14));
+        Assert.Equal("1,14", NormTotalStatusItem.TotalText(1.14));
         Assert.Equal("0", NormTotalStatusItem.TotalText(0));
-        Assert.Equal("12.346", NormTotalStatusItem.TotalText(12.3456));
+        Assert.Equal("12,346", NormTotalStatusItem.TotalText(12.3456));
     }
 
     // ── Исходные данные ──
