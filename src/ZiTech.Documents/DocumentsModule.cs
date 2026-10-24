@@ -8,7 +8,7 @@ public static class DocumentsModule
     /// <summary>Карты ГОСТ: формы, DocumentSetBuilder, PDF/XLSX.</summary>
     public static IServiceCollection AddDocuments(this IServiceCollection services)
     {
-        // Сервисы модуля регистрируются здесь (таск модуля).
+        services.AddSingleton<DocumentSetBuilder>();
         return services;
     }
 }

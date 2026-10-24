@@ -13,6 +13,10 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Сетки форм ГОСТ, снятые с PDF Timeline (docs/forms.md); единственный экземпляр лежит в docs/forms -->
+    <EmbeddedResource Include="..\..\docs\forms\*.json" LinkBase="Forms" LogicalName="ZiTech.Documents.Forms.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="PDFsharp" Version="6.2.4" />
     <PackageReference Include="ClosedXML" Version="0.104.2" />
   </ItemGroup>

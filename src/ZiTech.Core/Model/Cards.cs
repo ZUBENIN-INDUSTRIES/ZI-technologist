@@ -5,8 +5,8 @@ public static class FormIds
 {
     /// <summary>Титульный лист, ГОСТ 3.1105-84 ф.2.</summary>
     public const string TitlePage = "TL_3.1105-84_f2";
-    /// <summary>Маршрутная карта, ГОСТ 3.1118-82 ф.1/1б.</summary>
-    public const string RouteCard = "MK_3.1118-82_f1";
+    /// <summary>Маршрутная карта, ГОСТ 3.1118-82 ф.2/1б (как в образцах; у ф.1 нет снятой сетки).</summary>
+    public const string RouteCard = "MK_3.1118-82_f2";
     /// <summary>Операционная карта, ГОСТ 3.1404-86 ф.3/2а.</summary>
     public const string OperationCard = "OK_3.1404-86_f3";
     /// <summary>Карта эскизов, ГОСТ 3.1105-84 ф.7/7а.</summary>
