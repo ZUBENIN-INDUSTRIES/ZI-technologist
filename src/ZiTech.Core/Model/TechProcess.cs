@@ -16,6 +16,11 @@ public sealed class TechProcess
     public CardSet Cards { get; set; } = new();
     public ApprovalSheet Approvals { get; set; } = new();
     public NumberingSettings Numbering { get; set; } = new();
+    /// <summary>
+    /// Скрытые пользователем советы «после операции обычно следует…» — ключи <c>ProcessAdvice.Key</c>
+    /// («&lt;Id операции&gt;:&lt;название совета&gt;»). Старые .zit без поля — пустой список.
+    /// </summary>
+    public List<string> DismissedAdvice { get; set; } = [];
 
     /// <summary>Обозначение ТД для нового ТП (подпись корня и вкладки).</summary>
     public const string NewDesignation = "Новая технология";

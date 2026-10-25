@@ -4,6 +4,10 @@
     <TargetFramework>net8.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Стандартный слой справочников (ADR 0011): каждый StandardData/*.json вшит в сборку. -->
+    <EmbeddedResource Include="StandardData\*.json" LogicalName="ZiTech.Catalogs.StandardData.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ZiTech.Core\ZiTech.Core.csproj" />
   </ItemGroup>
   <ItemGroup>

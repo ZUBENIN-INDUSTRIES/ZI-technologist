@@ -35,7 +35,7 @@ public sealed class CatalogExcelTests : CatalogTestBase
         using var wb = new XLWorkbook(Xlsx());
         var ws = wb.Worksheet(1);
         var header = ws.Row(1).CellsUsed().Select(c => c.GetString()).ToList();
-        Assert.Equal(["Группа", "Код", "Наименование", "Марка", "ГОСТ", "Плотность, г/см³", "Твёрдость"], header);
+        Assert.Equal(["Группа", "Код", "Наименование", "Марка", "ГОСТ", "Плотность, г/см³", "Твёрдость", "Группа материала"], header);
         Assert.Equal(1, ws.LastRowUsed()!.RowNumber());
     }
 

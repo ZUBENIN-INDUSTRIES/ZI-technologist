@@ -5,7 +5,8 @@ namespace ZiTech.Catalogs;
 
 /// <summary>
 /// Справочники в SQLite (<c>%AppData%\ZI-technologist\catalogs.db</c>). База создаётся пустой при первом обращении.
-/// Поиск по кириллице без учёта регистра идёт по колонке <c>search</c>, заполняемой при сохранении.
+/// Поиск по кириллице без учёта регистра и «ё/е» идёт по колонке <c>search</c> (<see cref="CatalogText.Normalize"/>),
+/// заполняемой при сохранении; сортировка и сравнение имён групп — collation <see cref="Collation"/> на <see cref="CatalogText.Comparer"/>.
 /// Потокобезопасность: все обращения сериализуются блокировкой.
 /// </summary>
 public sealed class SqliteCatalogStore : ICatalogStore, IDisposable
@@ -13,6 +14,12 @@ public sealed class SqliteCatalogStore : ICatalogStore, IDisposable
     private readonly string _path;
     private readonly object _gate = new();
     private SqliteConnection? _db;
+
+    /// <summary>Своя collation: SQLite NOCASE не знает кириллицы (G01).</summary>
+    public const string Collation = "ZI_TEXT";
+
+    /// <summary>Версия схемы в <c>PRAGMA user_version</c>: 1 — колонка <c>search</c> нормализована (ё → е).</summary>
+    private const int SchemaVersion = 1;
 
     public SqliteCatalogStore(string path) => _path = path;
 
@@ -29,6 +36,7 @@ public sealed class SqliteCatalogStore : ICatalogStore, IDisposable
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = _path, Pooling = false }.ToString());
             c.Open();
+            c.CreateCollation(Collation, (a, b) => CatalogText.Comparer.Compare(a, b));
             Exec(c, """
                 CREATE TABLE IF NOT EXISTS groups(
                     id INTEGER PRIMARY KEY AUTOINCREMENT, kind INTEGER NOT NULL, parent_id INTEGER NULL, name TEXT NOT NULL);
@@ -38,8 +46,44 @@ public sealed class SqliteCatalogStore : ICatalogStore, IDisposable
                 CREATE INDEX IF NOT EXISTS ix_items_kind ON items(kind, group_id);
                 CREATE INDEX IF NOT EXISTS ix_groups_kind ON groups(kind);
                 """);
+            Migrate(c);
             return _db = c;
         }
+    }
+
+    /// <summary>Старые базы: пересчитать <c>search</c> по нынешним правилам нормализации.</summary>
+    private static void Migrate(SqliteConnection c)
+    {
+        using (var v = c.CreateCommand())
+        {
+            v.CommandText = "PRAGMA user_version";
+            if (Convert.ToInt32(v.ExecuteScalar()) >= SchemaVersion) return;
+        }
+        using var tx = c.BeginTransaction();
+        var rows = new List<(long Id, string Code, string Name, string Fields)>();
+        using (var sel = c.CreateCommand())
+        {
+            sel.Transaction = tx;
+            sel.CommandText = "SELECT id, code, name, fields FROM items";
+            using var r = sel.ExecuteReader();
+            while (r.Read()) rows.Add((r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3)));
+        }
+        foreach (var row in rows)
+        {
+            using var upd = c.CreateCommand();
+            upd.Transaction = tx;
+            upd.CommandText = "UPDATE items SET search=$s WHERE id=$id";
+            upd.Parameters.AddWithValue("$s", BuildSearch(row.Code, row.Name, ParseFields(row.Fields)));
+            upd.Parameters.AddWithValue("$id", row.Id);
+            upd.ExecuteNonQuery();
+        }
+        using (var set = c.CreateCommand())
+        {
+            set.Transaction = tx;
+            set.CommandText = $"PRAGMA user_version={SchemaVersion}";
+            set.ExecuteNonQuery();
+        }
+        tx.Commit();
     }
 
     private static void Exec(SqliteConnection c, string sql)
@@ -54,7 +98,7 @@ public sealed class SqliteCatalogStore : ICatalogStore, IDisposable
         lock (_gate)
         {
             using var cmd = Db.CreateCommand();
-            cmd.CommandText = "SELECT id, parent_id, name FROM groups WHERE kind=$k ORDER BY name COLLATE NOCASE, id";
+            cmd.CommandText = "SELECT id, parent_id, name FROM groups WHERE kind=$k ORDER BY name COLLATE " + Collation + ", id";
             cmd.Parameters.AddWithValue("$k", (int)k);
             var list = new List<CatalogGroup>();
             using var r = cmd.ExecuteReader();
@@ -70,7 +114,7 @@ public sealed class SqliteCatalogStore : ICatalogStore, IDisposable
             var sql = "SELECT id, group_id, code, name, fields FROM items WHERE kind=$k";
             using var cmd = Db.CreateCommand();
             cmd.Parameters.AddWithValue("$k", (int)k);
-            var needle = (text ?? "").Trim().ToLowerInvariant();
+            var needle = CatalogText.Normalize(text ?? "");
             if (needle.Length > 0)
             {
                 sql += " AND search LIKE $t ESCAPE '\\'";
@@ -81,7 +125,7 @@ public sealed class SqliteCatalogStore : ICatalogStore, IDisposable
                 var ids = DescendantIds(k, g);
                 sql += $" AND group_id IN ({string.Join(",", ids)})";
             }
-            cmd.CommandText = sql + " ORDER BY name COLLATE NOCASE, id LIMIT $n";
+            cmd.CommandText = sql + " ORDER BY name COLLATE " + Collation + ", id LIMIT $n";
             cmd.Parameters.AddWithValue("$n", Math.Max(1, limit));
             var list = new List<CatalogItem>();
             using var r = cmd.ExecuteReader();
@@ -135,6 +179,8 @@ public sealed class SqliteCatalogStore : ICatalogStore, IDisposable
 
     private CatalogItem SaveCore(CatalogItem i, SqliteTransaction? tx = null)
     {
+        if (i.IsStandard || i.Id < 0)
+            throw new InvalidOperationException($"Стандартная запись «{i.Name}» только для чтения: скопируйте её в «Мои» (Id = 0).");
         using var cmd = Db.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = i.Id == 0
@@ -150,8 +196,10 @@ public sealed class SqliteCatalogStore : ICatalogStore, IDisposable
         return i with { Id = Convert.ToInt64(cmd.ExecuteScalar()) };
     }
 
-    private static string BuildSearch(CatalogItem i) =>
-        string.Join('\n', new[] { i.Code, i.Name }.Concat((i.Fields ?? []).Values)).ToLowerInvariant();
+    private static string BuildSearch(CatalogItem i) => BuildSearch(i.Code, i.Name, i.Fields);
+
+    private static string BuildSearch(string? code, string? name, Dictionary<string, string>? fields) =>
+        string.Join('\n', new[] { code ?? "", name ?? "" }.Concat((fields ?? []).Values).Select(CatalogText.Normalize));
 
     private static Dictionary<string, string> ParseFields(string json)
     {
@@ -222,7 +270,7 @@ public sealed class SqliteCatalogStore : ICatalogStore, IDisposable
             foreach (var name in parts)
             {
                 using var cmd = Db.CreateCommand();
-                cmd.CommandText = "SELECT id FROM groups WHERE kind=$k AND name=$n COLLATE NOCASE AND " +
+                cmd.CommandText = "SELECT id FROM groups WHERE kind=$k AND name=$n COLLATE " + Collation + " AND " +
                                   (parent is null ? "parent_id IS NULL" : "parent_id=$p");
                 cmd.Parameters.AddWithValue("$k", (int)k);
                 cmd.Parameters.AddWithValue("$n", name);

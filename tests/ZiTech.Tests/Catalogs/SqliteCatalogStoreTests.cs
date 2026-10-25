@@ -97,4 +97,47 @@ public sealed class SqliteCatalogStoreTests : CatalogTestBase
         Assert.Equal(2, s.Groups(CatalogKind.Fixture).Count);
         Assert.Null(s.EnsureGroupPath(CatalogKind.Fixture, "  "));
     }
+
+    [Fact]
+    public void Groups_and_items_sort_cyrillic_without_case()
+    {
+        var s = Open();
+        foreach (var n in new[] { "жёлоб", "Арка", "Жало", "болт" })
+        {
+            s.SaveGroup(new CatalogGroup(0, CatalogKind.Fixture, null, n));
+            s.Save(Item(CatalogKind.Fixture, "", n));
+        }
+        string[] expected = ["Арка", "болт", "Жало", "жёлоб"];
+        Assert.Equal(expected, s.Groups(CatalogKind.Fixture).Select(g => g.Name));
+        Assert.Equal(expected, s.Search(CatalogKind.Fixture, "").Select(i => i.Name));
+    }
+
+    [Fact]
+    public void EnsureGroupPath_matches_cyrillic_group_names_without_case()
+    {
+        var s = Open();
+        var id = s.EnsureGroupPath(CatalogKind.CuttingTool, "Резцы/Проходные");
+        Assert.Equal(id, s.EnsureGroupPath(CatalogKind.CuttingTool, "резцы/ПРОХОДНЫЕ"));
+        Assert.Equal(2, s.Groups(CatalogKind.CuttingTool).Count);
+    }
+
+    [Fact]
+    public void Search_treats_yo_as_e_in_own_catalog()
+    {
+        var s = Open();
+        s.Save(Item(CatalogKind.Material, "", "Сталь жёлтая"));
+        Assert.Single(s.Search(CatalogKind.Material, "ЖЕЛТ"));
+        Assert.Single(s.Search(CatalogKind.Material, "жёлт"));
+    }
+
+    [Fact]
+    public void Standard_record_cannot_be_saved_into_own_catalog_as_is()
+    {
+        var s = Open();
+        var standard = Item(CatalogKind.Profession, "19149", "Токарь") with { Id = -42, IsStandard = true };
+        Assert.Throws<InvalidOperationException>(() => s.Save(standard));
+        Assert.Equal(0, s.Count(CatalogKind.Profession));
+        var copy = s.Save(standard with { Id = 0, IsStandard = false });
+        Assert.True(copy.Id > 0);
+    }
 }
