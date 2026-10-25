@@ -1,582 +1,334 @@
 window.STATE =
 {
   "version": 2,
-  "slug": "zi-technologist",
-  "dir": "2026-10-23-zi-technologist",
-  "title": "ZI-технолог — САПР ТП, аналог Timeline 2013 для Windows 11",
+  "slug": "ui-hints-standards",
+  "dir": "2026-10-26-ui-hints-standards--wip",
+  "title": "Новый интерфейс, подсказки и справочники стандартов",
   "mode": "semi",
   "depth": "normal",
   "tier": "T3",
-  "briefFile": "2026-10-23-brief.md",
+  "briefFile": "2026-10-26-brief.md",
   "memoryFile": "AGENTS.md",
   "memoryOwner": "autopilot",
-  "skillDir": "C:/Users/user/.agents/skills/autopilot",
-  "baseCommit": "12f95c3",
-  "startedAt": "2026-10-23T17:57:04+05:00",
-  "updatedAt": "2026-10-24T17:26:22+05:00",
-  "finishedAt": "2026-10-24T17:26:22+05:00",
+  "skillDir": "C:/Users/user/.claude/skills/autopilot",
+  "baseCommit": null,
+  "startedAt": "2026-10-26T02:48:48+05:00",
+  "updatedAt": "2026-10-26T03:09:03+05:00",
+  "finishedAt": null,
   "stages": [
     {
       "id": "preflight",
       "status": "done",
-      "startedAt": "2026-10-23T17:57:04+05:00",
-      "finishedAt": "2026-10-23T17:57:16+05:00"
+      "startedAt": "2026-10-26T02:48:48+05:00",
+      "finishedAt": "2026-10-26T02:48:56+05:00"
     },
     {
       "id": "manifest",
       "status": "done",
-      "startedAt": "2026-10-23T17:57:16+05:00",
-      "finishedAt": "2026-10-23T17:57:56+05:00"
+      "startedAt": "2026-10-26T02:48:56+05:00",
+      "finishedAt": "2026-10-26T02:49:26+05:00"
     },
     {
       "id": "briefing",
       "status": "done",
-      "startedAt": "2026-10-23T17:57:56+05:00",
-      "finishedAt": "2026-10-24T00:42:40+05:00"
+      "startedAt": "2026-10-26T02:49:26+05:00",
+      "finishedAt": "2026-10-26T02:54:46+05:00"
     },
     {
       "id": "spec",
       "status": "done",
-      "startedAt": "2026-10-24T00:42:40+05:00",
-      "finishedAt": "2026-10-24T00:47:00+05:00"
+      "startedAt": "2026-10-26T02:54:46+05:00",
+      "finishedAt": "2026-10-26T03:05:17+05:00"
     },
     {
       "id": "plan",
-      "status": "done",
-      "startedAt": "2026-10-24T00:47:00+05:00",
-      "finishedAt": "2026-10-24T00:51:09+05:00"
+      "status": "active",
+      "startedAt": "2026-10-26T03:05:17+05:00"
     },
     {
       "id": "build",
-      "status": "done",
-      "startedAt": "2026-10-24T00:51:09+05:00",
-      "finishedAt": "2026-10-24T16:34:12+05:00"
+      "status": "pending"
     },
     {
       "id": "review",
-      "status": "done",
-      "startedAt": "2026-10-24T16:34:12+05:00",
-      "finishedAt": "2026-10-24T17:01:08+05:00"
+      "status": "pending"
     },
     {
       "id": "final",
-      "status": "done",
-      "startedAt": "2026-10-24T17:01:08+05:00",
-      "finishedAt": "2026-10-24T17:26:22+05:00"
+      "status": "pending"
     }
   ],
   "requirements": {
-    "total": 51,
-    "done": 48,
-    "inTicket": 0,
+    "total": 20,
+    "done": 1,
+    "inTicket": 19,
     "inSpec": 0,
     "placeholder": 0,
-    "deferred": 2,
-    "dropped": 1
+    "deferred": 0,
+    "dropped": 0
   },
   "tickets": [
     {
       "id": "01",
-      "title": "Каркас: решение, модель ТП, .zit, оболочка окна в стиле ZI-scope",
+      "title": "Тёмная и светлая тема, шрифт везде",
       "requirements": [
-        "R01",
-        "R29",
-        "R30",
-        "R34",
-        "R42i",
-        "R41i",
-        "G06",
-        "R31",
-        "R07",
-        "R08",
-        "R35",
-        "R36",
-        "R37"
+        "R01.1",
+        "G02",
+        "R17i"
       ],
       "blockedBy": [],
       "wave": 1,
       "zone": [
-        "ZiTech.sln",
-        "src/ZiTech.Core/",
-        "src/ZiTech.Storage/",
-        "src/ZiTech.App/",
-        "tests/ZiTech.Tests/",
-        "README.md"
+        "src/ZiTech.App/UI/",
+        "src/ZiTech.App/App.xaml",
+        "*.xaml",
+        "src/ZiTech.Storage/AppSettings.cs",
+        "src/ZiTech.App/Views/Settings/",
+        "tests/ZiTech.App.Tests/"
       ],
       "review": "да — фундамент",
       "model": "сильная",
-      "status": "done",
-      "startedAt": "2026-10-24T00:51:09+05:00",
-      "finishedAt": "2026-10-24T01:18:54+05:00",
+      "status": "pending",
       "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 27,
-        "failed": 0
-      },
-      "commit": "1dd26d4"
+      "repairs": 0
     },
     {
       "id": "02",
-      "title": "Навигатор ТП и редакторы корня, операции, ресурсов",
+      "title": "Данные стандартных справочников",
       "requirements": [
+        "R05",
+        "R06",
+        "R07",
+        "R08",
         "R09",
-        "R10",
-        "R11",
         "R12",
         "R13",
-        "A01",
-        "G03"
+        "R15"
       ],
-      "blockedBy": [
-        "01"
-      ],
-      "wave": 2,
+      "blockedBy": [],
+      "wave": 1,
       "zone": [
-        "src/ZiTech.App/Views/Navigator/",
-        "src/ZiTech.App/Views/Editors/",
-        "src/ZiTech.Core/Ops/",
-        "tests/ZiTech.Tests/Ops/"
+        "src/ZiTech.Catalogs/StandardData/",
+        "docs/standards.md"
       ],
-      "review": "да — фундамент",
+      "review": "нет",
       "model": "сильная",
-      "status": "done",
-      "startedAt": "2026-10-24T01:18:54+05:00",
-      "finishedAt": "2026-10-24T10:55:45+05:00",
+      "status": "pending",
       "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 115,
-        "failed": 0
-      },
-      "commit": "bca0fba"
+      "repairs": 0
     },
     {
       "id": "03",
-      "title": "Текст перехода с размерами, допусками, шероховатостью, резьбой",
+      "title": "Стандартный слой справочников, поиск подсказок, советник",
       "requirements": [
         "R10",
-        "R05"
+        "R04",
+        "R15",
+        "G01"
       ],
-      "blockedBy": [
-        "02"
-      ],
-      "wave": 3,
+      "blockedBy": [],
+      "wave": 1,
       "zone": [
-        "src/ZiTech.Core/Text/",
-        "src/ZiTech.App/Views/StepText/",
-        "src/ZiTech.App/Views/Dialogs/",
-        "tests/ZiTech.Tests/Text/"
+        "src/ZiTech.Catalogs/Standard/",
+        "src/ZiTech.Catalogs/Suggest/",
+        "src/ZiTech.Catalogs/SqliteCatalogStore.cs",
+        "src/ZiTech.Catalogs/CatalogModels.cs",
+        "src/ZiTech.Catalogs/CatalogsModule.cs",
+        "src/ZiTech.Catalogs/CatalogSuggestions.cs",
+        "src/ZiTech.Catalogs/ZiTech.Catalogs.csproj",
+        "src/ZiTech.Core/Model/TechProcess.cs",
+        "DismissedAdvice",
+        "tests/ZiTech.Tests/Catalogs/",
+        "docs/adr/"
       ],
-      "review": "нет",
+      "review": "да — фундамент",
       "model": "сильная",
-      "status": "done",
-      "startedAt": "2026-10-24T10:56:09+05:00",
-      "finishedAt": "2026-10-24T16:17:28+05:00",
+      "status": "pending",
       "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 167,
-        "failed": 0
-      },
-      "commit": "ea25e06"
+      "repairs": 0
     },
     {
       "id": "04",
-      "title": "Справочники: SQLite, окно справочников, выбор по F2, Excel",
+      "title": "Окно по макету",
       "requirements": [
-        "R24",
-        "R31"
+        "R01",
+        "R01.2",
+        "R01.3"
       ],
       "blockedBy": [
-        "01"
+        "01",
+        "03"
       ],
       "wave": 2,
       "zone": [
-        "src/ZiTech.Catalogs/",
-        "src/ZiTech.App/Views/Catalogs/",
-        "tests/ZiTech.Tests/Catalogs/"
+        "src/ZiTech.App/MainWindow.*",
+        "src/ZiTech.App/Shell/",
+        "src/ZiTech.App/UI/Ribbon/",
+        "src/ZiTech.App/Views/Document/",
+        "src/ZiTech.App/Views/Navigator/",
+        "src/ZiTech.App/Views/Documents/",
+        "src/ZiTech.App/Views/Kompas/",
+        "src/ZiTech.App/Views/Technology/",
+        "src/ZiTech.App/Views/GlobalSearch/",
+        "src/ZiTech.App/App.xaml.cs",
+        "tests/ZiTech.App.Tests/ShellFlowTests.cs",
+        "tests/ZiTech.App.Tests/NavigatorTests.cs",
+        "tests/ZiTech.App.Tests/RibbonAndProvidersTests.cs",
+        "tests/ZiTech.App.Tests/CompositionTests.cs",
+        "tests/ZiTech.App.Tests/Shell/"
       ],
-      "review": "нет",
-      "model": "обычная",
-      "status": "done",
-      "startedAt": "2026-10-24T01:18:54+05:00",
-      "finishedAt": "2026-10-24T01:29:32+05:00",
+      "review": "да — фундамент",
+      "model": "сильная",
+      "status": "pending",
       "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 69,
-        "failed": 0
-      },
-      "commit": "9c76520"
+      "repairs": 0
     },
     {
       "id": "05",
-      "title": "Режимы, нормирование, исходные данные, заготовка и КИМ; справочники в карточках",
+      "title": "Вкладка «Атрибуты»",
       "requirements": [
-        "R22",
-        "R23",
-        "G08",
-        "G02",
-        "R24"
+        "R01.3",
+        "R01"
       ],
       "blockedBy": [
-        "02",
         "04"
       ],
       "wave": 3,
       "zone": [
-        "src/ZiTech.Core/Calc/",
-        "src/ZiTech.App/Views/Calc/",
-        "src/ZiTech.App/Views/SourceData/",
-        "tests/ZiTech.Tests/Calc/"
+        "src/ZiTech.App/Views/Attributes/",
+        "src/ZiTech.App/Views/Editors/",
+        "src/ZiTech.App/Views/Calc/OperationInfo*",
+        "App.xaml.cs",
+        "src/ZiTech.App/UI/Hints/Hint.cs",
+        "src/ZiTech.App/UI/Autocomplete/Autocomplete.cs",
+        "tests/ZiTech.App.Tests/EditorsTests.cs",
+        "tests/ZiTech.App.Tests/Attributes/"
       ],
       "review": "нет",
       "model": "обычная",
-      "status": "done",
-      "startedAt": "2026-10-24T10:56:09+05:00",
-      "finishedAt": "2026-10-24T16:17:29+05:00",
+      "status": "pending",
       "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 171,
-        "failed": 0
-      },
-      "commit": "6bc643b"
+      "repairs": 0
     },
     {
       "id": "06",
-      "title": "Движок карт ГОСТ: МК, ОК, КЭ, ОКК, ТЛ → PDF и XLSX",
+      "title": "Подсказки при вводе везде",
       "requirements": [
-        "R15",
-        "R16",
-        "R17",
-        "R18",
-        "R19",
-        "R05",
-        "R27",
-        "R32"
+        "R04",
+        "R10",
+        "R11",
+        "R06"
       ],
       "blockedBy": [
-        "01"
+        "03",
+        "05"
       ],
-      "wave": 2,
+      "wave": 4,
       "zone": [
-        "src/ZiTech.Documents/",
-        "tests/ZiTech.Tests/Documents/"
+        "src/ZiTech.App/UI/Autocomplete/",
+        "src/ZiTech.App/Views/Catalogs/",
+        "src/ZiTech.App/Views/StepText/",
+        "src/ZiTech.App/Views/Calc/",
+        "Suggest.Field",
+        "ISuggestionSource",
+        "Views/Editors/",
+        "Views/Attributes/",
+        "tests/ZiTech.App.Tests/",
+        "Views/SourceData/"
       ],
-      "review": "да — фундамент",
-      "model": "сильная",
-      "status": "done",
-      "startedAt": "2026-10-24T01:18:54+05:00",
-      "finishedAt": "2026-10-24T10:59:41+05:00",
+      "review": "нет",
+      "model": "обычная",
+      "status": "pending",
       "retries": 0,
-      "repairs": 1,
-      "repairFindings": [
-        "МК ф.2/1б по умолчанию; ЕН без выдуманной 1; КЭ-продолжение ОК в одном месте; форма по центру, поля ≥3 мм"
-      ],
-      "tests": {
-        "passed": 120,
-        "failed": 0
-      },
-      "commit": "66be3fd"
+      "repairs": 0
     },
     {
       "id": "07",
-      "title": "Комплект карт, применяемость, лист согласования, предпросмотр, «Сформировать»",
+      "title": "Выбор заготовки и материала с автоматическим расчётом",
       "requirements": [
-        "R14",
-        "R20",
-        "A02",
-        "R27",
-        "R32"
+        "R12",
+        "R13",
+        "R14"
       ],
       "blockedBy": [
-        "02",
+        "03",
+        "05",
         "06"
       ],
-      "wave": 3,
+      "wave": 5,
       "zone": [
-        "src/ZiTech.App/Views/Documents/",
-        "tests/ZiTech.Tests/DocumentsUi/"
+        "src/ZiTech.Core/Calc/",
+        "src/ZiTech.Core/Model/",
+        "MaterialRow",
+        "BlankShape",
+        "src/ZiTech.App/Views/SourceData/",
+        "IAttributeSource",
+        "src/ZiTech.Documents/",
+        "tests/ZiTech.Tests/Calc/",
+        "tests/ZiTech.App.Tests/"
       ],
       "review": "нет",
       "model": "обычная",
-      "status": "done",
-      "startedAt": "2026-10-24T10:59:43+05:00",
-      "finishedAt": "2026-10-24T16:17:30+05:00",
+      "status": "pending",
       "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 172,
-        "failed": 0
-      },
-      "commit": "eb5457c"
+      "repairs": 0
+    },
+    {
+      "id": "08",
+      "title": "Советы «после этой операции обычно следует…»",
+      "requirements": [
+        "R15",
+        "R11"
+      ],
+      "blockedBy": [
+        "03",
+        "04"
+      ],
+      "wave": 3,
+      "zone": [
+        "src/ZiTech.App/Views/Check/",
+        "src/ZiTech.App/Views/Navigator/ProcessActions.cs",
+        "ProcessRibbonContributor",
+        "tests/ZiTech.App.Tests/Advice/"
+      ],
+      "review": "нет",
+      "model": "обычная",
+      "status": "pending",
+      "retries": 0,
+      "repairs": 0
     },
     {
       "id": "09",
-      "title": "Связь с КОМПАС-3D",
+      "title": "Подсказки при наведении на всё",
       "requirements": [
-        "G05"
-      ],
-      "blockedBy": [
-        "01"
-      ],
-      "wave": 2,
-      "zone": [
-        "src/ZiTech.Kompas/",
-        "src/ZiTech.App/Views/Kompas/",
-        "tests/ZiTech.Tests/Kompas/"
-      ],
-      "review": "нет",
-      "model": "сильная",
-      "status": "done",
-      "startedAt": "2026-10-24T01:29:34+05:00",
-      "finishedAt": "2026-10-24T10:52:06+05:00",
-      "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 115,
-        "failed": 0
-      },
-      "commit": "2b7f295"
-    },
-    {
-      "id": "10",
-      "title": "Эскизы операций и КЭ",
-      "requirements": [
-        "R25"
-      ],
-      "blockedBy": [
-        "02",
-        "09"
-      ],
-      "wave": 3,
-      "zone": [
-        "src/ZiTech.App/Views/Sketches/",
-        "tests/ZiTech.Tests/Sketches/"
-      ],
-      "review": "нет",
-      "model": "обычная",
-      "status": "done",
-      "startedAt": "2026-10-24T16:13:13+05:00",
-      "finishedAt": "2026-10-24T16:20:44+05:00",
-      "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 189,
-        "failed": 0
-      },
-      "commit": "6c5ed8c"
-    },
-    {
-      "id": "11",
-      "title": "Проверка ТП, поиск и замена, настройки, автосохранение",
-      "requirements": [
-        "G02",
-        "R26",
-        "R41i"
-      ],
-      "blockedBy": [
-        "02"
-      ],
-      "wave": 3,
-      "zone": [
-        "src/ZiTech.Core/Validation/",
-        "src/ZiTech.Core/Search/",
-        "src/ZiTech.App/Views/Check/",
-        "src/ZiTech.App/Views/Search/",
-        "src/ZiTech.App/Views/Settings/",
-        "src/ZiTech.Storage/Autosave/",
-        "tests/ZiTech.Tests/Validation/"
-      ],
-      "review": "нет",
-      "model": "обычная",
-      "status": "done",
-      "startedAt": "2026-10-24T16:13:13+05:00",
-      "finishedAt": "2026-10-24T16:23:08+05:00",
-      "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 280,
-        "failed": 3
-      },
-      "commit": "fe7e14f"
-    },
-    {
-      "id": "12",
-      "title": "Установщик, переносная сборка, соответствие Timeline и заводским САПР",
-      "requirements": [
-        "R33",
-        "R37",
         "R02",
-        "G07",
-        "G04",
-        "R04",
-        "R21",
-        "R28",
-        "G01",
-        "R38",
-        "R39",
-        "R40"
+        "R03",
+        "G03"
       ],
       "blockedBy": [
-        "02",
-        "03",
         "04",
         "05",
         "06",
         "07",
-        "09",
-        "10",
-        "11"
+        "08"
       ],
-      "wave": 4,
+      "wave": 6,
       "zone": [
-        "installer/",
-        "publish.ps1",
-        "src/ZiTech.Import.Timeline/",
-        "ZiTech.sln",
-        "src/ZiTech.App/App.xaml.cs",
-        "docs/parity.md",
-        "docs/ui-mapping.md",
-        "README.md"
+        "src/ZiTech.App/UI/Hints/",
+        "hints.ru.json",
+        "Hint.Key",
+        "src/ZiTech.App/Shell/Ribbon.cs",
+        "HintKey",
+        "tests/ZiTech.App.Tests/"
       ],
       "review": "нет",
       "model": "обычная",
-      "status": "done",
-      "startedAt": "2026-10-24T16:23:24+05:00",
-      "finishedAt": "2026-10-24T16:30:05+05:00",
+      "status": "pending",
       "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 283,
-        "failed": 0
-      },
-      "commit": "e47c704"
-    },
-    {
-      "id": "F0",
-      "title": "Общий каркас UI-тестов, справочник в карточках ресурсов",
-      "requirements": [
-        "R24",
-        "R35"
-      ],
-      "blockedBy": [
-        "02",
-        "03",
-        "04",
-        "05",
-        "07",
-        "09",
-        "10",
-        "11"
-      ],
-      "wave": 4,
-      "zone": [
-        "tests/ZiTech.App.Tests/",
-        "src/ZiTech.App/Views/Editors/",
-        "src/ZiTech.Kompas/",
-        "AppSettings.KompasPath"
-      ],
-      "review": "нет",
-      "model": "сильная",
-      "status": "done",
-      "startedAt": "2026-10-24T16:23:24+05:00",
-      "finishedAt": "2026-10-24T16:34:10+05:00",
-      "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 287,
-        "failed": 0
-      },
-      "commit": "a807dd2"
-    },
-    {
-      "id": "F1",
-      "title": "Ремонт ветки по итоговому ревью",
-      "requirements": [
-        "R07",
-        "R24",
-        "R27",
-        "R04",
-        "G08",
-        "D01",
-        "R33"
-      ],
-      "blockedBy": [],
-      "wave": 5,
-      "zone": [
-        "src/ZiTech.Documents/",
-        "docs/forms/",
-        "src/ZiTech.Core/Calc/",
-        "src/ZiTech.App/Views/Calc/",
-        "src/ZiTech.App/Views/SourceData/",
-        "src/ZiTech.App/Views/Documents/",
-        "src/ZiTech.App/Views/Home/",
-        "src/ZiTech.App/Views/Sketches/",
-        "src/ZiTech.App/Shell/",
-        "src/ZiTech.App/Views/Help/",
-        "src/ZiTech.App/App.xaml.cs",
-        "tests/",
-        "docs/parity.md",
-        "docs/ui-mapping.md",
-        "publish.ps1"
-      ],
-      "review": "да — ремонт ветки",
-      "model": "сильная",
-      "status": "done",
-      "startedAt": "2026-10-24T16:39:27+05:00",
-      "finishedAt": "2026-10-24T17:01:07+05:00",
-      "retries": 0,
-      "repairs": 0,
-      "tests": {
-        "passed": 315,
-        "failed": 0
-      },
-      "commit": "d73dfd6"
-    },
-    {
-      "id": "F2",
-      "title": "Символы в PDF, десятичная запятая, мелочи приёмки",
-      "requirements": [
-        "R15",
-        "R16",
-        "R17",
-        "R18",
-        "R19",
-        "R27",
-        "R37",
-        "R42i"
-      ],
-      "blockedBy": [],
-      "wave": 6,
-      "zone": [
-        "src/ZiTech.Documents/",
-        "src/ZiTech.Core/Calc/",
-        "src/ZiTech.App/",
-        "src/ZiTech.Catalogs/",
-        "tests/",
-        "README.md"
-      ],
-      "review": "нет",
-      "model": "сильная",
-      "status": "done",
-      "retries": 0,
-      "repairs": 0,
-      "startedAt": "2026-10-24T17:17:52+05:00",
-      "finishedAt": "2026-10-24T17:25:47+05:00",
-      "tests": {
-        "passed": 319,
-        "failed": 0
-      },
-      "commit": "11cc389"
+      "repairs": 0
     }
   ],
-  "tests": {
-    "passed": 319,
-    "failed": 0
-  },
+  "tests": null,
   "debt": {
     "placeholders": [],
     "assumptions": [],
@@ -584,953 +336,246 @@ window.STATE =
   },
   "additions": [],
   "coverage": {
-    "found": 7,
-    "fixed": 7,
+    "found": 6,
+    "fixed": 6,
     "deferred": 0,
     "items": []
   },
-  "concerns": [
-    "ProcessOps.cs:94 — Undo структурных команд пересчитывает номера вместо снимка (→ таск 02)",
-    "ProcessOps.cs:183 — SetProperty берёт oldValue от вызывающего (→ таск 02)",
-    "ProcessOps.cs:44 — Paste без новых Id (→ таск 02)",
-    "DocumentViewModel.cs:33 — изменения ZitAssets мимо истории/флага изменён (→ таск 02/10)",
-    "RichText.cs:36 — IsEmpty без JsonIgnore (→ таск 03)",
-    "AGENTS.md:47 — нет пустой строки перед заголовком Команды",
-    "Каталоги: окно F2 и подсказки визуально не проверены; сортировка кириллицы в SQLite регистрозависима",
-    "OperationCardForm.cs:39 — ОК ф.2 нарисована по сетке ф.3 с ЧПУ-графой",
-    "CardData.cs:56 — Тшт считается в Documents; после NormCalculator (таск 05) брать оттуда",
-    "CardSettings.cs:234 — «Подбирать листы по операциям» не влияет на раскладку",
-    "КЭ ф.7, ОКК ф.2а, ТЛ A4 — без эталонных сеток, нужна сверка с текстом ГОСТ",
-    "ProcessOps.cs:216 — бросок узла без смены позиции даёт пустой шаг отмены",
-    "ProcessActions.cs PasteAt — эскиз без картинки из другой копии программы остаётся битой ссылкой",
-    "ProcessNavigator.cs:369 — простой Del тоже удаляет (с подтверждением)",
-    "МК ф.1 и ОК ф.2 убраны из каталога — нет эталонных сеток; вернуть при наличии",
-    "Графа ЕН строки Б пуста — в модели операции нет поля ЕН",
-    "Text: таблицы ГОСТ 25346/25347/8724/6636 набраны по памяти — нужна построчная сверка со стандартом",
-    "Text: нет Alt+I/F/C/L (целое/вещественное/строка/таблица), схемы полей допусков, «как на чертеже» без отклонений столбиком",
-    "Calc: подсказки из справочника при наборе в карточках ресурсов и кнопка «…» у операции не сделаны (только F2)",
-    "Calc: единицы режимов не переключаются; колонки ЕН в нормировании нет",
-    "Documents UI: подсветка строк ищет ячейку номера по PText — лучше Y/H в RowInfo",
-    "App.Tests: UI-тесты конфликтуют в общем прогоне — нужна общая фикстура",
-    "Search: искомое, разорванное объектом или сменой начертания, не находится",
-    "Settings: KompasPath не читается мостом КОМПАС; размер шрифта не меняет элементы с явным размером",
-    "R04: docs/forms/*.json с блоком timeline_examples и «SDI Solution» вшиты в exe",
-    "Help: вкладка «Справка» пуста — нет «О программе» и руководства",
-    "Navigator: нет переключателя видов (ProcessGrouping без UI) — A01",
-    "HomeView: мёртвая кнопка «Импорт из Timeline»",
-    "Нет подсветки латиницы в полях",
-    "CalcUiModule.cs OperationInfoCatalogTabProvider строит редактор через new(pickers) — справочник не доходит до карточек оборудования операции"
-  ],
-  "blind": {
-    "checked": 20,
-    "matched": 17,
-    "mismatches": [
-      "R15–R19 — в PDF шрифт GOST type B печатает «×» как «Ч» и «Ø» как «Ш»",
-      "Содержимое редакторов недоступно UI Automation",
-      "Десятичная точка вместо запятой в строке состояния и строке режима"
-    ]
-  },
+  "concerns": [],
+  "blind": null,
   "beats": [
-    "2026-10-23T17:57:04+05:00",
-    "2026-10-23T17:57:16+05:00",
-    "2026-10-23T17:57:29+05:00",
-    "2026-10-23T17:57:56+05:00",
-    "2026-10-23T17:58:29+05:00",
-    "2026-10-23T18:01:09+05:00",
-    "2026-10-23T18:20:01+05:00",
-    "2026-10-24T00:40:57+05:00",
-    "2026-10-24T00:42:40+05:00",
-    "2026-10-24T00:46:09+05:00",
-    "2026-10-24T00:46:59+05:00",
-    "2026-10-24T00:47:00+05:00",
-    "2026-10-24T00:50:49+05:00",
-    "2026-10-24T00:50:50+05:00",
-    "2026-10-24T00:50:55+05:00",
-    "2026-10-24T00:51:05+05:00",
-    "2026-10-24T00:51:09+05:00",
-    "2026-10-24T01:15:41+05:00",
-    "2026-10-24T01:18:52+05:00",
-    "2026-10-24T01:18:54+05:00",
-    "2026-10-24T01:24:37+05:00",
-    "2026-10-24T01:24:38+05:00",
-    "2026-10-24T01:29:32+05:00",
-    "2026-10-24T01:29:33+05:00",
-    "2026-10-24T01:29:34+05:00",
-    "2026-10-24T10:50:37+05:00",
-    "2026-10-24T10:52:06+05:00",
-    "2026-10-24T10:52:19+05:00",
-    "2026-10-24T10:54:51+05:00",
-    "2026-10-24T10:54:56+05:00",
-    "2026-10-24T10:55:44+05:00",
-    "2026-10-24T10:55:45+05:00",
-    "2026-10-24T10:56:09+05:00",
-    "2026-10-24T10:59:41+05:00",
-    "2026-10-24T10:59:42+05:00",
-    "2026-10-24T10:59:43+05:00",
-    "2026-10-24T16:13:13+05:00",
-    "2026-10-24T16:17:28+05:00",
-    "2026-10-24T16:17:29+05:00",
-    "2026-10-24T16:17:30+05:00",
-    "2026-10-24T16:17:46+05:00",
-    "2026-10-24T16:20:44+05:00",
-    "2026-10-24T16:23:08+05:00",
-    "2026-10-24T16:23:09+05:00",
-    "2026-10-24T16:23:23+05:00",
-    "2026-10-24T16:23:24+05:00",
-    "2026-10-24T16:30:05+05:00",
-    "2026-10-24T16:30:06+05:00",
-    "2026-10-24T16:34:10+05:00",
-    "2026-10-24T16:34:11+05:00",
-    "2026-10-24T16:34:12+05:00",
-    "2026-10-24T16:39:24+05:00",
-    "2026-10-24T16:39:25+05:00",
-    "2026-10-24T16:39:26+05:00",
-    "2026-10-24T16:39:27+05:00",
-    "2026-10-24T17:01:07+05:00",
-    "2026-10-24T17:01:08+05:00",
-    "2026-10-24T17:17:50+05:00",
-    "2026-10-24T17:17:51+05:00",
-    "2026-10-24T17:17:52+05:00",
-    "2026-10-24T17:25:47+05:00",
-    "2026-10-24T17:26:01+05:00",
-    "2026-10-24T17:26:22+05:00"
+    "2026-10-26T02:48:48+05:00",
+    "2026-10-26T02:48:56+05:00",
+    "2026-10-26T02:49:10+05:00",
+    "2026-10-26T02:49:26+05:00",
+    "2026-10-26T02:49:38+05:00",
+    "2026-10-26T02:54:44+05:00",
+    "2026-10-26T02:54:46+05:00",
+    "2026-10-26T03:05:16+05:00",
+    "2026-10-26T03:05:17+05:00",
+    "2026-10-26T03:08:35+05:00",
+    "2026-10-26T03:08:36+05:00",
+    "2026-10-26T03:08:37+05:00",
+    "2026-10-26T03:09:02+05:00",
+    "2026-10-26T03:09:03+05:00"
   ],
-  "rev": 73,
+  "rev": 15,
   "waiting": null,
   "waits": [
     {
       "kind": "briefing",
-      "from": "2026-10-23T17:58:29+05:00",
-      "to": "2026-10-23T18:01:09+05:00"
-    },
-    {
-      "kind": "briefing",
-      "from": "2026-10-24T00:40:57+05:00",
-      "to": "2026-10-24T00:42:40+05:00"
+      "from": "2026-10-26T02:49:38+05:00",
+      "to": "2026-10-26T02:54:44+05:00"
     }
   ],
   "log": [
     {
-      "t": "2026-10-23T17:57:04+05:00",
+      "t": "2026-10-26T02:48:48+05:00",
       "k": "init"
     },
     {
-      "t": "2026-10-23T17:57:16+05:00",
+      "t": "2026-10-26T02:48:56+05:00",
       "k": "stage",
       "id": "manifest",
       "act": "start"
     },
     {
-      "t": "2026-10-23T17:57:56+05:00",
+      "t": "2026-10-26T02:49:26+05:00",
       "k": "stage",
       "id": "briefing",
       "act": "start"
     },
     {
-      "t": "2026-10-23T17:58:29+05:00",
+      "t": "2026-10-26T02:49:38+05:00",
       "k": "ask",
       "kind": "briefing",
-      "note": "раунд 1: прокликать Timeline, перенести .tdoc и карты, стек"
+      "note": "четыре вопроса — тема, верх окна, стандартные справочники, хвосты прошлой сборки"
     },
     {
-      "t": "2026-10-23T18:01:09+05:00",
+      "t": "2026-10-26T02:54:44+05:00",
       "k": "answered",
       "kind": "briefing"
     },
     {
-      "t": "2026-10-24T00:40:57+05:00",
-      "k": "ask",
-      "kind": "briefing",
-      "note": "подтвердить опись functions.md и объём: функции платной версии Timeline"
-    },
-    {
-      "t": "2026-10-24T00:42:40+05:00",
-      "k": "answered",
-      "kind": "briefing"
-    },
-    {
-      "t": "2026-10-24T00:42:40+05:00",
+      "t": "2026-10-26T02:54:46+05:00",
       "k": "gate",
       "g": "G1",
       "ok": false,
-      "open": 50,
-      "total": 51
+      "open": 19,
+      "total": 20
     },
     {
-      "t": "2026-10-24T00:42:40+05:00",
+      "t": "2026-10-26T02:54:46+05:00",
       "k": "stage",
       "id": "spec",
       "act": "start"
     },
     {
-      "t": "2026-10-24T00:46:09+05:00",
-      "k": "tier",
-      "v": "T3"
-    },
-    {
-      "t": "2026-10-24T00:46:59+05:00",
+      "t": "2026-10-26T03:05:16+05:00",
       "k": "gate",
       "g": "G2",
       "ok": true,
-      "found": 7,
-      "fixed": 7,
+      "found": 6,
+      "fixed": 6,
       "deferred": 0
     },
     {
-      "t": "2026-10-24T00:47:00+05:00",
+      "t": "2026-10-26T03:05:17+05:00",
       "k": "stage",
       "id": "plan",
       "act": "start"
     },
     {
-      "t": "2026-10-24T00:50:49+05:00",
-      "k": "tickets",
-      "n": 12
+      "t": "2026-10-26T03:08:35+05:00",
+      "k": "tier",
+      "v": "T3"
     },
     {
-      "t": "2026-10-24T00:50:50+05:00",
+      "t": "2026-10-26T03:08:36+05:00",
+      "k": "tickets",
+      "n": 9
+    },
+    {
+      "t": "2026-10-26T03:08:37+05:00",
       "k": "gate",
       "g": "G3",
       "ok": false,
-      "problems": 1
+      "problems": 3
     },
     {
-      "t": "2026-10-24T00:50:55+05:00",
+      "t": "2026-10-26T03:09:02+05:00",
       "k": "tickets",
-      "n": 12
+      "n": 9
     },
     {
-      "t": "2026-10-24T00:50:55+05:00",
+      "t": "2026-10-26T03:09:03+05:00",
       "k": "gate",
       "g": "G3",
       "ok": true,
       "problems": 0
-    },
-    {
-      "t": "2026-10-24T00:51:09+05:00",
-      "k": "stage",
-      "id": "build",
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T00:51:09+05:00",
-      "k": "ticket",
-      "ids": [
-        "01"
-      ],
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T01:15:41+05:00",
-      "k": "ticket",
-      "ids": [
-        "01"
-      ],
-      "act": "review"
-    },
-    {
-      "t": "2026-10-24T01:18:52+05:00",
-      "k": "add",
-      "key": "concerns",
-      "n": 6
-    },
-    {
-      "t": "2026-10-24T01:18:54+05:00",
-      "k": "ticket",
-      "ids": [
-        "01"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 27,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T01:18:54+05:00",
-      "k": "ticket",
-      "ids": [
-        "02",
-        "04",
-        "06"
-      ],
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T01:24:37+05:00",
-      "k": "tickets",
-      "n": 11
-    },
-    {
-      "t": "2026-10-24T01:24:38+05:00",
-      "k": "gate",
-      "g": "G3",
-      "ok": true,
-      "problems": 0
-    },
-    {
-      "t": "2026-10-24T01:29:32+05:00",
-      "k": "ticket",
-      "ids": [
-        "04"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 69,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T01:29:33+05:00",
-      "k": "add",
-      "key": "concerns",
-      "n": 1
-    },
-    {
-      "t": "2026-10-24T01:29:34+05:00",
-      "k": "ticket",
-      "ids": [
-        "09"
-      ],
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T10:50:37+05:00",
-      "k": "ticket",
-      "ids": [
-        "06"
-      ],
-      "act": "review"
-    },
-    {
-      "t": "2026-10-24T10:52:06+05:00",
-      "k": "ticket",
-      "ids": [
-        "09"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 115,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T10:52:19+05:00",
-      "k": "ticket",
-      "ids": [
-        "02"
-      ],
-      "act": "review"
-    },
-    {
-      "t": "2026-10-24T10:54:51+05:00",
-      "k": "ticket",
-      "ids": [
-        "06"
-      ],
-      "act": "repair",
-      "note": "МК ф.2/1б по умолчанию; ЕН без выдуманной 1; КЭ-продолжение ОК в одном месте; форма по центру, поля ≥3 мм"
-    },
-    {
-      "t": "2026-10-24T10:54:56+05:00",
-      "k": "add",
-      "key": "concerns",
-      "n": 4
-    },
-    {
-      "t": "2026-10-24T10:55:44+05:00",
-      "k": "add",
-      "key": "concerns",
-      "n": 3
-    },
-    {
-      "t": "2026-10-24T10:55:45+05:00",
-      "k": "ticket",
-      "ids": [
-        "02"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 115,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T10:56:09+05:00",
-      "k": "ticket",
-      "ids": [
-        "03",
-        "05"
-      ],
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T10:59:41+05:00",
-      "k": "ticket",
-      "ids": [
-        "06"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 120,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T10:59:42+05:00",
-      "k": "add",
-      "key": "concerns",
-      "n": 2
-    },
-    {
-      "t": "2026-10-24T10:59:43+05:00",
-      "k": "ticket",
-      "ids": [
-        "07"
-      ],
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T16:13:13+05:00",
-      "k": "ticket",
-      "ids": [
-        "10",
-        "11"
-      ],
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T16:17:28+05:00",
-      "k": "ticket",
-      "ids": [
-        "03"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 167,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T16:17:29+05:00",
-      "k": "ticket",
-      "ids": [
-        "05"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 171,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T16:17:30+05:00",
-      "k": "ticket",
-      "ids": [
-        "07"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 172,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T16:17:46+05:00",
-      "k": "add",
-      "key": "concerns",
-      "n": 6
-    },
-    {
-      "t": "2026-10-24T16:20:44+05:00",
-      "k": "ticket",
-      "ids": [
-        "10"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 189,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T16:23:08+05:00",
-      "k": "ticket",
-      "ids": [
-        "11"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 280,
-        "failed": 3
-      }
-    },
-    {
-      "t": "2026-10-24T16:23:09+05:00",
-      "k": "add",
-      "key": "concerns",
-      "n": 2
-    },
-    {
-      "t": "2026-10-24T16:23:23+05:00",
-      "k": "tickets",
-      "n": 12
-    },
-    {
-      "t": "2026-10-24T16:23:23+05:00",
-      "k": "gate",
-      "g": "G3",
-      "ok": true,
-      "problems": 0
-    },
-    {
-      "t": "2026-10-24T16:23:24+05:00",
-      "k": "ticket",
-      "ids": [
-        "F0",
-        "12"
-      ],
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T16:30:05+05:00",
-      "k": "ticket",
-      "ids": [
-        "12"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 283,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T16:30:06+05:00",
-      "k": "add",
-      "key": "concerns",
-      "n": 5
-    },
-    {
-      "t": "2026-10-24T16:34:10+05:00",
-      "k": "ticket",
-      "ids": [
-        "F0"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 287,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T16:34:11+05:00",
-      "k": "add",
-      "key": "concerns",
-      "n": 1
-    },
-    {
-      "t": "2026-10-24T16:34:11+05:00",
-      "k": "tests",
-      "passed": 287,
-      "failed": 0
-    },
-    {
-      "t": "2026-10-24T16:34:12+05:00",
-      "k": "stage",
-      "id": "review",
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T16:39:24+05:00",
-      "k": "add",
-      "key": "report",
-      "n": 8
-    },
-    {
-      "t": "2026-10-24T16:39:25+05:00",
-      "k": "tickets",
-      "n": 13
-    },
-    {
-      "t": "2026-10-24T16:39:26+05:00",
-      "k": "gate",
-      "g": "G3",
-      "ok": true,
-      "problems": 0
-    },
-    {
-      "t": "2026-10-24T16:39:27+05:00",
-      "k": "ticket",
-      "ids": [
-        "F1"
-      ],
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T17:01:07+05:00",
-      "k": "ticket",
-      "ids": [
-        "F1"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 315,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T17:01:08+05:00",
-      "k": "stage",
-      "id": "final",
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T17:17:50+05:00",
-      "k": "gate",
-      "g": "G4",
-      "ok": false,
-      "checked": 20,
-      "matched": 17
-    },
-    {
-      "t": "2026-10-24T17:17:51+05:00",
-      "k": "tickets",
-      "n": 14
-    },
-    {
-      "t": "2026-10-24T17:17:52+05:00",
-      "k": "gate",
-      "g": "G3",
-      "ok": true,
-      "problems": 0
-    },
-    {
-      "t": "2026-10-24T17:17:52+05:00",
-      "k": "ticket",
-      "ids": [
-        "F2"
-      ],
-      "act": "start"
-    },
-    {
-      "t": "2026-10-24T17:25:47+05:00",
-      "k": "ticket",
-      "ids": [
-        "F2"
-      ],
-      "act": "done",
-      "tests": {
-        "passed": 319,
-        "failed": 0
-      }
-    },
-    {
-      "t": "2026-10-24T17:26:01+05:00",
-      "k": "tests",
-      "passed": 319,
-      "failed": 0
-    },
-    {
-      "t": "2026-10-24T17:26:22+05:00",
-      "k": "finish",
-      "result": "ZI-технолог: САПР ТП для Windows 11 — ТП, переходы с допусками, справочники, расчёты, эскизы, КОМПАС, карты ГОСТ в PDF/XLSX, установщик"
     }
   ],
   "reqList": [
     {
       "id": "R01",
-      "text": "«создать свою программу-аналог для Windows 11»",
-      "status": "done"
+      "text": "«Мне понравился макет, приступай» — окно переделано по макету (компоновка ВЕРТИКАЛЬ + Easy Plan + Fusion)",
+      "status": "in-ticket"
     },
     {
       "id": "R02",
-      "text": "«с полным функционалом Timeline»",
-      "status": "done"
+      "text": "«при наведении на любую кнопк - выходила подсказка с очень простым понятным описанием функции»",
+      "status": "in-ticket"
     },
     {
       "id": "R03",
-      "text": "«затем расширить её новыми функциями (список пользователь даст)»",
-      "status": "deferred",
-      "why": "список даст пользователь после паритета (Вне рамок)"
+      "text": "«или значение поля для ввода» — подсказка при наведении на поле ввода",
+      "status": "in-ticket"
     },
     {
       "id": "R04",
-      "text": "«Не декомпилировать и не копировать её код, ресурсы и справочники — только изучать поведение и интерфейс и писать всё своё»",
-      "status": "done"
+      "text": "«при вводе всегда выходили подстаказки по типу пишешь \"Ток\" а там уже внизу в списке выходит \"Токарь\"»",
+      "status": "in-ticket"
     },
     {
       "id": "R05",
-      "text": "«Сами формы ГОСТ можно воспроизводить: это открытые стандарты»",
-      "status": "done"
+      "text": "«найди список стандартных операций … и интегрируй»",
+      "status": "in-ticket"
     },
     {
       "id": "R06",
-      "text": "«Формат .tdoc изучите, чтобы сделать импорт старых файлов в новую программу»",
-      "status": "dropped",
-      "why": "пользователь: «Импорт файлов Timeline .tdoc не надо делать»"
+      "text": "«и переходов»",
+      "status": "in-ticket"
     },
     {
       "id": "R07",
-      "text": "«Верхняя лента: Создать, Открыть, Сохранить, Домой, Сформировать (документацию), Инструменты, Помощь»",
-      "status": "done"
+      "text": "«а также коды профессий»",
+      "status": "in-ticket"
     },
     {
       "id": "R08",
-      "text": "«Документы открываются во вкладках»",
-      "status": "done"
+      "text": "«и станков»",
+      "status": "in-ticket"
     },
     {
       "id": "R09",
-      "text": "«Слева дерево ТП: изделие → операции с номерами»",
-      "status": "done"
+      "text": "«и подобное»",
+      "status": "in-ticket"
     },
     {
       "id": "R10",
-      "text": "«Внутри операций, видимо, переходы, оборудование, оснастка, инструмент»",
-      "status": "done"
+      "text": "«чтобы эта инфа была не просто справочной, а выходила в подсказках и можно было делать выбор»",
+      "status": "in-ticket"
     },
     {
       "id": "R11",
-      "text": "«Кнопки добавления, перемещения уровней»",
-      "status": "done"
+      "text": "«Придумай как это сделать удобно»",
+      "status": "in-ticket"
     },
     {
       "id": "R12",
-      "text": "«Справа вкладки «Информация о ТП», «Исходные данные», «Трудовое нормирование»»",
-      "status": "done"
+      "text": "«сделай выбор стандартных заготовок»",
+      "status": "in-ticket"
     },
     {
       "id": "R13",
-      "text": "«Информация о ТП: обозначение изделия, обозначение техдокументации, стадия проектирования (литеры)»",
-      "status": "done"
+      "text": "«сталей и тд»",
+      "status": "in-ticket"
     },
     {
       "id": "R14",
-      "text": "«Комплект технологических карт, вкладки «Комплект карт», «Применяемость», «Лист согласования»»",
-      "status": "done"
+      "text": "«и расчёт производи автоматически»",
+      "status": "in-ticket"
     },
     {
       "id": "R15",
-      "text": "«ТЛ (ГОСТ 3.1105-84 ф.3)»",
-      "status": "done"
+      "text": "«после некоторых операций … намёк, мол \"после этой операции возможно следует эта\"» — не обязательная операция",
+      "status": "in-ticket"
     },
     {
       "id": "R16",
-      "text": "«МК горизонтальная (ГОСТ 3.1118-82 ф.2-1)»",
+      "text": "«Выполни с автопилотом»",
       "status": "done"
     },
     {
-      "id": "R17",
-      "text": "«ОК (ГОСТ 3.1404-86 ф.3-2а)»",
-      "status": "done"
-    },
-    {
-      "id": "R18",
-      "text": "«КЭ (ГОСТ 3.1105-84 ф.7-7а)»",
-      "status": "done"
-    },
-    {
-      "id": "R19",
-      "text": "«ОК контроля (ГОСТ 3.1502-85)»",
-      "status": "done"
-    },
-    {
-      "id": "R20",
-      "text": "«Опции: объединять ОК в один документ, сквозная нумерация, номер первой страницы»",
-      "status": "done"
-    },
-    {
-      "id": "R21",
-      "text": "«Составьте docs/functions.md: каждый экран, поле, справочник, кнопка, выходная форма. Получите подтверждение пользователя»",
-      "status": "done"
-    },
-    {
-      "id": "R22",
-      "text": "«исходные данные» (экран)",
-      "status": "done"
-    },
-    {
-      "id": "R23",
-      "text": "«трудовое нормирование»",
-      "status": "done"
-    },
-    {
-      "id": "R24",
-      "text": "«справочники оборудования, инструмента и материалов»",
-      "status": "done"
-    },
-    {
-      "id": "R25",
-      "text": "«эскизы»",
-      "status": "done"
-    },
-    {
-      "id": "R26",
-      "text": "«Инструменты, настройки»",
-      "status": "done"
-    },
-    {
-      "id": "R27",
-      "text": "«вид сформированных карт» — «сравнивать со снимками оригинала»",
-      "status": "done"
-    },
-    {
-      "id": "R28",
-      "text": "«Предложите стек и архитектуру и согласуйте с пользователем»",
-      "status": "done"
-    },
-    {
-      "id": "R29",
-      "text": "«на современной архитектуре»",
-      "status": "done"
-    },
-    {
-      "id": "R30",
-      "text": "«с дизайнкодом как у проекта C:\\my files\\github\\viewer-lumenera-infinity-4»",
-      "status": "done"
-    },
-    {
-      "id": "R31",
-      "text": "«хранение в SQLite или JSON-проектах»",
-      "status": "done"
-    },
-    {
-      "id": "R32",
-      "text": "«карты ГОСТ в PDF (QuestPDF) и XLSX (ClosedXML)»",
-      "status": "done"
-    },
-    {
-      "id": "R33",
-      "text": "«установщик (Inno Setup или MSIX)»",
-      "status": "done"
-    },
-    {
-      "id": "R34",
-      "text": "«Всё должно работать офлайн на Windows 11»",
-      "status": "done"
-    },
-    {
-      "id": "R35",
-      "text": "«Делайте программу по этапам, каждый этап можно запустить и проверить»",
-      "status": "done"
-    },
-    {
-      "id": "R36",
-      "text": "«Ведите git в рабочей папке. Коммит после каждого этапа»",
-      "status": "done"
-    },
-    {
-      "id": "R37",
-      "text": "«В README.md описывайте, как собрать и запустить»",
-      "status": "done"
-    },
-    {
-      "id": "R38",
-      "text": "«Общение с пользователем — на русском»",
-      "status": "done"
-    },
-    {
-      "id": "R39",
-      "text": "«Файлы из ВМ (пример .tdoc, сформированные карты в PDF/Excel/Word, файл справки, если есть) попросите пользователя перенести в рабочую папку»",
-      "status": "done"
-    },
-    {
-      "id": "R40",
-      "text": "«Не вводите пароли гостевой ОС и не используйте VBoxManage guestcontrol с учётными данными»",
-      "status": "done"
-    },
-    {
-      "id": "R41i",
-      "text": "(подразумевается) собственный формат проекта: создать, сохранить, открыть файл ТП новой программы",
-      "status": "done"
-    },
-    {
-      "id": "R42i",
-      "text": "(подразумевается) весь интерфейс программы на русском",
-      "status": "done"
+      "id": "R17i",
+      "text": "(подразумевается) всё, что было, продолжает работать: 319 тестов, .zit, карты ГОСТ, КОМПАС, установщик",
+      "status": "in-ticket"
     },
     {
       "id": "G01",
-      "text": "«посмтори, может есть готовые опенсорс решения, можешь опираться на них»",
-      "status": "done"
+      "text": "«4 ок» — справочники: сортировка и группы различают регистр кириллицы (SqliteCatalogStore)",
+      "status": "in-ticket"
     },
     {
       "id": "G02",
-      "text": "«построй переработанную современную, автоматизированную программу»",
-      "status": "done"
+      "text": "«4 ок» — размер шрифта из настроек не применяется к диалогам и окну справочников",
+      "status": "in-ticket"
     },
     {
       "id": "G03",
-      "text": "«схожа по интерфейсу с программами, которые использую на заводах»",
-      "status": "done"
-    },
-    {
-      "id": "G04",
-      "text": "«Чтобы после тренировки в этом человек мог адаптироваться к продуктам от сименс, аутодекс, аскон для написания технологий машиностроения»",
-      "status": "done"
-    },
-    {
-      "id": "G05",
-      "text": "«надо чтобы была в первую очередь хорошая связка с КОМПАС 3д»",
-      "status": "done"
-    },
-    {
-      "id": "G06",
-      "text": "«формат наших файлов будект .zit»",
-      "status": "done"
-    },
-    {
-      "id": "G07",
-      "text": "«я разрешаю переструктурировать так, как считаешь нужным. самое главное чтобы с нашей программой можно было получать такойже результат (и лучше)»",
-      "status": "done"
-    },
-    {
-      "id": "G08",
-      "text": "(на предложение) расчёт режимов резания, норм времени, заготовки, КИМ и нормы расхода — «ок»",
-      "status": "done"
-    },
-    {
-      "id": "G09",
-      "text": "(на предложение) сборочные ТП с операцией «Комплектование» — отложить на следующую очередь — «ок»",
-      "status": "deferred",
-      "why": "пользователь: «ок» на предложение отложить"
+      "text": "«4 ок» — поля редакторов недоступны UI Automation",
+      "status": "in-ticket"
     }
   ],
   "gates": {
     "G1": {
       "ok": false,
-      "at": "2026-10-24T00:42:40+05:00",
-      "open": 50,
-      "total": 51
+      "at": "2026-10-26T02:54:46+05:00",
+      "open": 19,
+      "total": 20
     },
     "G2": {
       "ok": true,
-      "at": "2026-10-24T00:46:59+05:00",
-      "found": 7,
-      "fixed": 7,
+      "at": "2026-10-26T03:05:16+05:00",
+      "found": 6,
+      "fixed": 6,
       "deferred": 0
     },
     "G3": {
       "ok": true,
-      "at": "2026-10-24T17:17:52+05:00",
+      "at": "2026-10-26T03:09:03+05:00",
       "problems": 0
-    },
-    "G4": {
-      "ok": false,
-      "at": "2026-10-24T17:17:50+05:00",
-      "checked": 20,
-      "matched": 17
     }
   },
-  "result": "ZI-технолог: САПР ТП для Windows 11 — ТП, переходы с допусками, справочники, расчёты, эскизы, КОМПАС, карты ГОСТ в PDF/XLSX, установщик",
-  "report": [
-    "КИМ раньше считался неверно при ЕН ≠ 1 — исправлено (D01)",
-    "Сортировка и группы справочников различают регистр кириллицы («Резцы» и «резцы» — две группы)",
-    "Перенос узла на то же место оставляет пустой шаг отмены",
-    "Флаг «Подбирать листы по операциям» пока не влияет на раскладку",
-    "МК ф.1 и ОК ф.2 нет (нет эталонных сеток); КЭ ф.7, ОКК ф.2а и ТЛ A4 не сверены с текстом ГОСТ",
-    "Удалённые эскизы и вложения остаются внутри .zit — файл растёт",
-    "Таблицы резьб ГОСТ 8724 и рядов ГОСТ 6636 не сверены построчно (допуски ГОСТ 25347 сверены выборочно — без расхождений)",
-    "Размер шрифта из настроек не применяется к диалогам и окну справочников"
-  ]
+  "result": null
 }

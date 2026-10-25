@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ZI-технолог — главное окно</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0B57D0}a:hover{color:#0842A0}
+button{font:inherit;color:inherit;cursor:pointer}
+input{font:inherit}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; font-size: 13px; background: {{t.win}}; color: {{t.text}};">
+
+  <!-- Заголовок окна -->
+  <div style="height: 30px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: {{t.win}}; color: {{t.text2}}; font-size: 12px;">
+    <span style="width: 16px; height: 16px; border-radius: 4px; background: {{t.accent}}; display: inline-block;"></span>
+    <span>АБВГ.715311.001 Вал — ZI-технолог</span>
+  </div>
+
+  <!-- Верх: лента -->
+  <sc-if value="{{isRibbon}}" hint-placeholder-val="{{true}}">
+    <div style="flex-shrink: 0; display: flex; align-items: flex-end; gap: 2px; padding: 0 8px; background: {{t.win}};">
+      <button style="border: 0; background: {{t.accent}}; color: {{t.onAccent}}; padding: 6px 14px; border-radius: 6px 6px 0 0; font-weight: 600;">Файл</button>
+      <sc-for list="{{ribbonTabs}}" as="rt" hint-placeholder-count="7">
+        <button onClick="{{rt.pick}}" style="{{rt.style}}">{{rt.label}}</button>
+      </sc-for>
+    </div>
+    <div style="height: 92px; flex-shrink: 0; box-sizing: border-box; display: flex; gap: 0; padding: 6px 8px; background: {{t.panel}}; border-top: 1px solid {{t.border}}; border-bottom: 1px solid {{t.border}};">
+      <sc-for list="{{ribbonGroups}}" as="g" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; padding: 0 10px; border-right: 1px solid {{t.border}};">
+          <div style="display: flex; gap: 2px; flex-grow: 1;">
+            <sc-for list="{{g.items}}" as="b" hint-placeholder-count="3">
+              <button style="border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 8px; min-width: 64px; border-radius: 6px; color: {{t.text}};">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.accent}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"></rect><path d="{{b.glyph}}"></path></svg>
+                <span style="font-size: 12px; line-height: 1.2; text-align: center; max-width: 84px;">{{b.label}}</span>
+              </button>
+            </sc-for>
+          </div>
+          <div style="font-size: 11px; color: {{t.muted}}; text-align: center; padding-top: 2px;">{{g.title}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <!-- Верх: меню и панель инструментов (как ВЕРТИКАЛЬ) -->
+  <sc-if value="{{isMenu}}" hint-placeholder-val="{{false}}">
+    <div style="height: 28px; flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding: 0 6px; background: {{t.panel}}; border-bottom: 1px solid {{t.border}};">
+      <sc-for list="{{menuItems}}" as="m" hint-placeholder-count="6">
+        <button style="border: 0; background: transparent; padding: 4px 10px; border-radius: 4px;">{{m}}</button>
+      </sc-for>
+    </div>
+    <div style="height: 40px; flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding: 0 8px; background: {{t.panel}}; border-bottom: 1px solid {{t.border}};">
+      <sc-for list="{{toolbar}}" as="b" hint-placeholder-count="12">
+        <button aria-label="{{b.label}}" title="{{b.label}}" style="border: 0; background: transparent; width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.accent}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"></rect><path d="{{b.glyph}}"></path></svg>
+        </button>
+        <sc-if value="{{b.sep}}" hint-placeholder-val="{{false}}"><span style="width: 1px; height: 22px; background: {{t.border}}; margin: 0 6px;"></span></sc-if>
+      </sc-for>
+      <button style="margin-left: 8px; border: 0; background: {{t.accent}}; color: {{t.onAccent}}; padding: 6px 12px; border-radius: 16px; font-weight: 600;">Сформировать комплект</button>
+    </div>
+  </sc-if>
+
+  <!-- Вкладки документов + компоновка + поиск по справочникам -->
+  <div style="height: 38px; flex-shrink: 0; display: flex; align-items: flex-end; gap: 4px; padding: 0 8px; background: {{t.win}};">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 8px 8px 0 0; background: {{t.panel}}; border: 1px solid {{t.border}}; border-bottom: 0; font-weight: 600;">АБВГ.715311.001 Вал <span style="color: {{t.accent}};">•</span></div>
+    <div style="display: flex; align-items: center; gap: 8px; padding: 7px 12px; color: {{t.text2}};">АБВГ.302112.004 Втулка</div>
+    <div style="display: flex; align-items: center; padding: 7px 10px; color: {{t.muted}};">+</div>
+    <div style="flex-grow: 1;"></div>
+    <div style="display: flex; align-items: center; gap: 8px; padding-bottom: 5px;">
+      <span style="color: {{t.muted}}; font-size: 12px;">Компоновка:</span>
+      <button style="border: 1px solid {{t.border}}; background: {{t.panel}}; padding: 4px 10px; border-radius: 6px;">Стандартная ▾</button>
+      <label style="display: flex; align-items: center; gap: 6px; border: 1px solid {{t.border}}; background: {{t.panel}}; padding: 4px 10px; border-radius: 6px; width: 260px; color: {{t.muted}};">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+        <input placeholder="Поиск по справочникам  Ctrl+K" aria-label="Поиск по справочникам" style="border: 0; outline: 0; background: transparent; color: {{t.text}}; width: 100%;">
+      </label>
+    </div>
+  </div>
+
+  <!-- Рабочая зона -->
+  <div style="flex-grow: 1; min-height: 0; display: flex; background: {{t.panel}}; border-top: 1px solid {{t.border}};">
+
+    <!-- Боковая панель (ВЕРТИКАЛЬ) -->
+    <div style="width: 44px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px; background: {{t.win}}; border-right: 1px solid {{t.border}};">
+      <sc-for list="{{sidebar}}" as="s" hint-placeholder-count="5">
+        <button aria-label="{{s.label}}" title="{{s.label}}" style="{{s.style}}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{s.glyph}}"></path></svg>
+        </button>
+      </sc-for>
+    </div>
+
+    <!-- Дерево ТП -->
+    <div style="width: 380px; flex-shrink: 0; display: flex; flex-direction: column; border-right: 1px solid {{t.border}};">
+      <div style="height: 36px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid {{t.border}};">
+        <span style="font-weight: 600;">Дерево ТП</span>
+        <div style="flex-grow: 1;"></div>
+        <button style="border: 1px solid {{t.border}}; background: {{t.panel}}; padding: 2px 8px; border-radius: 6px; font-size: 12px;">Вид: порядок операций ▾</button>
+      </div>
+      <div style="flex-grow: 1; overflow-y: auto; padding: 4px 0;">
+        <sc-for list="{{tree}}" as="n" hint-placeholder-count="14">
+          <button onClick="{{n.pick}}" style="{{n.rowStyle}}">
+            <span style="{{n.barStyle}}"></span>
+            <span style="{{n.indentStyle}}"></span>
+            <span style="width: 12px; color: {{t.muted}}; font-size: 10px;">{{n.caret}}</span>
+            <span style="width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; color: {{n.iconColor}};">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.glyph}}"></path></svg>
+            </span>
+            <sc-if value="{{n.hasNum}}" hint-placeholder-val="{{true}}"><span style="font-weight: 700;">{{n.num}}</span></sc-if>
+            <span style="flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;">{{n.label}}</span>
+            <sc-if value="{{n.hasSt}}" hint-placeholder-val="{{false}}">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="{{n.stColor}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{n.stLabel}}"><path d="{{n.stGlyph}}"></path></svg>
+            </sc-if>
+          </button>
+        </sc-for>
+      </div>
+      <div style="flex-shrink: 0; display: flex; gap: 12px; padding: 6px 10px; border-top: 1px solid {{t.border}}; font-size: 11px; color: {{t.muted}};">
+        <span><span style="display: inline-block; width: 3px; height: 10px; background: {{t.ok}}; margin-right: 4px;"></span>добавлено</span>
+        <span style="color: {{t.ok}};">✓</span><span style="margin-left: -8px;">готово</span>
+        <span style="color: {{t.warn}};">▲</span><span style="margin-left: -8px;">неполно</span>
+        <span style="color: {{t.err}};">●</span><span style="margin-left: -8px;">ошибка</span>
+      </div>
+    </div>
+
+    <!-- Область вкладок выделенного объекта -->
+    <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column;">
+      <div style="height: 36px; flex-shrink: 0; display: flex; align-items: flex-end; gap: 2px; padding: 0 10px; border-bottom: 1px solid {{t.border}};">
+        <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="4">
+          <button onClick="{{tb.pick}}" style="{{tb.style}}">{{tb.label}}</button>
+        </sc-for>
+        <div style="flex-grow: 1;"></div>
+        <span style="padding-bottom: 8px; color: {{t.muted}}; font-size: 12px;">{{selPath}}</span>
+      </div>
+      <div style="flex-grow: 1; min-height: 0; overflow: auto; padding: 16px; background: {{t.win}};">
+
+        <!-- Атрибуты -->
+        <sc-if value="{{showAttrs}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 12px; max-width: 760px;">
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <label style="flex-grow: 1; display: flex; align-items: center; gap: 6px; border: 1px solid {{t.border}}; background: {{t.panel}}; padding: 5px 10px; border-radius: 6px; color: {{t.muted}};">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+                <input placeholder="Найти атрибут" aria-label="Найти атрибут" style="border: 0; outline: 0; background: transparent; color: {{t.text}}; width: 100%;">
+              </label>
+              <button style="border: 1px solid {{t.accent}}; background: transparent; color: {{t.accent}}; padding: 6px 12px; border-radius: 16px; font-weight: 600;">Заполнить из справочников</button>
+            </div>
+            <sc-for list="{{attrs}}" as="grp" hint-placeholder-count="2">
+              <div style="background: {{t.panel}}; border: 1px solid {{t.border}}; border-radius: 8px; overflow: hidden;">
+                <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-weight: 600; background: {{t.raised}}; border-bottom: 1px solid {{t.border}};">▾ {{grp.title}}</div>
+                <sc-for list="{{grp.rows}}" as="row" hint-placeholder-count="3">
+                  <div style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 32px; align-items: center; border-bottom: 1px solid {{t.border}};">
+                    <span style="padding: 6px 12px; color: {{t.text2}};">{{row.k}}</span>
+                    <input value="{{row.v}}" aria-label="{{row.k}}" readOnly="{{yes}}" style="border: 0; border-left: 1px solid {{t.border}}; padding: 6px 10px; background: transparent; color: {{t.text}}; outline: 0;">
+                    <sc-if value="{{row.cat}}" hint-placeholder-val="{{false}}">
+                      <button aria-label="Выбрать из справочника (F2)" title="Выбрать из справочника (F2)" style="border: 0; background: transparent; color: {{t.accent}}; height: 28px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3.5 13"></path></svg>
+                      </button>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <!-- Текст перехода -->
+        <sc-if value="{{showStepText}}" hint-placeholder-val="{{true}}">
+          <div style="display: flex; gap: 16px; align-items: flex-start;">
+            <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px;">
+              <div style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 6px; background: {{t.panel}}; border: 1px solid {{t.border}}; border-radius: 8px;">
+                <sc-for list="{{insertBtns}}" as="ib" hint-placeholder-count="8">
+                  <button title="{{ib.hint}}" style="border: 1px solid {{t.border}}; background: {{t.raised}}; padding: 4px 10px; border-radius: 14px; font-size: 12px;">{{ib.label}}</button>
+                </sc-for>
+                <div style="flex-grow: 1;"></div>
+                <button style="border: 0; background: {{t.accent}}; color: {{t.onAccent}}; padding: 5px 12px; border-radius: 14px; font-size: 12px; font-weight: 600;">Из шаблона перехода…</button>
+              </div>
+              <div style="min-height: 160px; padding: 14px 16px; background: {{t.panel}}; border: 1px solid {{t.accent}}; border-radius: 8px; font-size: 15px; line-height: 2;">
+                Точить поверхность <span style="{{chip}}">②</span> <span style="{{chip}}">⌀40h7(−0,025)</span> на длину <span style="{{chip}}">85±0,2</span>, выдерживая <span style="{{chip}}">Ra 1,6</span>
+              </div>
+              <div style="font-size: 12px; color: {{t.muted}};">Параметры — объекты: двойной щелчок правит, флажок «Контр.» передаёт параметр в контрольную операцию и ОКК.</div>
+            </div>
+            <div style="width: 340px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px;">
+              <div style="background: {{t.panel}}; border: 1px solid {{t.border}}; border-radius: 8px; overflow: hidden;">
+                <div style="padding: 8px 12px; font-weight: 600; background: {{t.raised}}; border-bottom: 1px solid {{t.border}};">Параметры</div>
+                <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px; font-size: 12px;">
+                  <span style="padding: 6px 10px; color: {{t.muted}};">Наименование</span><span style="padding: 6px 10px; color: {{t.muted}};">Значение</span><span style="padding: 6px 6px; color: {{t.muted}};">Контр.</span>
+                  <sc-for list="{{params}}" as="p" hint-placeholder-count="4">
+                    <span style="padding: 6px 10px; border-top: 1px solid {{t.border}};">{{p.n}}</span><span style="padding: 6px 10px; border-top: 1px solid {{t.border}}; color: {{t.accent}};">{{p.v}}</span><span style="padding: 6px 6px; border-top: 1px solid {{t.border}}; color: {{t.ok}};">{{p.c}}</span>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="background: {{t.panel}}; border: 1px solid {{t.border}}; border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px;">
+                <span style="grid-column: span 2; font-weight: 600;">Норма времени</span>
+                <span style="color: {{t.text2}};">То, мин</span><span>2,84 <span style="color: {{t.muted}}; font-size: 12px;">из режимов</span></span>
+                <span style="color: {{t.text2}};">Тв, мин</span><span>0,40</span>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- Режимы -->
+        <sc-if value="{{showModes}}" hint-placeholder-val="{{false}}">
+          <div style="max-width: 760px; background: {{t.panel}}; border: 1px solid {{t.border}}; border-radius: 8px; overflow: hidden;">
+            <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: {{t.raised}}; border-bottom: 1px solid {{t.border}};">
+              <span style="font-weight: 600;">Режимы резания: точение</span>
+              <div style="flex-grow: 1;"></div>
+              <button style="border: 0; background: {{t.accent}}; color: {{t.onAccent}}; padding: 5px 12px; border-radius: 14px; font-size: 12px; font-weight: 600;">Рассчитать</button>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));">
+              <sc-for list="{{modes}}" as="md" hint-placeholder-count="8">
+                <div style="padding: 8px 12px; border-bottom: 1px solid {{t.border}}; border-right: 1px solid {{t.border}};">
+                  <div style="font-size: 11px; color: {{t.muted}};">{{md.n}}</div>
+                  <div style="font-size: 15px;">{{md.v}}</div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="padding: 8px 12px; font-size: 12px; color: {{t.text2}};">Строка режима: ПИ 1; D 40; L 85; t 2,5; i 2; S 0,3; n 1000; v 126. Паспорт 16К20Ф3: n max 2000 — в пределах.</div>
+          </div>
+        </sc-if>
+
+        <!-- Нормирование -->
+        <sc-if value="{{showNorm}}" hint-placeholder-val="{{false}}">
+          <div style="max-width: 860px; background: {{t.panel}}; border: 1px solid {{t.border}}; border-radius: 8px; overflow: hidden;">
+            <div style="display: grid; grid-template-columns: minmax(0, 2.2fr) repeat(6, minmax(0, 1fr)); font-size: 12px;">
+              <sc-for list="{{normHead}}" as="h" hint-placeholder-count="7"><span style="padding: 8px 10px; background: {{t.raised}}; color: {{t.muted}}; border-bottom: 1px solid {{t.border}};">{{h}}</span></sc-for>
+              <sc-for list="{{normRows}}" as="nr" hint-placeholder-count="20"><span style="padding: 7px 10px; border-bottom: 1px solid {{t.border}};">{{nr}}</span></sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- Текст технологии -->
+        <sc-if value="{{showFullText}}" hint-placeholder-val="{{false}}">
+          <div style="max-width: 860px; background: {{t.panel}}; border: 1px solid {{t.border}}; border-radius: 8px; padding: 12px 16px; line-height: 1.9;">
+            <sc-for list="{{fullText}}" as="ft" hint-placeholder-count="8"><div style="{{ft.style}}">{{ft.text}}</div></sc-for>
+          </div>
+        </sc-if>
+
+        <!-- Эскиз -->
+        <sc-if value="{{showSketch}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 8px; max-width: 860px;">
+            <div style="display: flex; gap: 6px;">
+              <button style="border: 1px solid {{t.border}}; background: {{t.panel}}; padding: 4px 10px; border-radius: 14px; font-size: 12px;">Из чертежа КОМПАС</button>
+              <button style="border: 1px solid {{t.border}}; background: {{t.panel}}; padding: 4px 10px; border-radius: 14px; font-size: 12px;">Из файла</button>
+              <button style="border: 1px solid {{t.border}}; background: {{t.panel}}; padding: 4px 10px; border-radius: 14px; font-size: 12px;">Вставить Ctrl+V</button>
+              <button style="border: 1px solid {{t.border}}; background: {{t.panel}}; padding: 4px 10px; border-radius: 14px; font-size: 12px;">Редактировать</button>
+            </div>
+            <div style="height: 420px; background: #FFFFFF; border: 1px solid {{t.border}}; border-radius: 4px; display: flex; align-items: center; justify-content: center;">
+              <svg width="640" height="260" viewBox="0 0 640 260" fill="none" stroke="#202124" stroke-width="1.6" role="img" aria-label="Эскиз вала: ступени и размеры">
+                <path d="M60 100h120v60H60zM180 80h220v100H180zM400 105h160v50H400z"></path>
+                <path d="M40 130h540" stroke-dasharray="14 4 3 4" stroke-width="1"></path>
+                <path d="M180 210h220M180 204v12M400 204v12" stroke-width="1"></path>
+                <text x="270" y="228" fill="#202124" stroke="none" font-size="14">85±0,2</text>
+                <text x="410" y="70" fill="#202124" stroke="none" font-size="14">⌀40h7  Ra 1,6</text>
+                <circle cx="300" cy="60" r="11" stroke-width="1.2"></circle>
+                <text x="296" y="65" fill="#202124" stroke="none" font-size="13">2</text>
+              </svg>
+            </div>
+            <div style="font-size: 12px; color: {{t.muted}};">Эскиз 1 из 1 · лист выгружен из АБВГ.715311.001.cdw · идёт в КЭ ф.7</div>
+          </div>
+        </sc-if>
+
+        <!-- Предпросмотр карт -->
+        <sc-if value="{{showPreview}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; gap: 8px; align-items: center; color: {{t.text2}};">
+              <span>Карта, где находится выделенный объект: <b>ОК ГОСТ 3.1404-86 ф.3, лист 3</b></span>
+              <div style="flex-grow: 1;"></div>
+              <button style="border: 1px solid {{t.border}}; background: {{t.panel}}; padding: 4px 10px; border-radius: 14px; font-size: 12px;">Обновить F5</button>
+            </div>
+            <div style="width: 900px; background: #FFFFFF; color: #111111; border: 1px solid #9AA0A6; font-family: 'Arial', sans-serif; font-style: italic; font-size: 12px;">
+              <div style="display: grid; grid-template-columns: 48px minmax(0, 1fr) 220px; border-bottom: 1.5px solid #111;">
+                <span style="padding: 6px; border-right: 1px solid #111;"></span>
+                <span style="padding: 6px 10px; border-right: 1px solid #111;">010 Токарная с ЧПУ · 16К20Ф3 · Сталь 40Х</span>
+                <span style="padding: 6px 10px;">АБВГ.10101.00001 ОК</span>
+              </div>
+              <sc-for list="{{cardRows}}" as="cr" hint-placeholder-count="6">
+                <div style="{{cr.style}}">
+                  <span style="padding: 7px 6px; border-right: 1px solid #111; text-align: center;">{{cr.sym}}</span>
+                  <span style="padding: 7px 10px;">{{cr.text}}</span>
+                </div>
+              </sc-for>
+              <div style="height: 120px;"></div>
+            </div>
+          </div>
+        </sc-if>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Нижняя панель: проверка ТП -->
+  <div style="height: 150px; flex-shrink: 0; display: flex; flex-direction: column; background: {{t.panel}}; border-top: 1px solid {{t.border}};">
+    <div style="display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid {{t.border}};">
+      <button style="border: 0; background: transparent; padding: 7px 12px; font-weight: 600; border-bottom: 2px solid {{t.accent}};">Проверка ТП (4)</button>
+      <button style="border: 0; background: transparent; padding: 7px 12px; color: {{t.text2}};">Сообщения</button>
+      <button style="border: 0; background: transparent; padding: 7px 12px; color: {{t.text2}};">Связь с КОМПАС</button>
+      <div style="flex-grow: 1;"></div>
+      <span style="align-self: center; font-size: 12px; color: {{t.muted}};">Двойной щелчок — перейти к объекту</span>
+    </div>
+    <div style="flex-grow: 1; overflow: auto;">
+      <sc-for list="{{checks}}" as="c" hint-placeholder-count="4">
+        <button onClick="{{c.pick}}" style="width: 100%; border: 0; background: transparent; display: grid; grid-template-columns: 24px 120px minmax(0, 1fr) 200px; align-items: center; padding: 5px 12px; text-align: left; border-bottom: 1px solid {{t.border}};">
+          <span style="color: {{c.color}};">{{c.icon}}</span>
+          <span style="color: {{c.color}};">{{c.sev}}</span>
+          <span>{{c.msg}}</span>
+          <span style="color: {{t.accent}};">{{c.obj}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- Строка состояния -->
+  <div style="height: 26px; flex-shrink: 0; display: flex; align-items: center; gap: 18px; padding: 0 12px; font-size: 12px; background: {{t.win}}; color: {{t.text2}}; border-top: 1px solid {{t.border}};">
+    <span>Готово</span>
+    <span>ТП: АБВГ.715311.001 Вал</span>
+    <span>Операций: 4</span>
+    <span>Тшт по ТП: 18,6 мин</span>
+    <span>Изменено объектов: 3</span>
+    <div style="flex-grow: 1;"></div>
+    <span style="color: {{t.ok}};">● КОМПАС: подключён (v23)</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Светлая","Тёмная"],"default":"Светлая"},"top":{"editor":"enum","options":["Лента","Меню и панель"],"default":"Лента"},"$preview":{"width":1440,"height":900}}'>
+const LIGHT = { win:'#EEF0F3', panel:'#FFFFFF', raised:'#F3F5F8', border:'#D6D9DE', text:'#1B1C1D', text2:'#3C4043', muted:'#5F6368', accent:'#0B57D0', onAccent:'#FFFFFF', sel:'#D3E3FD', selText:'#041E49', ok:'#188038', warn:'#9A5B00', err:'#C5221F', chipBg:'#E8F0FE' };
+const DARK = { win:'#131314', panel:'#1E1F20', raised:'#282A2C', border:'#444746', text:'#E3E3E3', text2:'#C4C7C5', muted:'#A0A3A1', accent:'#A8C7FA', onAccent:'#062E6F', sel:'rgba(168,199,250,0.18)', selText:'#E3E3E3', ok:'#6DD58C', warn:'#FDD663', err:'#F2B8B5', chipBg:'rgba(168,199,250,0.16)' };
+
+const G = {
+  root: 'M4 1.5h5.5L12.5 4.5V14.5H4z M9.5 1.5v3h3',
+  op: 'M2.5 13.5l6-6 M10 2.5a3.5 3.5 0 1 0 3.5 3.5l-2 .3-.8-1.8z',
+  step: 'M5 4h8 M5 8h8 M5 12h6 M2.5 4h.5 M2.5 8h.5 M2.5 12h.5',
+  machine: 'M2 4.5h12v7H2z M4 11.5v2 M12 11.5v2 M5 7h3',
+  fixture: 'M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11 M8 5v6 M5 8h6',
+  person: 'M8 2.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5 M3 14c.5-3 2.5-4.5 5-4.5s4.5 1.5 5 4.5',
+  tool: 'M2.5 13.5l7-7 M9.5 6.5l4-4 M8 3.5l4.5 4.5'
+};
+const ST = { ok:'M2.5 8.5l3.5 3.5 7.5-8', warn:'M8 2l6.5 12h-13z M8 6.5v3.5 M8 12v.2', err:'M8 2a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M5.5 5.5l5 5 M10.5 5.5l-5 5' };
+const STL = { ok:'Готово', warn:'Неполно', err:'Ошибка' };
+
+const TREE = [
+  {id:'r',  d:0, k:'root',    num:'',    label:'АБВГ.715311.001 Вал', caret:'▾'},
+  {id:'o5', d:1, k:'op',      num:'005', label:'Заготовительная', st:'ok', caret:'▾'},
+  {id:'m5', d:2, k:'machine', label:'Пила ленточная 8544'},
+  {id:'o10',d:1, k:'op',      num:'010', label:'Токарная с ЧПУ', st:'warn', caret:'▾'},
+  {id:'m10',d:2, k:'machine', label:'16К20Ф3 — токарный с ЧПУ'},
+  {id:'f10',d:2, k:'fixture', label:'Патрон 7100-0009 ГОСТ 2675'},
+  {id:'w10',d:2, k:'person',  label:'Оператор станков с ПУ, 4 р.'},
+  {id:'s1', d:2, k:'step',    num:'1.',  label:'Подрезать торец 1 в размер 120−0,5', caret:'▾'},
+  {id:'t1', d:3, k:'tool',    label:'Резец 2102-0055 Т15К6'},
+  {id:'s2', d:2, k:'step',    num:'2.',  label:'Точить пов. 2 ⌀40h7, Ra 1,6', caret:'▾', isNew:true},
+  {id:'t2', d:3, k:'tool',    label:'Резец 2103-0711 Т15К6', isNew:true},
+  {id:'k2', d:3, k:'tool',    label:'Скоба 8113-0118 ⌀40h7', isNew:true},
+  {id:'o15',d:1, k:'op',      num:'015', label:'Фрезерная', st:'err', caret:'▾'},
+  {id:'s3', d:2, k:'step',    num:'1.',  label:'Фрезеровать шпоночный паз 12P9'},
+  {id:'o20',d:1, k:'op',      num:'020', label:'Контрольная', st:'ok', caret:''}
+];
+const RES = { machine:1, fixture:1, person:1, tool:1 };
+const TABS = {
+  root: ['Атрибуты','Текст технологии','Нормирование','Предпросмотр карт'],
+  op:   ['Атрибуты','Эскиз','Нормирование','Предпросмотр карт'],
+  step: ['Текст перехода','Атрибуты','Режимы','Предпросмотр карт'],
+  res:  ['Атрибуты','Предпросмотр карт']
+};
+const ATTRS = {
+  root: [
+    {title:'Изделие', rows:[['Обозначение','АБВГ.715311.001',1],['Наименование','Вал',0],['Материал','Сталь 40Х ГОСТ 4543-2016',1],['Масса, кг','2,35',0]]},
+    {title:'Документ', rows:[['Обозначение ТД','АБВГ.10101.00001',0],['Литеры','О1',0],['Предприятие','[НАИМЕНОВАНИЕ ПРЕДПРИЯТИЯ]',0]]},
+    {title:'Источник', rows:[['Чертёж КОМПАС','АБВГ.715311.001.cdw',0],['3D-модель','АБВГ.715311.001.m3d',0]]}
+  ],
+  op: [
+    {title:'Операция', rows:[['Номер','010',0],['Код','4233',1],['Наименование','Токарная с ЧПУ',1],['Номер ИОТ','ИОТ-12-2024',1]]},
+    {title:'Место выполнения', rows:[['Цех','12',0],['Участок','3',0],['Рабочее место','5',0]]},
+    {title:'Нормы', rows:[['Тпз, мин','14',0],['Объём партии, шт','50',0],['КОИД','1',0]]}
+  ],
+  step: [
+    {title:'Переход', rows:[['Номер','2.',0],['Вид','Основной',0],['Шаблон текста','Точить поверхность …',1]]},
+    {title:'Норма времени', rows:[['То, мин','2,84',0],['Тв, мин','0,40',0]]}
+  ],
+  machine: [
+    {title:'Оборудование', rows:[['Код','381161',1],['Модель','16К20Ф3',1],['Устройство ЧПУ','NC-201',1],['Инвентарный №','1042',0]]},
+    {title:'Паспорт станка', rows:[['n max, об/мин','2000',0],['N, кВт','11',0],['а обс, %','4',0]]}
+  ],
+  tool: [ {title:'Инструмент', rows:[['Тип','РИ — режущий',0],['Обозначение','2103-0711',1],['Наименование','Резец проходной упорный Т15К6',1],['ГОСТ','ГОСТ 18879-73',0],['Количество','1',0]]} ],
+  fixture: [ {title:'Приспособление', rows:[['Обозначение','7100-0009',1],['Наименование','Патрон трёхкулачковый',1],['ГОСТ','ГОСТ 2675-80',0]]} ],
+  person: [ {title:'Исполнитель', rows:[['Код профессии','16045',1],['Профессия','Оператор станков с ПУ',1],['Разряд','4',0],['КР','1',0],['Кшт','1',0]]} ]
+};
+const RIBBON = {
+  'Главная': [ {title:'Файл', items:['Создать','Открыть','Сохранить']}, {title:'Правка', items:['Вставить','Копировать','Отменить']}, {title:'Комплект', items:['Сформировать комплект','Предпросмотр']} ],
+  'Техпроцесс': [ {title:'Создать', items:['Операция','Переход','Комментарий']}, {title:'Ресурсы', items:['Оборудование','Оснастка','Инструмент','Исполнитель']}, {title:'Порядок', items:['Выше','Ниже','Перенумеровать']}, {title:'Шаблоны', items:['Из шаблона','Сохранить фрагмент']} ],
+  'Справочники': [ {title:'Справочники', items:['Открыть справочники','Заменить из справочника','Показать в справочнике']}, {title:'Обмен', items:['Импорт Excel','Экспорт Excel']} ],
+  'Расчёты': [ {title:'Обработка', items:['Режимы резания','Нормы времени']}, {title:'Материалы', items:['Заготовка и КИМ']} ],
+  'Документы': [ {title:'Комплект', items:['Мастер комплекта','Предпросмотр','Сформировать']}, {title:'Экспорт', items:['PDF','XLSX','Печать']} ],
+  'КОМПАС': [ {title:'Связь', items:['Подключить','Данные из модели','Данные из чертежа']}, {title:'Эскиз', items:['Лист чертежа','Открыть в КОМПАС']} ],
+  'Вид': [ {title:'Компоновка', items:['Стандартная','Нормирование','Документы']}, {title:'Панели', items:['Проверка ТП','Аналоги','Тема']} ],
+  'Переход': [ {title:'Вставить параметр', items:['Размер Alt+S','Угол Alt+A','Шероховатость Alt+R','Резьба Alt+T','Допуск формы Alt+P','Маркер Alt+M']}, {title:'Текст', items:['Из шаблона','Спецсимвол']}, {title:'Контроль', items:['Контролируемый параметр']} ]
+};
+const GLYPHS = ['M12 8v8M8 12h8','M8 9h8M8 12h8M8 15h5','M9 15l6-6M10 9h5v5','M8 12h8M12 8l4 4-4 4'];
+
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: 's2', tab: 'Текст перехода', rtab: 'Техпроцесс' }; }
+  kindOf(id) { const n = TREE.find((x) => x.id === id); return n ? n.k : 'root'; }
+  tabKind(k) { return RES[k] ? 'res' : k; }
+  select(id) { const k = this.tabKind(this.kindOf(id)); this.setState({ sel: id, tab: TABS[k][0], rtab: k === 'step' ? 'Переход' : (this.state.rtab === 'Переход' ? 'Техпроцесс' : this.state.rtab) }); }
+  renderVals() {
+    const t = (this.props.theme ?? 'Светлая') === 'Тёмная' ? DARK : LIGHT;
+    const isRibbon = (this.props.top ?? 'Лента') === 'Лента';
+    const sel = this.state.sel;
+    const node = TREE.find((x) => x.id === sel) || TREE[0];
+    const kind = this.tabKind(node.k);
+    const tabList = TABS[kind];
+    const tab = tabList.indexOf(this.state.tab) >= 0 ? this.state.tab : tabList[0];
+
+    const tree = TREE.map((n) => {
+      const on = n.id === sel;
+      const color = n.k === 'op' ? t.accent : (n.k === 'root' ? t.text2 : (n.k === 'step' ? t.text2 : t.muted));
+      return {
+        num: n.num || '', hasNum: !!n.num, label: n.label, caret: n.caret || '',
+        glyph: G[n.k], iconColor: on ? t.selText : color,
+        hasSt: !!n.st, stGlyph: ST[n.st] || '', stColor: n.st === 'ok' ? t.ok : (n.st === 'warn' ? t.warn : t.err), stLabel: STL[n.st] || '',
+        rowStyle: 'width: 100%; height: 26px; border: 0; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 0; font-size: 13px; text-align: left; background: ' + (on ? t.sel : 'transparent') + '; color: ' + (on ? t.selText : t.text) + ';',
+        barStyle: 'width: 3px; align-self: stretch; margin-right: 4px; background: ' + (n.isNew ? t.ok : 'transparent') + ';',
+        indentStyle: 'width: ' + (n.d * 18) + 'px; flex-shrink: 0;',
+        pick: () => this.select(n.id)
+      };
+    });
+
+    const tabs = tabList.map((label) => ({
+      label, pick: () => this.setState({ tab: label }),
+      style: 'border: 0; background: transparent; padding: 8px 14px; color: ' + (label === tab ? t.text : t.text2) + '; font-weight: ' + (label === tab ? 600 : 400) + '; border-bottom: 2px solid ' + (label === tab ? t.accent : 'transparent') + ';'
+    }));
+
+    const rNames = ['Главная','Техпроцесс','Справочники','Расчёты','Документы','КОМПАС','Вид'].concat(kind === 'step' ? ['Переход'] : []);
+    const rtab = rNames.indexOf(this.state.rtab) >= 0 ? this.state.rtab : 'Техпроцесс';
+    const ribbonTabs = rNames.map((label) => {
+      const on = label === rtab, ctx = label === 'Переход';
+      return { label, pick: () => this.setState({ rtab: label }),
+        style: 'border: 0; padding: 6px 14px; border-radius: 6px 6px 0 0; font-weight: ' + (on ? 600 : 400) + '; background: ' + (on ? t.panel : (ctx ? t.chipBg : 'transparent')) + '; color: ' + (ctx ? t.accent : (on ? t.text : t.text2)) + ';' };
+    });
+    const ribbonGroups = (RIBBON[rtab] || []).map((g, gi) => ({ title: g.title, items: g.items.map((label, i) => ({ label, glyph: GLYPHS[(gi + i) % GLYPHS.length] })) }));
+
+    const attrsKey = RES[node.k] ? node.k : node.k;
+    const attrs = (ATTRS[attrsKey] || ATTRS.root).map((g) => ({ title: g.title, rows: g.rows.map((r) => ({ k: r[0], v: r[1], cat: !!r[2] })) }));
+
+    const sidebar = [
+      { label:'Дерево ТП', glyph:'M4 5h6M4 12h6M4 19h6M14 5h6M14 12h6M14 19h6', on:true },
+      { label:'Панель аналогов', glyph:'M4 4h7v7H4zM13 13h7v7h-7zM13 7h4M7 13v4' },
+      { label:'Проверка по технологическим данным', glyph:'M5 12l4 4 10-10' },
+      { label:'Закладки', glyph:'M7 4h10v16l-5-4-5 4z' },
+      { label:'Контроль изменений', glyph:'M4 12a8 8 0 1 0 3-6.2M4 4v4h4' }
+    ].map((s) => ({ label: s.label, glyph: s.glyph, style: 'border: 0; width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: ' + (s.on ? t.sel : 'transparent') + '; color: ' + (s.on ? t.accent : t.text2) + ';' }));
+
+    const hlIds = { s1: ['s1','t1'], t1: ['s1','t1'], s2: ['s2','t2','k2'], t2: ['s2','t2','k2'], k2: ['s2','t2','k2'] }[sel] || [];
+    const cardRowsSrc = [
+      ['О01','1. Подрезать торец 1 в размер 120−0,5','s1'],
+      ['Т02','Резец 2102-0055 Т15К6 ГОСТ 18880-73','t1'],
+      ['Р03','ПИ 1; D 45; L 25; t 1,5; i 1; S 0,2; n 1000; v 141','s1'],
+      ['О04','2. Точить поверхность 2 ⌀40h7(−0,025) на длину 85±0,2, выдерживая Ra 1,6','s2'],
+      ['Т05','Резец 2103-0711 Т15К6 ГОСТ 18879-73; скоба 8113-0118 ⌀40h7','t2'],
+      ['Р06','ПИ 1; D 40; L 85; t 2,5; i 2; S 0,3; n 1000; v 126','s2']
+    ];
+    const cardRows = cardRowsSrc.map((r) => ({ sym: r[0], text: r[1],
+      style: 'display: grid; grid-template-columns: 48px minmax(0, 1fr); border-bottom: 1px solid #111; background: ' + (hlIds.indexOf(r[2]) >= 0 ? '#FFF1B8' : '#FFFFFF') + ';' }));
+
+    const checks = [
+      ['err','015 Фрезерная: не задано оборудование','015 Фрезерная','o15'],
+      ['warn','010, переход 1: нет режимов обработки','010 / 1.','s1'],
+      ['warn','Лист согласования: не заполнено «Н. контр.»','Вал','r'],
+      ['info','КЭ включена в комплект, у операции 015 нет эскиза','015 Фрезерная','o15']
+    ].map((c) => ({ sev: { err:'Ошибка', warn:'Предупреждение', info:'Информация' }[c[0]], icon: { err:'●', warn:'▲', info:'i' }[c[0]],
+      color: c[0] === 'err' ? t.err : (c[0] === 'warn' ? t.warn : t.accent), msg: c[1], obj: c[2], pick: () => this.select(c[3]) }));
+
+    const fullText = [];
+    TREE.forEach((n) => {
+      if (n.k === 'op') fullText.push({ text: n.num + ' ' + n.label, style: 'font-weight: 700; margin-top: 6px;' });
+      if (n.k === 'step') fullText.push({ text: n.num + ' ' + n.label, style: 'padding-left: 24px;' });
+    });
+
+    const pathParts = { root: 'Техпроцесс', op: 'Операция', step: 'Переход', machine: 'Оборудование', fixture: 'Приспособление', person: 'Исполнитель', tool: 'Инструмент' };
+
+    return {
+      t, yes: true, isRibbon, isMenu: !isRibbon,
+      ribbonTabs, ribbonGroups,
+      menuItems: ['Файл','Правка','Вид','Вставка','Инструменты','Справка'],
+      toolbar: ['Создать','Открыть','Сохранить|','Отменить','Повторить|','Операция','Переход','Оснастка|','Выше','Ниже','Перенумеровать|','Найти и заменить','Проверить ТП'].map((s, i) => ({ label: s.replace('|',''), sep: s.indexOf('|') >= 0, glyph: GLYPHS[i % GLYPHS.length] })),
+      sidebar, tree, tabs,
+      selPath: pathParts[node.k] + ': ' + (node.num ? node.num + ' ' : '') + node.label,
+      showAttrs: tab === 'Атрибуты', showStepText: tab === 'Текст перехода', showModes: tab === 'Режимы',
+      showNorm: tab === 'Нормирование', showFullText: tab === 'Текст технологии', showSketch: tab === 'Эскиз', showPreview: tab === 'Предпросмотр карт',
+      attrs,
+      chip: 'display: inline-block; padding: 0 8px; border-radius: 6px; line-height: 1.6; background: ' + t.chipBg + '; color: ' + t.accent + '; font-weight: 600;',
+      insertBtns: [['Размер','Alt+S'],['Угол','Alt+A'],['Шероховатость','Alt+R'],['Резьба','Alt+T'],['Допуск формы','Alt+P'],['Маркер','Alt+M'],['Ω Символ',''],['Ж','Полужирный']].map((b) => ({ label: b[0], hint: b[1] })),
+      params: [['Маркер','2','—'],['Размер ⌀40h7','−0,025','✓'],['Длина','85±0,2','✓'],['Шероховатость','Ra 1,6','✓']].map((p) => ({ n: p[0], v: p[1], c: p[2] })),
+      modes: [['ПИ','1'],['D, мм','40'],['L, мм','85'],['t, мм','2,5'],['i','2'],['S, мм/об','0,3'],['n, об/мин','1000'],['v, м/мин','126']].map((m) => ({ n: m[0], v: m[1] })),
+      normHead: ['Объект','То','Тв','а обс + а отл, %','Тшт','Тпз','Тшт.к'],
+      normRows: [
+        '005 Заготовительная','1,20','0,50','8','1,84','6','1,96',
+        '010 Токарная с ЧПУ','4,12','1,10','8','5,64','14','5,92',
+        '015 Фрезерная','3,60','0,90','8','4,86','12','5,10',
+        '020 Контрольная','—','5,20','8','5,62','4','5,70'
+      ],
+      fullText, cardRows, checks
+    };
+  }
+}
+</script>
+</body>
+</html>
