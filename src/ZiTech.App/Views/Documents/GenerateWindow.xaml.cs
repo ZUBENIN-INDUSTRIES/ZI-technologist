@@ -14,7 +14,7 @@ namespace ZiTech.App.Views.Documents;
 public sealed record GenerateMessageItem(string Text, bool IsWarning, bool IsError = false)
 {
     public SymbolRegular Icon => IsError ? SymbolRegular.ErrorCircle20 : IsWarning ? SymbolRegular.Warning20 : SymbolRegular.Info20;
-    public Brush Brush => IsError ? Palette.ErrorBrush : IsWarning ? Palette.WarningBrush : Palette.AccentBrush;
+    public Brush Brush => IsError ? Theme.Brush("Zs.Error") : IsWarning ? Theme.Brush("Zs.Warning") : Theme.Brush("Zs.Accent");
 }
 
 /// <summary>

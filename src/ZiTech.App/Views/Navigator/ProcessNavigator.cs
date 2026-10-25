@@ -54,23 +54,25 @@ internal sealed class NavTreeItem : TreeViewItem
         Kind = item.Kind;
         if (!Equals(_label.Text, item.Label)) _label.Text = item.Label;
         ToolTip = item.Label.Length > 40 ? item.Label : null;
-        (_icon.Symbol, _icon.Foreground) = Icon(item.Kind);
+        var (symbol, brushKey) = Icon(item.Kind);
+        _icon.Symbol = symbol;
+        _icon.SetResourceReference(SymbolIcon.ForegroundProperty, brushKey);
         _label.FontWeight = item.Kind is NavItemKind.Root or NavItemKind.Group ? FontWeights.SemiBold : FontWeights.Normal;
     }
 
-    /// <summary>Иконка по типу узла (цвета — только из палитры).</summary>
-    public static (SymbolRegular, Brush) Icon(NavItemKind kind) => kind switch
+    /// <summary>Иконка по типу узла и ключ ресурса её цвета (<c>Zs.*</c>, меняется с темой).</summary>
+    public static (SymbolRegular Symbol, string BrushKey) Icon(NavItemKind kind) => kind switch
     {
-        NavItemKind.Root => (SymbolRegular.DocumentBulletList24, Palette.TextBrush),
-        NavItemKind.Instruction => (SymbolRegular.BookInformation24, Palette.WarningBrush),
-        NavItemKind.Operation => (SymbolRegular.Wrench24, Palette.ErrorBrush),
-        NavItemKind.Step => (SymbolRegular.TextBulletListLtr24, Palette.AccentBrush),
-        NavItemKind.Comment => (SymbolRegular.Comment24, Palette.TextSecondaryBrush),
-        NavItemKind.Resources => (SymbolRegular.Toolbox24, Palette.TextSecondaryBrush),
-        NavItemKind.Equipment => (SymbolRegular.BuildingFactory24, Palette.SuccessBrush),
-        NavItemKind.Worker => (SymbolRegular.Person24, Palette.SuccessBrush),
-        NavItemKind.Tooling => (SymbolRegular.Ruler24, Palette.SuccessBrush),
-        _ => (SymbolRegular.Folder24, Palette.TextSecondaryBrush),
+        NavItemKind.Root => (SymbolRegular.DocumentBulletList24, "Zs.Text"),
+        NavItemKind.Instruction => (SymbolRegular.BookInformation24, "Zs.Warning"),
+        NavItemKind.Operation => (SymbolRegular.Wrench24, "Zs.Error"),
+        NavItemKind.Step => (SymbolRegular.TextBulletListLtr24, "Zs.Accent"),
+        NavItemKind.Comment => (SymbolRegular.Comment24, "Zs.TextSecondary"),
+        NavItemKind.Resources => (SymbolRegular.Toolbox24, "Zs.TextSecondary"),
+        NavItemKind.Equipment => (SymbolRegular.BuildingFactory24, "Zs.Success"),
+        NavItemKind.Worker => (SymbolRegular.Person24, "Zs.Success"),
+        NavItemKind.Tooling => (SymbolRegular.Ruler24, "Zs.Success"),
+        _ => (SymbolRegular.Folder24, "Zs.TextSecondary"),
     };
 }
 
@@ -125,7 +127,7 @@ public sealed class ProcessNavigator : Grid, IDisposable
         Children.Add(bar);
 
         // ── Дерево ──
-        _tree.Background = Palette.PanelBrush;
+        _tree.SetResourceReference(Control.BackgroundProperty, "Zs.Panel");
         _tree.BorderThickness = new Thickness(0);
         _tree.AllowDrop = true;
         SetRow(_tree, 2);

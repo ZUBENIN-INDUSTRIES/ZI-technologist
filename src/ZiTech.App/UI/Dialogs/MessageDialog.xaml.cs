@@ -22,12 +22,12 @@ public partial class MessageDialog : FluentWindow
         d.TitleText.Text = title;
         d.BodyText.Text = text;
         d.KindIcon.Symbol = icon;
-        d.KindIcon.Foreground = icon switch
+        d.KindIcon.SetResourceReference(ForegroundProperty, icon switch
         {
-            SymbolRegular.ErrorCircle24 => Palette.ErrorBrush,
-            SymbolRegular.Warning24 => Palette.WarningBrush,
-            _ => Palette.AccentBrush,
-        };
+            SymbolRegular.ErrorCircle24 => "Zs.Error",
+            SymbolRegular.Warning24 => "Zs.Warning",
+            _ => "Zs.Accent",
+        });
         for (var i = 0; i < buttons.Count; i++)
         {
             var index = i;

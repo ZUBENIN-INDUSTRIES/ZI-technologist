@@ -34,11 +34,9 @@ internal sealed class SuggestPopup : IDisposable
         {
             MaxHeight = 220,
             MinWidth = 160,
-            Background = Palette.PanelBrush,
-            Foreground = Palette.TextBrush,
-            BorderBrush = Palette.BorderBrush,
             BorderThickness = new Thickness(1),
         };
+        _list.Themed(Control.BackgroundProperty, "Zs.Panel").Themed(Control.ForegroundProperty, "Zs.Text").Themed(Control.BorderBrushProperty, "Zs.Border");
         _list.PreviewMouseLeftButtonUp += (_, e) =>
         {
             if (ItemsControl.ContainerFromElement(_list, (DependencyObject)e.OriginalSource) is ListBoxItem) Accept();

@@ -179,13 +179,13 @@ public sealed class DocumentView : Grid, IDisposable
     {
         var text = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
         var sp = new StackPanel { Orientation = Orientation.Horizontal };
-        sp.Children.Add(new SymbolIcon { Symbol = SymbolRegular.LockClosed16, FontSize = 16, Foreground = Palette.WarningBrush, Margin = new Thickness(0, 0, 8, 0) });
-        sp.Children.Add(new TextBlock { Text = "Только чтение", FontWeight = FontWeights.SemiBold, Foreground = Palette.WarningBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
+        sp.Children.Add(new SymbolIcon { Symbol = SymbolRegular.LockClosed16, FontSize = 16, Margin = new Thickness(0, 0, 8, 0) }
+            .Themed(SymbolIcon.ForegroundProperty, "Zs.Warning"));
+        sp.Children.Add(new TextBlock { Text = "Только чтение", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) }
+            .Themed(TextBlock.ForegroundProperty, "Zs.Warning"));
         sp.Children.Add(text);
         var b = new Border
         {
-            Background = Palette.RaisedBrush,
-            BorderBrush = Palette.BorderBrush,
             BorderThickness = new Thickness(1),
             CornerRadius = Theme.RadiusControl,
             Padding = new Thickness(12, 6, 12, 6),
@@ -193,6 +193,8 @@ public sealed class DocumentView : Grid, IDisposable
             Child = sp,
             Tag = text,
         };
+        b.SetResourceReference(Border.BackgroundProperty, "Zs.Raised");
+        b.SetResourceReference(Border.BorderBrushProperty, "Zs.Border");
         return b;
     }
 

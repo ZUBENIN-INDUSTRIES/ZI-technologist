@@ -2,103 +2,100 @@ using System.Windows.Media;
 
 namespace ZiTech.App.UI.Effects;
 
+/// <summary>Тема интерфейса: тёмная (по умолчанию) или светлая.</summary>
+public enum UiTheme { Dark, Light }
+
+/// <summary>Цвета одной темы. XAML берёт их через ресурсы <c>Zs.*</c> (<see cref="Theme.Apply"/>), код — через <see cref="Theme.Brush"/>.</summary>
+public sealed record PaletteColors(
+    Color Window, Color Panel, Color Raised, Color RaisedHover, Color Input, Color Border,
+    Color Text, Color TextSecondary, Color TextDisabled, Color Muted,
+    Color Accent, Color AccentHover, Color AccentPressed, Color AccentSelection, Color OnAccent,
+    Color Selection, Color ChipBg, Color Success, Color Warning, Color Error, Color Scrim, Color GridLine);
+
 /// <summary>
-/// Палитра ZI-scope: тёмная тема Google Gemini (история 34) — почти чёрный тёплый фон,
-/// мягкий голубой акцент, приглушённые пастельные статусы.
-/// Единственный источник цветов интерфейса: XAML берёт их через ресурсы <c>Zs.*</c> из Effects.xaml,
-/// тема WPF-UI перекрашивается в <see cref="Theme.Apply"/>.
+/// Палитры ZI-scope. Тёмная — Google Gemini (почти чёрный тёплый фон, голубой акцент, пастельные статусы);
+/// светлая — из макета <c>mockup/Main.dc.html</c> (LIGHT). Единственный источник цветов интерфейса.
 /// </summary>
 public static class Palette
 {
-    // ── Поверхности ──
-    /// <summary>Фон окна.</summary>
-    public static readonly Color Window = Color.FromRgb(0x13, 0x13, 0x14);
-    /// <summary>Панели и карточки.</summary>
-    public static readonly Color Panel = Color.FromRgb(0x1E, 0x1F, 0x20);
-    /// <summary>Приподнятые элементы: кнопки, плитки, наведение на строки.</summary>
-    public static readonly Color Raised = Color.FromRgb(0x28, 0x2A, 0x2C);
-    /// <summary>Наведение на приподнятый элемент.</summary>
-    public static readonly Color RaisedHover = Color.FromRgb(0x33, 0x35, 0x37);
-    /// <summary>Поля ввода и «колодцы» (превью, гистограмма); отличаются от панели границей.</summary>
-    public static readonly Color Input = Panel;
-    /// <summary>Границы и разделители.</summary>
-    public static readonly Color Border = Color.FromRgb(0x44, 0x47, 0x46);
+    private static readonly Color DarkWindow = Rgb(0x13, 0x13, 0x14);
+    private static readonly Color DarkText = Rgb(0xE3, 0xE3, 0xE3);
+    private static readonly Color DarkAccent = Rgb(0xA8, 0xC7, 0xFA);
 
-    // ── Текст ──
-    public static readonly Color Text = Color.FromRgb(0xE3, 0xE3, 0xE3);
-    public static readonly Color TextSecondary = Color.FromRgb(0xC4, 0xC7, 0xC5);
-    /// <summary>Приглушённый текст: подписи, отключённое, подсказки.</summary>
-    public static readonly Color TextDisabled = Color.FromRgb(0x8E, 0x91, 0x8F);
+    /// <summary>Тёмная тема (Gemini).</summary>
+    public static PaletteColors Dark { get; } = new(
+        Window: DarkWindow,
+        Panel: Rgb(0x1E, 0x1F, 0x20),
+        Raised: Rgb(0x28, 0x2A, 0x2C),
+        RaisedHover: Rgb(0x33, 0x35, 0x37),
+        Input: Rgb(0x1E, 0x1F, 0x20),          // как панель: поля отличаются границей
+        Border: Rgb(0x44, 0x47, 0x46),
+        Text: DarkText,
+        TextSecondary: Rgb(0xC4, 0xC7, 0xC5),
+        TextDisabled: Rgb(0x8E, 0x91, 0x8F),
+        Muted: Rgb(0xA0, 0xA3, 0xA1),
+        Accent: DarkAccent,
+        AccentHover: Rgb(0xBA, 0xD3, 0xFB),
+        AccentPressed: Rgb(0x93, 0xB7, 0xF3),
+        AccentSelection: WithAlpha(DarkAccent, 0.16),
+        OnAccent: Rgb(0x06, 0x2E, 0x6F),
+        Selection: WithAlpha(DarkAccent, 0.18),
+        ChipBg: WithAlpha(DarkAccent, 0.16),
+        Success: Rgb(0x6D, 0xD5, 0x8C),
+        Warning: Rgb(0xFD, 0xD6, 0x63),
+        Error: Rgb(0xF2, 0xB8, 0xB5),
+        Scrim: WithAlpha(DarkWindow, 0.85),
+        GridLine: WithAlpha(DarkText, 0.08));
 
-    // ── Акцент: голубой Gemini ──
-    public static readonly Color Accent = Color.FromRgb(0xA8, 0xC7, 0xFA);
-    public static readonly Color AccentHover = Color.FromRgb(0xBA, 0xD3, 0xFB);
-    public static readonly Color AccentPressed = Color.FromRgb(0x93, 0xB7, 0xF3);
-    /// <summary>Текст и иконки на заливке акцентом (основная кнопка, бегунок переключателя).</summary>
-    public static readonly Color OnAccent = Color.FromRgb(0x06, 0x2E, 0x6F);
-    /// <summary>Фон выделения: акцент с α 0.16.</summary>
-    public static readonly Color AccentSelection = WithAlpha(Accent, 0.16);
-
-    // ── Статусы ──
-    public static readonly Color Success = Color.FromRgb(0x6D, 0xD5, 0x8C);
-    public static readonly Color Warning = Color.FromRgb(0xFD, 0xD6, 0x63);
-    public static readonly Color Error = Color.FromRgb(0xF2, 0xB8, 0xB5);
-
-    // ── Полупрозрачные слои ──
-    /// <summary>Плашки поверх превью и миниатюр (зум, подписи плиток): фон окна α 0.85.</summary>
-    public static readonly Color Scrim = WithAlpha(Window, 0.85);
-    /// <summary>Тонкие линии сетки на графиках: основной текст α 0.08.</summary>
-    public static readonly Color GridLine = WithAlpha(Text, 0.08);
+    private static readonly Color LightWindow = Rgb(0xEE, 0xF0, 0xF3);
+    private static readonly Color LightRaised = Rgb(0xF3, 0xF5, 0xF8);
+    private static readonly Color LightBorder = Rgb(0xD6, 0xD9, 0xDE);
+    private static readonly Color LightText = Rgb(0x1B, 0x1C, 0x1D);
+    private static readonly Color LightMuted = Rgb(0x5F, 0x63, 0x68);
+    private static readonly Color LightAccent = Rgb(0x0B, 0x57, 0xD0);
+    private static readonly Color LightSelection = Rgb(0xD3, 0xE3, 0xFD);
 
     /// <summary>
-    /// Цвет линий измерений на самом изображении (превью и файл). Это не цвет интерфейса:
-    /// яркий голубой нужен, чтобы линия читалась на любом препарате.
+    /// Светлая тема макета. Цвета, которых в макете нет (наведение, нажатие, отключённый текст),
+    /// получены смешением цветов макета, а не придуманы.
     /// </summary>
-    public static readonly Color Cyan = Color.FromRgb(0x06, 0xB6, 0xD4);
+    public static PaletteColors Light { get; } = new(
+        Window: LightWindow,
+        Panel: Rgb(0xFF, 0xFF, 0xFF),
+        Raised: LightRaised,
+        RaisedHover: Mix(LightRaised, LightBorder, 0.5),
+        Input: Rgb(0xFF, 0xFF, 0xFF),
+        Border: LightBorder,
+        Text: LightText,
+        TextSecondary: Rgb(0x3C, 0x40, 0x43),
+        TextDisabled: Mix(LightMuted, LightBorder, 0.5),
+        Muted: LightMuted,
+        Accent: LightAccent,
+        AccentHover: Mix(LightAccent, LightText, 0.15),
+        AccentPressed: Mix(LightAccent, LightText, 0.3),
+        AccentSelection: LightSelection,
+        OnAccent: Rgb(0xFF, 0xFF, 0xFF),
+        Selection: LightSelection,
+        ChipBg: Rgb(0xE8, 0xF0, 0xFE),
+        Success: Rgb(0x18, 0x80, 0x38),
+        Warning: Rgb(0x9A, 0x5B, 0x00),
+        Error: Rgb(0xC5, 0x22, 0x1F),
+        Scrim: WithAlpha(LightWindow, 0.85),
+        GridLine: WithAlpha(LightText, 0.08));
 
-    // ── Цвета каналов и секторов (гистограммы, кривая, HSL) — мягкие тона Google ──
-    /// <summary>Общий канал (яркость) на графиках.</summary>
-    public static readonly Color ChannelMaster = Text;
-    public static readonly Color ChannelRed = Color.FromRgb(0xF2, 0x8B, 0x82);
-    public static readonly Color ChannelGreen = Color.FromRgb(0x81, 0xC9, 0x95);
-    public static readonly Color ChannelBlue = Color.FromRgb(0x8A, 0xB4, 0xF8);
-    /// <summary>Каналы по индексу: 0 — общий, 1 — R, 2 — G, 3 — B.</summary>
-    public static readonly IReadOnlyList<Color> Channels = [ChannelMaster, ChannelRed, ChannelGreen, ChannelBlue];
+    /// <summary>Палитра текущей темы (<see cref="Theme.Current"/>).</summary>
+    public static PaletteColors Current => For(Theme.Current);
 
-    // Оттенки HSL, которых нет среди каналов и статусов
-    private static readonly Color HueOrange = Color.FromRgb(0xFC, 0xAD, 0x70);
-    private static readonly Color HueAqua = Color.FromRgb(0x78, 0xD9, 0xEC);
-    private static readonly Color HuePurple = Color.FromRgb(0xC5, 0x8A, 0xF9);
-    private static readonly Color HueMagenta = Color.FromRgb(0xFF, 0x8B, 0xCB);
-
-    /// <summary>8 секторов HSL в порядке DeepColor.Hsl: красный, оранжевый, жёлтый, зелёный, голубой, синий, фиолетовый, пурпурный.</summary>
-    public static readonly IReadOnlyList<Color> HslSectors =
-        [ChannelRed, HueOrange, Warning, ChannelGreen, HueAqua, ChannelBlue, HuePurple, HueMagenta];
-
-    // ── Готовые кисти (заморожены, можно из любого потока) ──
-    public static readonly SolidColorBrush WindowBrush = Frozen(Window);
-    public static readonly SolidColorBrush PanelBrush = Frozen(Panel);
-    public static readonly SolidColorBrush RaisedBrush = Frozen(Raised);
-    public static readonly SolidColorBrush RaisedHoverBrush = Frozen(RaisedHover);
-    public static readonly SolidColorBrush InputBrush = Frozen(Input);
-    public static readonly SolidColorBrush BorderBrush = Frozen(Border);
-    public static readonly SolidColorBrush TextBrush = Frozen(Text);
-    public static readonly SolidColorBrush TextSecondaryBrush = Frozen(TextSecondary);
-    public static readonly SolidColorBrush TextDisabledBrush = Frozen(TextDisabled);
-    public static readonly SolidColorBrush AccentBrush = Frozen(Accent);
-    public static readonly SolidColorBrush AccentHoverBrush = Frozen(AccentHover);
-    public static readonly SolidColorBrush AccentPressedBrush = Frozen(AccentPressed);
-    public static readonly SolidColorBrush AccentSelectionBrush = Frozen(AccentSelection);
-    public static readonly SolidColorBrush OnAccentBrush = Frozen(OnAccent);
-    /// <summary>Подложка подсказки клавиши на акцентной кнопке: цвет текста на акценте α 0.12.</summary>
-    public static readonly SolidColorBrush OnAccentSubtleBrush = Frozen(WithAlpha(OnAccent, 0.12));
-    public static readonly SolidColorBrush SuccessBrush = Frozen(Success);
-    public static readonly SolidColorBrush WarningBrush = Frozen(Warning);
-    public static readonly SolidColorBrush ErrorBrush = Frozen(Error);
-    public static readonly SolidColorBrush ScrimBrush = Frozen(Scrim);
-    public static readonly SolidColorBrush GridLineBrush = Frozen(GridLine);
+    public static PaletteColors For(UiTheme theme) => theme == UiTheme.Light ? Light : Dark;
 
     public static Color WithAlpha(Color c, double a) => Color.FromArgb((byte)Math.Round(Math.Clamp(a, 0, 1) * 255), c.R, c.G, c.B);
+
+    /// <summary>Смесь двух цветов: <paramref name="t"/> = 0 — первый, 1 — второй.</summary>
+    public static Color Mix(Color a, Color b, double t)
+    {
+        byte M(byte x, byte y) => (byte)Math.Round(x + (y - x) * Math.Clamp(t, 0, 1));
+        return Color.FromArgb(M(a.A, b.A), M(a.R, b.R), M(a.G, b.G), M(a.B, b.B));
+    }
 
     public static SolidColorBrush Frozen(Color c)
     {
@@ -106,4 +103,6 @@ public static class Palette
         b.Freeze();
         return b;
     }
+
+    private static Color Rgb(byte r, byte g, byte b) => Color.FromRgb(r, g, b);
 }

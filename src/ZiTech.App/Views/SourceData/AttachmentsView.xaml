@@ -4,7 +4,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:ed="clr-namespace:ZiTech.App.Views.Editors"
              xmlns:local="clr-namespace:ZiTech.App.Views.SourceData"
-             Foreground="{StaticResource Zs.Text}">
+             Foreground="{DynamicResource Zs.Text}">
     <Grid Margin="0,8,0,0">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="260" MinWidth="160"/>
@@ -38,7 +38,7 @@
             <Grid>
                 <Image Source="{Binding Preview}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
                        Visibility="{Binding HasPreview, Converter={x:Static ed:BoolToVisible.Instance}}"/>
-                <ui:SymbolIcon Symbol="Image24" FontSize="48" Foreground="{StaticResource Zs.TextDisabled}"
+                <ui:SymbolIcon Symbol="Image24" FontSize="48" Foreground="{DynamicResource Zs.TextDisabled}"
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                Visibility="{Binding HasPreview, Converter={x:Static local:NotVisible.Instance}}"/>
             </Grid>

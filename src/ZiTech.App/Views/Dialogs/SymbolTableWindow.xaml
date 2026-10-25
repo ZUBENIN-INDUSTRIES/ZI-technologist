@@ -8,9 +8,9 @@
                  ResizeMode="CanResize" ShowInTaskbar="False"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="None" WindowCornerPreference="Round"
                  WindowStartupLocation="CenterOwner"
-                 Background="{StaticResource Zs.Panel}"
-                 Foreground="{StaticResource Zs.Text}"
-                 FontFamily="{StaticResource Zs.Font}" FontSize="13">
+                 Background="{DynamicResource Zs.Panel}"
+                 Foreground="{DynamicResource Zs.Text}"
+                 FontFamily="{StaticResource Zs.Font}" FontSize="{DynamicResource ControlContentThemeFontSize}">
     <ui:FluentWindow.Resources>
         <!-- Ячейка символа -->
         <Style x:Key="Cell" TargetType="Button">
@@ -19,13 +19,13 @@
             <Setter Property="Margin" Value="2"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="FontSize" Value="17"/>
-            <Setter Property="Background" Value="{StaticResource Zs.Raised}"/>
-            <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource Zs.Border}"/>
+            <Setter Property="Background" Value="{DynamicResource Zs.Raised}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
     </ui:FluentWindow.Resources>
-    <Grid Background="{StaticResource Zs.Panel}">
+    <Grid Background="{DynamicResource Zs.Panel}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -66,7 +66,7 @@
             </ScrollViewer>
             <Border Grid.Column="1" Style="{StaticResource ZsGroup}" Margin="12,0,0,0" VerticalAlignment="Top" Padding="8,12">
                 <StackPanel>
-                    <TextBlock Text="{Binding Selected}" FontSize="64" HorizontalAlignment="Center" Foreground="{StaticResource Zs.Accent}"/>
+                    <TextBlock Text="{Binding Selected}" FontSize="64" HorizontalAlignment="Center" Foreground="{DynamicResource Zs.Accent}"/>
                     <TextBlock Text="{Binding Code}" Style="{StaticResource MutedText}" HorizontalAlignment="Center"/>
                 </StackPanel>
             </Border>

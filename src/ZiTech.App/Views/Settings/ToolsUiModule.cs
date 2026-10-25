@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Wpf.Ui.Controls;
 using ZiTech.App.Shell;
+using ZiTech.App.UI.Effects;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Check;
 using ZiTech.App.Views.Search;
@@ -23,7 +24,7 @@ public static class ToolsUiModule
     }
 }
 
-/// <summary>«Сервис → Настройки»; при создании применяет размер шрифта интерфейса из settings.json.</summary>
+/// <summary>«Сервис → Настройки» и «Сервис → Тема»; при создании применяет тему и размер шрифта из settings.json.</summary>
 internal sealed class SettingsRibbon : IRibbonContributor
 {
     private readonly SettingsApplier _applier;
@@ -33,7 +34,7 @@ internal sealed class SettingsRibbon : IRibbonContributor
     {
         _applier = applier;
         _shell = shell;
-        applier.ApplyFont();
+        applier.ApplyAppearance();
     }
 
     public IEnumerable<RibbonItem> GetItems()
@@ -41,7 +42,19 @@ internal sealed class SettingsRibbon : IRibbonContributor
         yield return new RibbonItem(RibbonTabs.Service, "Программа", "Настройки", SymbolRegular.Settings24,
             new ShellCommand(Open))
         {
-            Id = "service.settings", ToolTip = "Шрифт, папки, автосохранение, размеры в картах, предприятие, КОМПАС",
+            Id = "service.settings", ToolTip = "Тема, шрифт, папки, автосохранение, размеры в картах, предприятие, КОМПАС",
+        };
+        yield return new RibbonItem(RibbonTabs.Service, "Программа", "Тема", SymbolRegular.DarkTheme24,
+            new ShellCommand(() => _applier.SetTheme(Theme.Current == UiTheme.Dark ? UiTheme.Light : UiTheme.Dark)))
+        {
+            Id = "service.theme", Order = 1, ToolTip = "Тёмная или светлая тема; меняется сразу и запоминается",
+            MenuItems =
+            [
+                new RibbonItem(RibbonTabs.Service, "Программа", "Тёмная", SymbolRegular.WeatherMoon24,
+                    new ShellCommand(() => _applier.SetTheme(UiTheme.Dark))) { Id = "service.theme.dark" },
+                new RibbonItem(RibbonTabs.Service, "Программа", "Светлая", SymbolRegular.WeatherSunny24,
+                    new ShellCommand(() => _applier.SetTheme(UiTheme.Light))) { Id = "service.theme.light" },
+            ],
         };
     }
 

@@ -7,10 +7,10 @@
                  ResizeMode="NoResize" ShowInTaskbar="False"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="None" WindowCornerPreference="Round"
                  WindowStartupLocation="CenterOwner"
-                 Background="{StaticResource Zs.Panel}"
-                 Foreground="{StaticResource Zs.Text}"
-                 FontFamily="{StaticResource Zs.Font}" FontSize="13">
-    <Grid Background="{StaticResource Zs.Panel}">
+                 Background="{DynamicResource Zs.Panel}"
+                 Foreground="{DynamicResource Zs.Text}"
+                 FontFamily="{StaticResource Zs.Font}" FontSize="{DynamicResource ControlContentThemeFontSize}">
+    <Grid Background="{DynamicResource Zs.Panel}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -84,7 +84,7 @@
         </TabControl>
 
         <Grid Grid.Row="2" Margin="20,0,20,18">
-            <TextBlock x:Name="ErrorText" Foreground="{StaticResource Zs.Error}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Zs.Error}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="OkButton" Content="ОК" MinWidth="96" Height="34" IsDefault="True" IsEnabled="False"
                         Style="{StaticResource ZsPrimaryButton}" Click="OnOk"/>

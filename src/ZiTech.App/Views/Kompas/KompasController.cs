@@ -149,7 +149,7 @@ internal sealed class KompasStatusItem(IKompasBridge bridge) : IStatusBarItemPro
         {
             text.Text = bridge.StatusText;
             var key = bridge.IsConnected ? "Zs.Success" : bridge.IsAvailable ? "Zs.TextSecondary" : "Zs.Warning";
-            dot.Fill = panel.TryFindResource(key) as Brush ?? Brushes.Gray;
+            dot.SetResourceReference(Shape.FillProperty, key);
             panel.ToolTip = bridge.LastError;
         }
         void OnChanged(object? s, EventArgs e) => panel.Dispatcher.BeginInvoke(Update);

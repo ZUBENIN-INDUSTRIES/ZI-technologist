@@ -168,7 +168,7 @@ public sealed class PageVisual : FrameworkElement
     private void DrawHighlight(DrawingContext dc, Page page)
     {
         if (_highlight.Count == 0) return;
-        var brush = new SolidColorBrush(Color.FromArgb(0x55, Palette.Accent.R, Palette.Accent.G, Palette.Accent.B));
+        var brush = new SolidColorBrush(Color.FromArgb(0x55, Palette.Current.Accent.R, Palette.Current.Accent.G, Palette.Current.Accent.B));
         brush.Freeze();
         foreach (var rect in HighlightRects(page, _highlight))
             dc.DrawRectangle(brush, null, rect);

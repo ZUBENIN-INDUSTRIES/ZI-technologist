@@ -7,6 +7,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using Wpf.Ui.Controls;
 using ZiTech.App.Shell;
+using ZiTech.App.UI.Effects;
 using ZiTech.App.UI.Ribbon;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Document;
@@ -129,8 +130,10 @@ public partial class MainWindow : FluentWindow
         AddStatus(path);
 
         var ro = new StackPanel { Orientation = Orientation.Horizontal };
-        ro.Children.Add(new SymbolIcon { Symbol = SymbolRegular.LockClosed16, FontSize = 14, Foreground = (System.Windows.Media.Brush)FindResource("Zs.Warning"), Margin = new Thickness(0, 0, 6, 0) });
-        ro.Children.Add(new TextBlock { Text = "Только чтение", Style = (Style)FindResource("ZsStatusText"), Foreground = (System.Windows.Media.Brush)FindResource("Zs.Warning") });
+        ro.Children.Add(new SymbolIcon { Symbol = SymbolRegular.LockClosed16, FontSize = 14, Margin = new Thickness(0, 0, 6, 0) }
+            .Themed(SymbolIcon.ForegroundProperty, "Zs.Warning"));
+        ro.Children.Add(new TextBlock { Text = "Только чтение", Style = (Style)FindResource("ZsStatusText") }
+            .Themed(TextBlock.ForegroundProperty, "Zs.Warning"));
         ro.SetBinding(VisibilityProperty, new Binding("ActiveDocument.IsReadOnly") { Converter = (IValueConverter)FindResource("BoolToVis"), FallbackValue = Visibility.Collapsed });
         AddStatus(ro, divider: true);
 
@@ -142,7 +145,8 @@ public partial class MainWindow : FluentWindow
     {
         if (divider && StatusItems.Children.Count > 0)
         {
-            var line = new System.Windows.Shapes.Rectangle { Width = 1, Margin = new Thickness(12, 7, 12, 7), Fill = (System.Windows.Media.Brush)FindResource("Zs.Border") };
+            var line = new System.Windows.Shapes.Rectangle { Width = 1, Margin = new Thickness(12, 7, 12, 7) }
+                .Themed(System.Windows.Shapes.Shape.FillProperty, "Zs.Border");
             line.SetBinding(VisibilityProperty, new Binding(nameof(Visibility)) { Source = element });
             StatusItems.Children.Add(line);
         }

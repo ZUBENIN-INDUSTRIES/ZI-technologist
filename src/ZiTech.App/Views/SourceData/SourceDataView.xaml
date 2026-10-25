@@ -4,7 +4,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:ed="clr-namespace:ZiTech.App.Views.Editors"
              xmlns:local="clr-namespace:ZiTech.App.Views.SourceData"
-             Foreground="{StaticResource Zs.Text}">
+             Foreground="{DynamicResource Zs.Text}">
     <Grid Margin="0,4,0,0">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" MinHeight="120"/>

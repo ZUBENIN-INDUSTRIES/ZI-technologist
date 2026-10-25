@@ -8,9 +8,9 @@
                  ResizeMode="NoResize" ShowInTaskbar="False"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="None" WindowCornerPreference="Round"
                  WindowStartupLocation="CenterOwner"
-                 Background="{StaticResource Zs.Panel}"
-                 Foreground="{StaticResource Zs.Text}"
-                 FontFamily="{StaticResource Zs.Font}" FontSize="13">
+                 Background="{DynamicResource Zs.Panel}"
+                 Foreground="{DynamicResource Zs.Text}"
+                 FontFamily="{StaticResource Zs.Font}" FontSize="{DynamicResource ControlContentThemeFontSize}">
     <!-- Диалоги объектов текста перехода: поля — шаблоны по типу ViewModel, внизу крупный предпросмотр. -->
     <ui:FluentWindow.Resources>
         <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
@@ -106,7 +106,7 @@
                         <ListBox ItemsSource="{Binding Grades}" SelectedItem="{Binding SelectedGrade}" Height="120"/>
                     </StackPanel>
                 </Grid>
-                <TextBlock Text="{Binding GradeNotice}" Foreground="{StaticResource Zs.Warning}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                <TextBlock Text="{Binding GradeNotice}" Foreground="{DynamicResource Zs.Warning}" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
                 <TextBlock Text="ОТКЛОНЕНИЯ, мм" Style="{StaticResource Section}"/>
                 <Grid>
@@ -365,7 +365,7 @@
         </DataTemplate>
     </ui:FluentWindow.Resources>
 
-    <Grid Background="{StaticResource Zs.Panel}">
+    <Grid Background="{DynamicResource Zs.Panel}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -384,12 +384,12 @@
         <Border Grid.Row="2" Style="{StaticResource ZsGroup}" Margin="20,4,20,10" Padding="16,10">
             <StackPanel>
                 <TextBlock Text="ПРЕДПРОСМОТР" Style="{StaticResource ZsSectionLabel}"/>
-                <TextBlock x:Name="PreviewText" Text="{Binding Preview}" FontSize="22" Foreground="{StaticResource Zs.Accent}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                <TextBlock x:Name="PreviewText" Text="{Binding Preview}" FontSize="22" Foreground="{DynamicResource Zs.Accent}" TextWrapping="Wrap" Margin="0,4,0,0"/>
             </StackPanel>
         </Border>
 
         <Grid Grid.Row="3" Margin="20,0,20,18">
-            <TextBlock Text="{Binding Error}" Foreground="{StaticResource Zs.Error}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,220,0"/>
+            <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Zs.Error}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,220,0"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="OkButton" Content="ОК" MinWidth="96" Height="34" IsDefault="True" IsEnabled="{Binding CanAccept}"
                         Style="{StaticResource ZsPrimaryButton}" Click="OnOk"/>

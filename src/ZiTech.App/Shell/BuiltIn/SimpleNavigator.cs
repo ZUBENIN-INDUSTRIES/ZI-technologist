@@ -26,7 +26,7 @@ public sealed class SimpleNavigator : TreeView, IDisposable
     public SimpleNavigator(DocumentViewModel doc)
     {
         _doc = doc;
-        Background = Palette.PanelBrush;
+        SetResourceReference(BackgroundProperty, "Zs.Panel");
         BorderThickness = new Thickness(0);
         _doc.Changed += OnChanged;
         SelectedItemChanged += (_, e) =>
@@ -83,7 +83,9 @@ public sealed class SimpleNavigator : TreeView, IDisposable
     private static TreeViewItem Item(string text, SymbolRegular icon, object tag)
     {
         var header = new StackPanel { Orientation = Orientation.Horizontal };
-        header.Children.Add(new SymbolIcon { Symbol = icon, FontSize = 16, Margin = new Thickness(0, 0, 8, 0), Foreground = Palette.TextSecondaryBrush });
+        var symbol = new SymbolIcon { Symbol = icon, FontSize = 16, Margin = new Thickness(0, 0, 8, 0) };
+        symbol.SetResourceReference(SymbolIcon.ForegroundProperty, "Zs.TextSecondary");
+        header.Children.Add(symbol);
         header.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
         return new TreeViewItem { Header = header, Tag = tag };
     }

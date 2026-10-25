@@ -71,8 +71,8 @@ public sealed class PreviewView : Grid, IDisposable
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = sheet,
-            Background = Palette.WindowBrush,
         };
+        _scroll.SetResourceReference(Control.BackgroundProperty, "Zs.Window");
         SetRow(_scroll, 1);
         Children.Add(_scroll);
 
@@ -106,12 +106,11 @@ public sealed class PreviewView : Grid, IDisposable
         return b;
     }
 
-    private static Border Separator() => new()
+    private static Border Separator() => new Border
     {
         Width = 1,
         Margin = new Thickness(6, 4, 6, 4),
-        Background = Palette.BorderBrush,
-    };
+    }.Themed(Border.BackgroundProperty, "Zs.Border");
 
     private void RefreshNow()
     {
@@ -148,7 +147,8 @@ public sealed class PreviewView : Grid, IDisposable
         _prev.IsEnabled = _vm.CanPrev;
         _next.IsEnabled = _vm.CanNext;
         _status.Text = _vm.Status;
-        _highlight.Background = _vm.Highlight ? Palette.AccentSelectionBrush : Brushes.Transparent;
+        if (_vm.Highlight) _highlight.SetResourceReference(Control.BackgroundProperty, "Zs.AccentSelection");
+        else _highlight.Background = Brushes.Transparent;
         ApplyFit();
     }
 

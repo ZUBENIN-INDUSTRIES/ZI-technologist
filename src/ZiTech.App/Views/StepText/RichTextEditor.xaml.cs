@@ -4,6 +4,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using ZiTech.App.UI.Effects;
 using ZiTech.App.Views.Dialogs;
 using ZiTech.Core.Text;
 
@@ -123,7 +124,6 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
 
     // ── Объекты ──
 
-    private Brush Accent => TryFindResource("Zs.Accent") as Brush ?? Brushes.SteelBlue;
 
     /// <summary>Элемент объекта: синий текст (рамка, подчёркивание), двойной щелчок — правка.</summary>
     private InlineUIContainer CreateObjectInline(InlineObject o, TextPointer? at)
@@ -131,15 +131,15 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
         var tb = new TextBlock
         {
             Text = o.Render(new TextRenderOptions()),
-            Foreground = Accent,
             Cursor = Cursors.Hand,
             ToolTip = $"{RichTextOps.KindTitle(o)}{(string.IsNullOrEmpty(o.ParamName) ? "" : " " + o.ParamName)} — двойной щелчок: правка",
             FontSize = Box.FontSize,
             FontFamily = Box.FontFamily,
         };
+        tb.SetResourceReference(TextBlock.ForegroundProperty, "Zs.Accent");
         if (o is MeasureObject { Underlined: true }) tb.TextDecorations = TextDecorations.Underline;
         UIElement child = o is MeasureObject { Framed: true }
-            ? new Border { BorderBrush = Accent, BorderThickness = new Thickness(1), Padding = new Thickness(2, 0, 2, 0), Child = tb }
+            ? new Border { BorderThickness = new Thickness(1), Padding = new Thickness(2, 0, 2, 0), Child = tb }.Themed(Border.BorderBrushProperty, "Zs.Accent")
             : tb;
         var container = at is null ? new InlineUIContainer(child) : new InlineUIContainer(child, at);
         container.Tag = o;

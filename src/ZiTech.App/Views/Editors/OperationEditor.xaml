@@ -34,7 +34,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <ui:SymbolIcon Grid.RowSpan="4" Symbol="Wrench24" FontSize="32" Foreground="{StaticResource Zs.Error}" VerticalAlignment="Top" Margin="0,6,0,0"/>
+                <ui:SymbolIcon Grid.RowSpan="4" Symbol="Wrench24" FontSize="32" Foreground="{DynamicResource Zs.Error}" VerticalAlignment="Top" Margin="0,6,0,0"/>
 
                 <TextBlock Grid.Column="1" Text="Номер операции"/>
                 <TextBox Grid.Column="2" Text="{Binding Number}" ToolTip="{Binding NumberHint}"/>

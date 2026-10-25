@@ -65,7 +65,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Value}" Foreground="{StaticResource Zs.Accent}" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Value}" Foreground="{DynamicResource Zs.Accent}" VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis"/>
                             <Button Grid.Column="1" Content="…" Width="32" Height="28" ToolTip="Править в диалоге"
                                     Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}"/>
                         </Grid>

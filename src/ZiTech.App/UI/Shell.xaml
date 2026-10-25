@@ -15,8 +15,8 @@
 
     <!-- Заголовок вкладки ленты: у выбранной — акцентный текст и полоска снизу -->
     <Style x:Key="ZsRibbonTab" TargetType="RadioButton">
-        <Setter Property="Foreground" Value="{StaticResource Zs.TextSecondary}"/>
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
         <Setter Property="Padding" Value="14,6,14,6"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Focusable" Value="False"/>
@@ -24,20 +24,20 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid Background="Transparent">
-                        <Border x:Name="Hover" Background="{StaticResource Zs.Raised}" CornerRadius="8" Opacity="0" Margin="2,2,2,4"/>
+                        <Border x:Name="Hover" Background="{DynamicResource Zs.Raised}" CornerRadius="8" Opacity="0" Margin="2,2,2,4"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                           TextElement.Foreground="{TemplateBinding Foreground}"/>
                         <Border x:Name="Bar" Height="3" CornerRadius="1.5" Margin="12,0" VerticalAlignment="Bottom"
-                                Background="{StaticResource Zs.Accent}" Visibility="Hidden"/>
+                                Background="{DynamicResource Zs.Accent}" Visibility="Hidden"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Hover" Property="Opacity" Value="1"/>
-                            <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
-                            <Setter Property="Foreground" Value="{StaticResource Zs.Accent}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Accent}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -48,7 +48,7 @@
 
     <!-- Кнопка ленты: прозрачная, при наведении — приподнятая поверхность, радиус 8 -->
     <Style x:Key="ZsRibbonButton" TargetType="Button">
-        <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Padding" Value="8,4"/>
         <Setter Property="MinWidth" Value="56"/>
@@ -66,13 +66,13 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.Raised}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.Raised}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.RaisedHover}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.RaisedHover}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Foreground" Value="{StaticResource Zs.TextDisabled}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.TextDisabled}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -82,22 +82,22 @@
 
     <!-- Плитка «Домой»: приподнятая поверхность, радиус 12 -->
     <Style x:Key="ZsTile" TargetType="Button">
-        <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Surface" Background="{StaticResource Zs.Raised}" CornerRadius="{StaticResource Zs.RadiusGroup}"
+                    <Border x:Name="Surface" Background="{DynamicResource Zs.Raised}" CornerRadius="{StaticResource Zs.RadiusGroup}"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.RaisedHover}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.RaisedHover}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.AccentSelection}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.AccentSelection}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -108,7 +108,7 @@
     <!-- Подпись группы ленты -->
     <Style x:Key="ZsRibbonGroupLabel" TargetType="TextBlock">
         <Setter Property="FontSize" Value="11"/>
-        <Setter Property="Foreground" Value="{StaticResource Zs.TextDisabled}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.TextDisabled}"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
         <Setter Property="Margin" Value="0,2,0,0"/>
     </Style>
@@ -116,7 +116,7 @@
     <!-- ═══ Вкладки документов ═══ -->
 
     <Style x:Key="ZsDocTab" TargetType="ListBoxItem">
-        <Setter Property="Foreground" Value="{StaticResource Zs.TextSecondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
         <Setter Property="Padding" Value="12,0,6,0"/>
         <Setter Property="Height" Value="34"/>
         <Setter Property="Margin" Value="0,0,4,0"/>
@@ -131,12 +131,12 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.Raised}"/>
-                            <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.Raised}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.Panel}"/>
-                            <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.Panel}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -150,12 +150,12 @@
         <Setter Property="Width" Value="24"/>
         <Setter Property="Height" Value="24"/>
         <Setter Property="Padding" Value="0"/>
-        <Setter Property="Foreground" Value="{StaticResource Zs.TextSecondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
     </Style>
 
     <!-- Вкладки внутри панелей (редактор, нижняя и правая панели): сегменты как в ZI-scope -->
     <Style x:Key="ZsPanelTab" TargetType="TabItem">
-        <Setter Property="Foreground" Value="{StaticResource Zs.TextSecondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Padding" Value="12,5"/>
         <Setter Property="Margin" Value="0,0,4,0"/>
@@ -169,11 +169,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.Raised}"/>
-                            <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.Raised}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -208,18 +208,18 @@
 
     <DataTemplate x:Key="ZsMessageTemplate" DataType="{x:Type vm:ShellMessage}">
         <StackPanel Orientation="Horizontal">
-            <ui:SymbolIcon x:Name="Icon" Symbol="Info24" FontSize="14" Foreground="{StaticResource Zs.Accent}" Margin="0,0,8,0"/>
-            <TextBlock Text="{Binding TimeText}" Foreground="{StaticResource Zs.TextDisabled}" Margin="0,0,10,0"/>
+            <ui:SymbolIcon x:Name="Icon" Symbol="Info24" FontSize="14" Foreground="{DynamicResource Zs.Accent}" Margin="0,0,8,0"/>
+            <TextBlock Text="{Binding TimeText}" Foreground="{DynamicResource Zs.TextDisabled}" Margin="0,0,10,0"/>
             <TextBlock Text="{Binding Text}" TextWrapping="Wrap"/>
         </StackPanel>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding Severity}" Value="{x:Static shell:MessageSeverity.Warning}">
                 <Setter TargetName="Icon" Property="Symbol" Value="Warning24"/>
-                <Setter TargetName="Icon" Property="Foreground" Value="{StaticResource Zs.Warning}"/>
+                <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Zs.Warning}"/>
             </DataTrigger>
             <DataTrigger Binding="{Binding Severity}" Value="{x:Static shell:MessageSeverity.Error}">
                 <Setter TargetName="Icon" Property="Symbol" Value="ErrorCircle24"/>
-                <Setter TargetName="Icon" Property="Foreground" Value="{StaticResource Zs.Error}"/>
+                <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource Zs.Error}"/>
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
@@ -228,13 +228,13 @@
 
     <Style x:Key="ZsStatusText" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12"/>
-        <Setter Property="Foreground" Value="{StaticResource Zs.TextSecondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
     <Style x:Key="ZsStatusToggle" TargetType="ToggleButton">
-        <Setter Property="Foreground" Value="{StaticResource Zs.TextDisabled}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.TextDisabled}"/>
         <Setter Property="Width" Value="28"/>
         <Setter Property="Height" Value="24"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -247,10 +247,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.Raised}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.Raised}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource Zs.Accent}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Accent}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -264,7 +264,7 @@
         <Setter Property="Focusable" Value="False"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{StaticResource Zs.AccentSelection}"/>
+                <Setter Property="Background" Value="{DynamicResource Zs.AccentSelection}"/>
             </Trigger>
         </Style.Triggers>
     </Style>

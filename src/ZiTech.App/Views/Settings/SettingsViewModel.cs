@@ -1,8 +1,12 @@
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
+using ZiTech.App.UI.Effects;
 using ZiTech.Storage;
 
 namespace ZiTech.App.Views.Settings;
+
+/// <summary>Пункт выбора темы в настройках.</summary>
+public sealed record ThemeOption(UiTheme Theme, string Title);
 
 /// <summary>
 /// «Сервис → Настройки» (история 30). Поля правятся в копии; <see cref="Apply"/> переносит их в
@@ -23,7 +27,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         Revert();
     }
 
+    /// <summary>Темы для выбора: «Тёмная», «Светлая».</summary>
+    public IReadOnlyList<ThemeOption> Themes { get; } = [new(UiTheme.Dark, "Тёмная"), new(UiTheme.Light, "Светлая")];
+
     [ObservableProperty] private double _uiFontSize;
+    [ObservableProperty] private UiTheme _theme;
     [ObservableProperty] private string _defaultFolder = "";
     [ObservableProperty] private bool _restoreOpenDocuments;
     [ObservableProperty] private bool _autosaveEnabled;
@@ -40,6 +48,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public void Revert()
     {
         UiFontSize = _settings.UiFontSize;
+        Theme = SettingsApplier.ParseTheme(_settings.UiTheme);
         DefaultFolder = _settings.DefaultFolder;
         RestoreOpenDocuments = _settings.RestoreOpenDocuments;
         AutosaveEnabled = _settings.AutosaveEnabled;
@@ -57,6 +66,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool Apply()
     {
         _settings.UiFontSize = Math.Clamp(UiFontSize, MinFontSize, MaxFontSize);
+        _settings.UiTheme = SettingsApplier.ThemeKey(Theme);
         _settings.DefaultFolder = (DefaultFolder ?? "").Trim();
         _settings.RestoreOpenDocuments = RestoreOpenDocuments;
         _settings.AutosaveEnabled = AutosaveEnabled;

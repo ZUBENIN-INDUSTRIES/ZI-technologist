@@ -6,10 +6,10 @@
                  ShowInTaskbar="False"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="None" WindowCornerPreference="Round"
                  WindowStartupLocation="CenterOwner"
-                 Background="{StaticResource Zs.Panel}"
-                 Foreground="{StaticResource Zs.Text}"
-                 FontFamily="{StaticResource Zs.Font}" FontSize="13">
-    <Grid Background="{StaticResource Zs.Panel}">
+                 Background="{DynamicResource Zs.Panel}"
+                 Foreground="{DynamicResource Zs.Text}"
+                 FontFamily="{StaticResource Zs.Font}" FontSize="{DynamicResource ControlContentThemeFontSize}">
+    <Grid Background="{DynamicResource Zs.Panel}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>

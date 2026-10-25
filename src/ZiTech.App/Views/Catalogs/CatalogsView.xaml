@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:vm="clr-namespace:ZiTech.App.Views.Catalogs"
-             Foreground="{StaticResource Zs.Text}">
+             Foreground="{DynamicResource Zs.Text}">
     <Grid Margin="0,4,0,0">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="240" MinWidth="160"/>
@@ -99,7 +99,7 @@
                     </DataGrid>
                     <StackPanel Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="BookOpen24" FontSize="40" Foreground="{StaticResource Zs.TextDisabled}" Margin="0,0,0,10"/>
+                        <ui:SymbolIcon Symbol="BookOpen24" FontSize="40" Foreground="{DynamicResource Zs.TextDisabled}" Margin="0,0,0,10"/>
                         <TextBlock Text="{Binding EmptyText}" Style="{StaticResource MutedText}" TextAlignment="Center" MaxWidth="320"/>
                     </StackPanel>
                 </Grid>

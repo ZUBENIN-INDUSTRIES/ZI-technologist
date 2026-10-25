@@ -51,12 +51,12 @@
                                             <RowDefinition Height="*"/>
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
-                                        <ui:SymbolIcon Symbol="DocumentBulletList24" FontSize="28" Foreground="{StaticResource Zs.Accent}" HorizontalAlignment="Left"/>
+                                        <ui:SymbolIcon Symbol="DocumentBulletList24" FontSize="28" Foreground="{DynamicResource Zs.Accent}" HorizontalAlignment="Left"/>
                                         <TextBlock Grid.Row="1" Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                                    Margin="0,8,0,0" MaxHeight="40"/>
                                         <StackPanel Grid.Row="2">
-                                            <TextBlock Text="{Binding FileName}" FontSize="11" Foreground="{StaticResource Zs.TextSecondary}" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding When}" FontSize="11" Foreground="{StaticResource Zs.TextDisabled}"/>
+                                            <TextBlock Text="{Binding FileName}" FontSize="11" Foreground="{DynamicResource Zs.TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding When}" FontSize="11" Foreground="{DynamicResource Zs.TextDisabled}"/>
                                         </StackPanel>
                                     </Grid>
                                 </Button>
@@ -82,10 +82,10 @@
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <ui:SymbolIcon Symbol="Folder24" FontSize="20" Foreground="{StaticResource Zs.TextSecondary}" Margin="0,0,10,0"/>
+                                        <ui:SymbolIcon Symbol="Folder24" FontSize="20" Foreground="{DynamicResource Zs.TextSecondary}" Margin="0,0,10,0"/>
                                         <StackPanel Grid.Column="1">
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Path}" FontSize="11" Foreground="{StaticResource Zs.TextDisabled}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Path}" FontSize="11" Foreground="{DynamicResource Zs.TextDisabled}" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
                                     </Grid>
                                 </Button>

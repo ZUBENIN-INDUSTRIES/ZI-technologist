@@ -1,137 +1,281 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Media;
 using Wpf.Ui.Appearance;
+using Wpf.Ui.Markup;
 
 namespace ZiTech.App.UI.Effects;
 
 /// <summary>
-/// Перекраска тёмной темы WPF-UI в палитру ZI-scope (тёмный Gemini). Вызывается один раз в <c>App.OnStartup</c>,
-/// до создания окна. Ресурсы пишутся прямо в <c>Application.Resources</c>, поэтому перекрывают
-/// и словарь темы, и то, что записал <see cref="ApplicationAccentColorManager"/>.
+/// Тема интерфейса: кисти <c>Zs.*</c> и перекраска WPF-UI в палитру ZI-scope (<see cref="Palette"/>).
+/// Ресурсы пишутся прямо в <c>Application.Resources</c>, поэтому перекрывают и словарь темы WPF-UI, и то,
+/// что записал <see cref="ApplicationAccentColorManager"/>. XAML берёт цвета через <c>{DynamicResource Zs.*}</c>,
+/// код — через <see cref="Brush"/> или <c>SetResourceReference</c>: повторный <see cref="Apply"/> перекрашивает
+/// открытые окна без перезапуска.
 /// </summary>
 public static class Theme
 {
     /// <summary>Шрифт интерфейса: Segoe UI Variable, на старых Windows — обычный Segoe UI (Google Sans офлайн недоступен).</summary>
     public static readonly FontFamily Font = new("Segoe UI Variable Text, Segoe UI");
+    /// <summary>Размер шрифта интерфейса по умолчанию.</summary>
     public const double FontSize = 13;
+    /// <summary>Ключ ресурса размера шрифта интерфейса (WPF-UI); окна берут его <c>{DynamicResource}</c>.</summary>
+    public const string FontSizeKey = "ControlContentThemeFontSize";
 
     /// <summary>Скругление полей ввода, списков, всплывающих меню (Gemini: 8).</summary>
     public static readonly CornerRadius RadiusControl = new(8);
     /// <summary>Скругление панелей и диалогов (Gemini: 16).</summary>
     public static readonly CornerRadius RadiusPanel = new(16);
 
-    public static void Apply(Application app)
+    /// <summary>Текущая тема (последний <see cref="Apply"/>).</summary>
+    public static UiTheme Current { get; private set; } = UiTheme.Dark;
+
+    /// <summary>Тема применена (в том числе повторно).</summary>
+    public static event EventHandler? Changed;
+
+    private static bool _windowHook, _fontSizeSet;
+
+    /// <summary>Текущая кисть ресурса <c>Zs.*</c>; нет такого ресурса — прозрачная.</summary>
+    public static Brush Brush(string key) =>
+        Application.Current?.TryFindResource(key) as Brush ?? Brushes.Transparent;
+
+    /// <summary>
+    /// Связать свойство элемента, собранного в коде, с кистью <c>Zs.*</c> (как <c>{DynamicResource}</c> в XAML):
+    /// <c>new Border().Themed(Border.BackgroundProperty, "Zs.Panel")</c>.
+    /// </summary>
+    public static T Themed<T>(this T element, DependencyProperty property, string key) where T : FrameworkElement
     {
-        ApplicationAccentColorManager.Apply(Palette.Accent, Palette.AccentHover, Palette.Accent, Palette.AccentPressed);
+        element.SetResourceReference(property, key);
+        return element;
+    }
+
+    /// <summary>Применить тему; можно звать повторно — подменяются кисти <c>Zs.*</c> и ключи WPF-UI.</summary>
+    public static void Apply(Application app, UiTheme theme = UiTheme.Dark)
+    {
+        var p = Palette.For(theme);
+        Current = theme;
+        SwitchWpfUiTheme(app, theme);
+        ApplicationAccentColorManager.Apply(p.Accent, p.AccentHover, p.Accent, p.AccentPressed);
         var r = app.Resources;
 
-        // Цвета темы WPF-UI: ключ цвета и одноимённая кисть «…Brush».
+        // ── Токены Zs.* ──
+        void Zs(string key, Color c) => r["Zs." + key] = Palette.Frozen(c);
+        Zs("Window", p.Window);
+        Zs("Panel", p.Panel);
+        Zs("Raised", p.Raised);
+        Zs("RaisedHover", p.RaisedHover);
+        Zs("Input", p.Input);
+        Zs("Border", p.Border);
+        Zs("Text", p.Text);
+        Zs("TextSecondary", p.TextSecondary);
+        Zs("TextDisabled", p.TextDisabled);
+        Zs("Muted", p.Muted);
+        Zs("Accent", p.Accent);
+        Zs("AccentHover", p.AccentHover);
+        Zs("AccentPressed", p.AccentPressed);
+        Zs("AccentSelection", p.AccentSelection);
+        Zs("OnAccent", p.OnAccent);
+        // Подложка подсказки клавиши на акцентной кнопке: цвет текста на акценте α 0.12
+        Zs("OnAccentSubtle", Palette.WithAlpha(p.OnAccent, 0.12));
+        Zs("Selection", p.Selection);
+        Zs("ChipBg", p.ChipBg);
+        Zs("Success", p.Success);
+        Zs("Warning", p.Warning);
+        Zs("Error", p.Error);
+        Zs("Scrim", p.Scrim);
+        Zs("GridLine", p.GridLine);
+
+        // ── Цвета темы WPF-UI: ключ цвета и одноимённая кисть «…Brush» ──
         void Set(string key, Color c)
         {
             r[key] = c;
             r[key + "Brush"] = Palette.Frozen(c);
         }
+        void SetBrush(string key, Color c) => r[key] = Palette.Frozen(c);
 
         // Текст
-        Set("TextFillColorPrimary", Palette.Text);
-        Set("TextFillColorSecondary", Palette.TextSecondary);
-        Set("TextFillColorTertiary", Palette.TextSecondary);
-        Set("TextFillColorDisabled", Palette.TextDisabled);
-        Set("TextPlaceholderColor", Palette.TextDisabled);
-        // Инверсный текст в тёмной теме WPF-UI рисует бегунок включённого ToggleSwitch: тёмный на голубом.
-        Set("TextFillColorInverse", Palette.OnAccent);
+        Set("TextFillColorPrimary", p.Text);
+        Set("TextFillColorSecondary", p.TextSecondary);
+        Set("TextFillColorTertiary", p.TextSecondary);
+        Set("TextFillColorDisabled", p.TextDisabled);
+        Set("TextPlaceholderColor", p.TextDisabled);
+        // Инверсный текст WPF-UI рисует бегунок включённого ToggleSwitch: цвет текста на акценте.
+        Set("TextFillColorInverse", p.OnAccent);
 
         // Фоны
-        Set("ApplicationBackgroundColor", Palette.Window);
-        r["ApplicationBackgroundBrush"] = Palette.WindowBrush;
-        Set("SolidBackgroundFillColorBase", Palette.Window);
-        Set("SolidBackgroundFillColorSecondary", Palette.Panel);
-        Set("SolidBackgroundFillColorTertiary", Palette.Raised);
-        Set("SolidBackgroundFillColorQuarternary", Palette.Raised);
-        Set("LayerFillColorDefault", Palette.Panel);
-        Set("LayerOnMicaBaseAltFillColorDefault", Palette.Panel);
-        Set("CardBackgroundFillColorDefault", Palette.Panel);
-        Set("CardBackgroundFillColorSecondary", Palette.Raised);
-        Set("CardStrokeColorDefault", Palette.Border);
-        Set("SmokeFillColorDefault", Palette.Scrim);   // затемнение под диалогами
+        Set("ApplicationBackgroundColor", p.Window);
+        SetBrush("ApplicationBackgroundBrush", p.Window);
+        Set("SolidBackgroundFillColorBase", p.Window);
+        Set("SolidBackgroundFillColorSecondary", p.Panel);
+        Set("SolidBackgroundFillColorTertiary", p.Raised);
+        Set("SolidBackgroundFillColorQuarternary", p.Raised);
+        Set("LayerFillColorDefault", p.Panel);
+        Set("LayerOnMicaBaseAltFillColorDefault", p.Panel);
+        Set("CardBackgroundFillColorDefault", p.Panel);
+        Set("CardBackgroundFillColorSecondary", p.Raised);
+        Set("CardStrokeColorDefault", p.Border);
+        Set("SmokeFillColorDefault", p.Scrim);   // затемнение под диалогами
 
         // Контролы: кнопки, поля, списки
-        Set("ControlFillColorDefault", Palette.Raised);
-        Set("ControlFillColorSecondary", Palette.RaisedHover);
-        Set("ControlFillColorTertiary", Palette.Panel);
-        Set("ControlFillColorDisabled", Palette.Panel);
-        Set("ControlFillColorInputActive", Palette.Input);
-        Set("ControlAltFillColorSecondary", Palette.Input);
-        Set("ControlStrokeColorDefault", Palette.Border);
-        Set("ControlStrokeColorSecondary", Palette.Border);
-        Set("ControlStrongStrokeColorDefault", Palette.TextDisabled);
-        Set("ControlStrongFillColorDefault", Palette.TextSecondary);
-        Set("DividerStrokeColorDefault", Palette.Border);
-        Set("SurfaceStrokeColorDefault", Palette.Border);
-        Set("SubtleFillColorSecondary", Palette.Raised);
-        Set("SubtleFillColorTertiary", Palette.Panel);
-        var edge = Palette.BorderBrush;
-        r["ControlElevationBorderBrush"] = edge;
-        r["CircleElevationBorderBrush"] = edge;
-        r["TextControlElevationBorderBrush"] = edge;
+        Set("ControlFillColorDefault", p.Raised);
+        Set("ControlFillColorSecondary", p.RaisedHover);
+        Set("ControlFillColorTertiary", p.Panel);
+        Set("ControlFillColorDisabled", p.Panel);
+        Set("ControlFillColorInputActive", p.Input);
+        Set("ControlAltFillColorSecondary", p.Input);
+        Set("ControlStrokeColorDefault", p.Border);
+        Set("ControlStrokeColorSecondary", p.Border);
+        Set("ControlStrongStrokeColorDefault", p.TextDisabled);
+        Set("ControlStrongFillColorDefault", p.TextSecondary);
+        Set("DividerStrokeColorDefault", p.Border);
+        Set("SurfaceStrokeColorDefault", p.Border);
+        Set("SubtleFillColorSecondary", p.Raised);
+        Set("SubtleFillColorTertiary", p.Panel);
+        SetBrush("ControlElevationBorderBrush", p.Border);
+        SetBrush("CircleElevationBorderBrush", p.Border);
+        SetBrush("TextControlElevationBorderBrush", p.Border);
 
-        // Акцент: только сплошной голубой Gemini, без «светлых» вариантов WinUI
-        r["SystemAccentColor"] = Palette.Accent;
-        r["SystemAccentColorPrimary"] = Palette.AccentHover;
-        r["SystemAccentColorSecondary"] = Palette.Accent;
-        r["SystemAccentColorTertiary"] = Palette.AccentPressed;
-        r["SystemAccentBrush"] = Palette.AccentBrush;
-        r["SystemFillColorAttentionBrush"] = Palette.AccentBrush;
-        r["AccentFillColorDefaultBrush"] = Palette.AccentBrush;
-        r["AccentFillColorSecondaryBrush"] = Palette.AccentHoverBrush;
-        r["AccentFillColorTertiaryBrush"] = Palette.AccentPressedBrush;
-        r["AccentFillColorDisabledBrush"] = Palette.RaisedBrush;
-        r["AccentTextFillColorPrimaryBrush"] = Palette.AccentBrush;
-        r["AccentTextFillColorSecondaryBrush"] = Palette.AccentBrush;
-        r["AccentTextFillColorTertiaryBrush"] = Palette.AccentHoverBrush;
-        r["AccentControlElevationBorderBrush"] = Palette.AccentBrush;
-        Set("TextOnAccentFillColorPrimary", Palette.OnAccent);
-        Set("TextOnAccentFillColorSecondary", Palette.OnAccent);
-        Set("TextOnAccentFillColorDisabled", Palette.TextDisabled);
-        Set("TextOnAccentFillColorSelectedText", Palette.OnAccent);
+        // Акцент: только сплошной цвет палитры, без «светлых» вариантов WinUI
+        r["SystemAccentColor"] = p.Accent;
+        r["SystemAccentColorPrimary"] = p.AccentHover;
+        r["SystemAccentColorSecondary"] = p.Accent;
+        r["SystemAccentColorTertiary"] = p.AccentPressed;
+        SetBrush("SystemAccentBrush", p.Accent);
+        SetBrush("SystemFillColorAttentionBrush", p.Accent);
+        SetBrush("AccentFillColorDefaultBrush", p.Accent);
+        SetBrush("AccentFillColorSecondaryBrush", p.AccentHover);
+        SetBrush("AccentFillColorTertiaryBrush", p.AccentPressed);
+        SetBrush("AccentFillColorDisabledBrush", p.Raised);
+        SetBrush("AccentTextFillColorPrimaryBrush", p.Accent);
+        SetBrush("AccentTextFillColorSecondaryBrush", p.Accent);
+        SetBrush("AccentTextFillColorTertiaryBrush", p.AccentHover);
+        SetBrush("AccentControlElevationBorderBrush", p.Accent);
+        Set("TextOnAccentFillColorPrimary", p.OnAccent);
+        Set("TextOnAccentFillColorSecondary", p.OnAccent);
+        Set("TextOnAccentFillColorDisabled", p.TextDisabled);
+        Set("TextOnAccentFillColorSelectedText", p.OnAccent);
 
-        // Включённый переключатель (как Material 3): голубая дорожка, тёмно-синий бегунок
+        // Включённый переключатель (как Material 3): дорожка акцентом, бегунок цветом текста на акценте
         foreach (var s in new[] { "", "PointerOver", "Pressed" })
         {
-            r["ToggleSwitchKnobFillOn" + s] = Palette.OnAccentBrush;
-            r["ToggleSwitchStrokeOn" + s] = Palette.AccentBrush;
+            SetBrush("ToggleSwitchKnobFillOn" + s, p.OnAccent);
+            SetBrush("ToggleSwitchStrokeOn" + s, p.Accent);
         }
-        r["ToggleSwitchFillOn"] = Palette.AccentBrush;
-        r["ToggleSwitchFillOnPointerOver"] = Palette.AccentHoverBrush;
-        r["ToggleSwitchFillOnPressed"] = Palette.AccentPressedBrush;
+        SetBrush("ToggleSwitchFillOn", p.Accent);
+        SetBrush("ToggleSwitchFillOnPointerOver", p.AccentHover);
+        SetBrush("ToggleSwitchFillOnPressed", p.AccentPressed);
 
         // Статусы
-        Set("SystemFillColorSuccess", Palette.Success);
-        Set("SystemFillColorCaution", Palette.Warning);
-        Set("SystemFillColorCritical", Palette.Error);
+        Set("SystemFillColorSuccess", p.Success);
+        Set("SystemFillColorCaution", p.Warning);
+        Set("SystemFillColorCritical", p.Error);
 
-        // Скругления: поля и меню 8, диалоги 16, кнопки — «таблетки»
+        // Скругления: поля и меню 8, диалоги 16, кнопки — «таблетки» (стили — один раз, тема их не меняет)
         r["ControlCornerRadius"] = RadiusControl;
         r["OverlayCornerRadius"] = RadiusPanel;
         r["DialogOverlayCornerRadius"] = RadiusPanel;
         foreach (var type in new[] { typeof(Wpf.Ui.Controls.Button), typeof(Button), typeof(ToggleButton) })
             PillStyle(r, type);
         // Флажок остаётся квадратным (как в Material): радиус 8 на квадрате 20 px превратил бы его в кружок
-        var check = new Style(typeof(CheckBox), r[typeof(CheckBox)] as Style);
-        check.Resources["ControlCornerRadius"] = new CornerRadius(4);
-        r[typeof(CheckBox)] = check;
+        if (!(r[typeof(CheckBox)] is Style { Resources: var cr } && cr.Contains("ControlCornerRadius")))
+        {
+            var check = new Style(typeof(CheckBox), r[typeof(CheckBox)] as Style);
+            check.Resources["ControlCornerRadius"] = new CornerRadius(4);
+            r[typeof(CheckBox)] = check;
+        }
 
-        // Шрифт
+        // Шрифт: семейство — всегда; размер — только при первом вызове (дальше его ведёт ApplyFontSize)
         r["ContentControlThemeFontFamily"] = Font;
-        r["ControlContentThemeFontSize"] = FontSize;
+        if (!_fontSizeSet) r[FontSizeKey] = FontSize;
+        FollowFontSizeInStyles(app);
+        HookWindows();
+
+        Changed?.Invoke(null, EventArgs.Empty);
     }
 
-    /// <summary>Неявный стиль «как у темы, но таблеткой» для типа кнопки.</summary>
+    /// <summary>
+    /// Размер шрифта интерфейса: ресурс <see cref="FontSizeKey"/> (его берут контролы WPF-UI и окна программы)
+    /// и все открытые окна — без перезапуска.
+    /// </summary>
+    public static void ApplyFontSize(Application app, double size)
+    {
+        if (double.IsNaN(size) || size <= 0) return;
+        app.Resources[FontSizeKey] = size;
+        _fontSizeSet = true;
+        HookWindows();
+        foreach (Window w in app.Windows) FollowFontSize(w);
+    }
+
+    /// <summary>Окна, созданные в коде без своего размера шрифта, тоже следуют размеру из настроек.</summary>
+    private static void HookWindows()
+    {
+        if (_windowHook) return;
+        _windowHook = true;
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
+            new RoutedEventHandler((s, _) => { if (s is Window w) FollowFontSize(w); }));
+    }
+
+    private static void FollowFontSize(Window w)
+    {
+        // Явно заданный в коде размер (число) не трогаем; ссылка на ресурс или пусто — ведём ресурсом.
+        if (w.ReadLocalValue(Control.FontSizeProperty) is double) return;
+        w.SetResourceReference(Control.FontSizeProperty, FontSizeKey);
+    }
+
+    /// <summary>Подменить словарь темы WPF-UI (Dark.xaml/Light.xaml) — остальные его ключи тоже переключаются.</summary>
+    private static void SwitchWpfUiTheme(Application app, UiTheme theme)
+    {
+        var wanted = theme == UiTheme.Light ? ApplicationTheme.Light : ApplicationTheme.Dark;
+        var merged = app.Resources.MergedDictionaries;
+        for (var i = 0; i < merged.Count; i++)
+        {
+            if (merged[i] is not ThemesDictionary current) continue;
+            if (current.Source is { } src && src.OriginalString.EndsWith(wanted + ".xaml", StringComparison.OrdinalIgnoreCase)) return;
+            merged[i] = new ThemesDictionary { Theme = wanted };
+            return;
+        }
+        merged.Insert(0, new ThemesDictionary { Theme = wanted });
+    }
+
+    /// <summary>
+    /// Стили контролов WPF-UI задают размер текста основного шрифта через <c>StaticResource</c> (13–14), и он не
+    /// меняется вместе с настройкой. Такие неявные стили один раз наследуются со ссылкой на <see cref="FontSizeKey"/>.
+    /// Особые размеры (заголовок окна 12 и т. п.) не трогаются.
+    /// </summary>
+    private static void FollowFontSizeInStyles(Application app)
+    {
+        var r = app.Resources;
+        var controls = r.MergedDictionaries.OfType<ControlsDictionary>().FirstOrDefault();
+        if (controls is null) return;
+        foreach (var type in AllKeys(controls).OfType<Type>().Distinct().ToList())
+        {
+            if (r[type] is not Style style) continue;
+            var setters = Chain(style).SelectMany(s => s.Setters.OfType<Setter>())
+                .Where(s => s.Property == TextElement.FontSizeProperty).ToList();
+            if (setters.Count == 0 || setters[0].Value is DynamicResourceExtension) continue;   // нет размера или уже наш
+            if (setters[0].Value is double size && size is not (13 or 14)) continue;
+            var follow = new Style(type, style);
+            follow.Setters.Add(new Setter(TextElement.FontSizeProperty, new DynamicResourceExtension(FontSizeKey)));
+            r[type] = follow;
+        }
+
+        static IEnumerable<object> AllKeys(ResourceDictionary d) =>
+            d.Keys.Cast<object>().Concat(d.MergedDictionaries.SelectMany(AllKeys));
+    }
+
+    private static IEnumerable<Style> Chain(Style? s)
+    {
+        for (; s is not null; s = s.BasedOn) yield return s;
+    }
+
+    /// <summary>Неявный стиль «как у темы, но таблеткой» для типа кнопки (один раз).</summary>
     private static void PillStyle(ResourceDictionary r, Type type)
     {
-        var style = new Style(type, r[type] as Style);
+        var existing = r[type] as Style;
+        if (Chain(existing).SelectMany(s => s.Setters.OfType<Setter>()).Any(s => s.Property == Pill.IsPillProperty)) return;
+        var style = new Style(type, existing);
         style.Setters.Add(new Setter(Pill.IsPillProperty, true));
         r[type] = style;
     }

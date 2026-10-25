@@ -4,26 +4,10 @@
                     xmlns:fx="clr-namespace:ZiTech.App.UI.Effects"
                     xmlns:c="clr-namespace:ZiTech.App.UI.Controls">
 
-    <!-- ═══ Токены палитры (источник — UI/Effects/Palette.cs) ═══ -->
-    <x:Static x:Key="Zs.Window" Member="fx:Palette.WindowBrush"/>
-    <x:Static x:Key="Zs.Panel" Member="fx:Palette.PanelBrush"/>
-    <x:Static x:Key="Zs.Raised" Member="fx:Palette.RaisedBrush"/>
-    <x:Static x:Key="Zs.RaisedHover" Member="fx:Palette.RaisedHoverBrush"/>
-    <x:Static x:Key="Zs.Input" Member="fx:Palette.InputBrush"/>
-    <x:Static x:Key="Zs.Border" Member="fx:Palette.BorderBrush"/>
-    <x:Static x:Key="Zs.Text" Member="fx:Palette.TextBrush"/>
-    <x:Static x:Key="Zs.TextSecondary" Member="fx:Palette.TextSecondaryBrush"/>
-    <x:Static x:Key="Zs.TextDisabled" Member="fx:Palette.TextDisabledBrush"/>
-    <x:Static x:Key="Zs.Accent" Member="fx:Palette.AccentBrush"/>
-    <x:Static x:Key="Zs.AccentHover" Member="fx:Palette.AccentHoverBrush"/>
-    <x:Static x:Key="Zs.AccentPressed" Member="fx:Palette.AccentPressedBrush"/>
-    <x:Static x:Key="Zs.AccentSelection" Member="fx:Palette.AccentSelectionBrush"/>
-    <x:Static x:Key="Zs.OnAccent" Member="fx:Palette.OnAccentBrush"/>
-    <x:Static x:Key="Zs.OnAccentSubtle" Member="fx:Palette.OnAccentSubtleBrush"/>
-    <x:Static x:Key="Zs.Scrim" Member="fx:Palette.ScrimBrush"/>
-    <x:Static x:Key="Zs.Success" Member="fx:Palette.SuccessBrush"/>
-    <x:Static x:Key="Zs.Warning" Member="fx:Palette.WarningBrush"/>
-    <x:Static x:Key="Zs.Error" Member="fx:Palette.ErrorBrush"/>
+    <!-- ═══ Токены палитры: кисти Zs.* (Window, Panel, Raised, RaisedHover, Input, Border, Text, TextSecondary,
+         TextDisabled, Muted, Accent, AccentHover, AccentPressed, AccentSelection, OnAccent, OnAccentSubtle, Selection,
+         ChipBg, Scrim, Success, Warning, Error, GridLine) пишет Theme.Apply в Application.Resources и подменяет при
+         смене темы. Брать только {DynamicResource Zs.*}. ═══ -->
     <x:Static x:Key="Zs.Font" Member="fx:Theme.Font"/>
 
     <!-- Скругления Gemini: поля 8, панели 16 (источник — Theme.cs); кнопки и сегменты — «таблетки»: fx:Pill.IsPill="True" -->
@@ -36,8 +20,8 @@
 
     <!-- Панель/карточка: как в Gemini — поверхность без контура, отделена от фона цветом, радиус 16 -->
     <Style x:Key="ZsPanel" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Zs.Panel}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource Zs.Border}"/>
+        <Setter Property="Background" Value="{DynamicResource Zs.Panel}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="CornerRadius" Value="{StaticResource Zs.RadiusPanel}"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
@@ -46,7 +30,7 @@
     <!-- Группа внутри панели (калибровка, тайм-лапс): только контур, радиус 12 -->
     <Style x:Key="ZsGroup" TargetType="Border">
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="{StaticResource Zs.Border}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="{StaticResource Zs.RadiusGroup}"/>
         <Setter Property="Padding" Value="10,8"/>
@@ -56,7 +40,7 @@
     <!-- Горизонтальный разделитель секций -->
     <Style x:Key="ZsDivider" TargetType="Border">
         <Setter Property="Height" Value="1"/>
-        <Setter Property="Background" Value="{StaticResource Zs.Border}"/>
+        <Setter Property="Background" Value="{DynamicResource Zs.Border}"/>
         <Setter Property="Margin" Value="0,12,0,12"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
@@ -67,12 +51,12 @@
     <Style x:Key="ZsSectionLabel" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <Style x:Key="MutedText" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource Zs.TextSecondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
@@ -81,10 +65,10 @@
 
     <!-- Главная кнопка («Снимок», «Снять шаг»): таблетка, сплошной голубой Gemini, тёмно-синий текст -->
     <Style x:Key="ZsPrimaryButton" TargetType="Button">
-        <Setter Property="Foreground" Value="{StaticResource Zs.OnAccent}"/>
-        <Setter Property="Background" Value="{StaticResource Zs.Accent}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.OnAccent}"/>
+        <Setter Property="Background" Value="{DynamicResource Zs.Accent}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
         <Setter Property="Height" Value="38"/>
         <Setter Property="Padding" Value="16,0"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -99,14 +83,14 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.AccentHover}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.AccentHover}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.AccentPressed}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.AccentPressed}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.Raised}"/>
-                            <Setter Property="Foreground" Value="{StaticResource Zs.TextDisabled}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.Raised}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.TextDisabled}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -116,7 +100,7 @@
 
     <!-- Подсказка клавиши внутри кнопки («Пробел») -->
     <Style x:Key="ZsKeyHint" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Zs.OnAccentSubtle}"/>
+        <Setter Property="Background" Value="{DynamicResource Zs.OnAccentSubtle}"/>
         <Setter Property="fx:Pill.IsPill" Value="True"/>
         <Setter Property="Padding" Value="6,1"/>
         <Setter Property="Margin" Value="10,0,0,0"/>
@@ -127,7 +111,7 @@
     <Style x:Key="ZsActivityTab" TargetType="RadioButton">
         <Setter Property="Width" Value="48"/>
         <Setter Property="Height" Value="44"/>
-        <Setter Property="Foreground" Value="{StaticResource Zs.TextSecondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -135,9 +119,9 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid Background="Transparent">
-                        <Border x:Name="Hover" Width="40" Height="34" fx:Pill.IsPill="True" Background="{StaticResource Zs.Raised}" Opacity="0"/>
+                        <Border x:Name="Hover" Width="40" Height="34" fx:Pill.IsPill="True" Background="{DynamicResource Zs.Raised}" Opacity="0"/>
                         <Border x:Name="Bar" Width="40" Height="34" fx:Pill.IsPill="True"
-                                Background="{StaticResource Zs.AccentSelection}" Visibility="Hidden"/>
+                                Background="{DynamicResource Zs.AccentSelection}" Visibility="Hidden"/>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                           TextElement.Foreground="{TemplateBinding Foreground}"/>
                     </Grid>
@@ -153,11 +137,11 @@
                                     <Storyboard><DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/></Storyboard>
                                 </BeginStoryboard>
                             </Trigger.ExitActions>
-                            <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
-                            <Setter Property="Foreground" Value="{StaticResource Zs.Accent}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Accent}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -167,7 +151,7 @@
 
     <!-- Сегмент переключателя («Лента / Карта серии»): выбранный — приподнятый фон и основной текст -->
     <Style x:Key="ZsSegment" TargetType="RadioButton">
-        <Setter Property="Foreground" Value="{StaticResource Zs.TextSecondary}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="Padding" Value="10,3"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -180,11 +164,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Zs.Raised}"/>
-                            <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.Raised}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -194,8 +178,8 @@
 
     <!-- Контейнер сегментов -->
     <Style x:Key="ZsSegmentBar" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Zs.Input}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource Zs.Border}"/>
+        <Setter Property="Background" Value="{DynamicResource Zs.Input}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="fx:Pill.IsPill" Value="True"/>
         <Setter Property="Padding" Value="3"/>
@@ -214,24 +198,24 @@
     <!-- Вертикальный разделитель сегментов -->
     <Style x:Key="StatusDivider" TargetType="Rectangle">
         <Setter Property="Width" Value="1"/>
-        <Setter Property="Fill" Value="{StaticResource Zs.Border}"/>
+        <Setter Property="Fill" Value="{DynamicResource Zs.Border}"/>
         <Setter Property="Margin" Value="0,10"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
     <!-- Значение сегмента -->
     <Style x:Key="StatusValue" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <!-- Маленький тег (ДЕМО): нейтральный, без цвета -->
     <Style x:Key="StatusTag" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Zs.Raised}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource Zs.Border}"/>
+        <Setter Property="Background" Value="{DynamicResource Zs.Raised}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="fx:Pill.IsPill" Value="True"/>
         <Setter Property="Padding" Value="7,0,7,1"/>
@@ -240,7 +224,7 @@
     </Style>
 
     <Style TargetType="{x:Type c:StatusSegment}">
-        <Setter Property="Foreground" Value="{StaticResource Zs.Text}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
         <Setter Property="Padding" Value="12,0,14,0"/>
         <Setter Property="VerticalAlignment" Value="Stretch"/>
         <Setter Property="Focusable" Value="False"/>
@@ -255,13 +239,13 @@
                             </Grid.ColumnDefinitions>
                             <Grid Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center">
                                 <ui:SymbolIcon x:Name="PART_Icon" Symbol="{TemplateBinding Icon}" FontSize="16"
-                                               Foreground="{StaticResource Zs.TextSecondary}" Visibility="Collapsed"/>
+                                               Foreground="{DynamicResource Zs.TextSecondary}" Visibility="Collapsed"/>
                                 <ContentPresenter x:Name="PART_Indicator" Content="{TemplateBinding Indicator}"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{TemplateBinding CaptionText}" FontSize="10" FontWeight="SemiBold"
-                                           Foreground="{StaticResource Zs.TextDisabled}" Margin="0,0,0,1"/>
+                                           Foreground="{DynamicResource Zs.TextDisabled}" Margin="0,0,0,1"/>
                                 <Grid>
                                     <ContentPresenter x:Name="PART_Value"/>
                                     <TextBlock x:Name="PART_Empty" Text="—" Style="{StaticResource StatusValue}" Visibility="Collapsed"/>

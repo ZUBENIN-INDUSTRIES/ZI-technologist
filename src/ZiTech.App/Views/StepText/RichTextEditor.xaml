@@ -26,7 +26,7 @@
             <Button Style="{StaticResource Tool}" Click="OnBold" ToolTip="Полужирный (Ctrl+B)">
                 <ui:SymbolIcon Symbol="TextBold24"/>
             </Button>
-            <Rectangle Width="1" Margin="6,6" Fill="{StaticResource Zs.Border}"/>
+            <Rectangle Width="1" Margin="6,6" Fill="{DynamicResource Zs.Border}"/>
             <Button Style="{StaticResource Tool}" Tag="Dimension" Click="OnInsert" ToolTip="Размер (Alt+S)">
                 <ui:SymbolIcon Symbol="Ruler24"/>
             </Button>
@@ -51,15 +51,15 @@
             <Button x:Name="SymbolsButton" Style="{StaticResource Tool}" Width="44" Click="OnSymbols" ToolTip="Спецсимвол: частые знаки и таблица символов">
                 <TextBlock Text="Ω ▾" FontSize="13"/>
             </Button>
-            <Rectangle Width="1" Margin="6,6" Fill="{StaticResource Zs.Border}"/>
+            <Rectangle Width="1" Margin="6,6" Fill="{DynamicResource Zs.Border}"/>
             <CheckBox x:Name="WrapBox" Content="Переносить по словам" IsChecked="True" Focusable="False" VerticalAlignment="Center"
                       Checked="OnWrapChanged" Unchecked="OnWrapChanged"/>
         </WrapPanel>
         <RichTextBox x:Name="Box" Grid.Row="1" MinHeight="120" AcceptsReturn="True" AcceptsTab="False"
                      IsUndoEnabled="False" IsDocumentEnabled="True"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                     Background="{StaticResource Zs.Input}" Foreground="{StaticResource Zs.Text}"
-                     BorderBrush="{StaticResource Zs.Border}" BorderThickness="1" Padding="6"
+                     Background="{DynamicResource Zs.Input}" Foreground="{DynamicResource Zs.Text}"
+                     BorderBrush="{DynamicResource Zs.Border}" BorderThickness="1" Padding="6"
                      FontFamily="{StaticResource Zs.Font}" FontSize="14"
                      SpellCheck.IsEnabled="False"/>
     </Grid>

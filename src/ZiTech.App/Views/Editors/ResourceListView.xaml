@@ -39,7 +39,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <StackPanel Grid.RowSpan="3" VerticalAlignment="Top" Margin="0,4,0,0">
-                    <ui:SymbolIcon Symbol="BuildingFactory24" FontSize="28" Foreground="{StaticResource Zs.Success}"/>
+                    <ui:SymbolIcon Symbol="BuildingFactory24" FontSize="28" Foreground="{DynamicResource Zs.Success}"/>
                 </StackPanel>
                 <TextBlock Grid.Column="1" Text="Код оборудования" Style="{StaticResource CardLabel}"/>
                 <ComboBox Grid.Column="2" ed:Suggest.Field="Code" Style="{StaticResource CardCombo}" Text="{Binding Code, UpdateSourceTrigger=LostFocus}"/>
@@ -70,7 +70,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <StackPanel Grid.RowSpan="4" VerticalAlignment="Top" Margin="0,4,0,0">
-                    <ui:SymbolIcon Symbol="Person24" FontSize="28" Foreground="{StaticResource Zs.Success}"/>
+                    <ui:SymbolIcon Symbol="Person24" FontSize="28" Foreground="{DynamicResource Zs.Success}"/>
                 </StackPanel>
                 <TextBlock Grid.Column="1" Text="Код профессии" Style="{StaticResource CardLabel}"/>
                 <ComboBox Grid.Column="2" ed:Suggest.Field="ProfessionCode" Style="{StaticResource CardCombo}" Text="{Binding ProfessionCode, UpdateSourceTrigger=LostFocus}"/>
@@ -104,7 +104,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <StackPanel Grid.RowSpan="3" VerticalAlignment="Top" Margin="0,4,0,0">
-                    <ui:SymbolIcon Symbol="Ruler24" FontSize="28" Foreground="{StaticResource Zs.Success}"/>
+                    <ui:SymbolIcon Symbol="Ruler24" FontSize="28" Foreground="{DynamicResource Zs.Success}"/>
                     <TextBlock Text="{Binding Caption}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,6,0"/>
                 </StackPanel>
                 <!-- Приспособление / инструмент -->
@@ -210,14 +210,14 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
-                                    <Border x:Name="Card" Background="{StaticResource Zs.Raised}" BorderBrush="{StaticResource Zs.Border}"
+                                    <Border x:Name="Card" Background="{DynamicResource Zs.Raised}" BorderBrush="{DynamicResource Zs.Border}"
                                             BorderThickness="1" CornerRadius="{StaticResource Zs.RadiusControl}" Padding="12,8">
                                         <ContentPresenter/>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Card" Property="Background" Value="{StaticResource Zs.AccentSelection}"/>
-                                            <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Zs.Accent}"/>
+                                            <Setter TargetName="Card" Property="Background" Value="{DynamicResource Zs.AccentSelection}"/>
+                                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Zs.Accent}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>

@@ -22,6 +22,8 @@ public sealed class AppSettings
     // ── Общие ──
     /// <summary>Размер шрифта интерфейса, пт.</summary>
     public double UiFontSize { get; set; } = 13;
+    /// <summary>Тема интерфейса: <c>"dark"</c> (по умолчанию) или <c>"light"</c>.</summary>
+    public string UiTheme { get; set; } = "dark";
     /// <summary>Папка ТП по умолчанию; пусто — «Документы».</summary>
     public string DefaultFolder { get; set; } = "";
     public bool RestoreOpenDocuments { get; set; }
@@ -78,6 +80,7 @@ public sealed class AppSettings
         s.RecentFiles ??= [];
         s.OpenDocuments ??= [];
         s.Extra ??= [];
+        if (string.IsNullOrWhiteSpace(s.UiTheme)) s.UiTheme = "dark";
         if (s.AutosaveMinutes < 1) s.AutosaveMinutes = 10;
         if (s.RecentCount < 1) s.RecentCount = 20;
         return s;

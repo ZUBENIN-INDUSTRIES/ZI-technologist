@@ -27,13 +27,13 @@ public sealed class RibbonBar : Grid
         Children.Add(_tabs);
         var bodyBorder = new Border
         {
-            Background = Palette.PanelBrush,
             CornerRadius = Theme.RadiusPanel,
             Padding = new Thickness(6, 6, 6, 4),
             Margin = new Thickness(8, 2, 8, 0),
             MinHeight = 92,
             Child = _body,
         };
+        bodyBorder.SetResourceReference(Border.BackgroundProperty, "Zs.Panel");
         SetRow(bodyBorder, 1);
         Children.Add(bodyBorder);
 
@@ -66,7 +66,11 @@ public sealed class RibbonBar : Grid
         for (var i = 0; i < tab.Groups.Count; i++)
         {
             if (i > 0)
-                groups.Children.Add(new Border { Width = 1, Background = Palette.BorderBrush, Margin = new Thickness(6, 4, 6, 4) });
+            {
+                var divider = new Border { Width = 1, Margin = new Thickness(6, 4, 6, 4) };
+                divider.SetResourceReference(Border.BackgroundProperty, "Zs.Border");
+                groups.Children.Add(divider);
+            }
             groups.Children.Add(BuildGroup(tab.Groups[i]));
         }
         return new ScrollViewer

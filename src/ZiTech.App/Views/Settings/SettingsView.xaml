@@ -9,6 +9,14 @@
             <TextBlock Text="Общие" Style="{StaticResource ZsSectionLabel}" Margin="0,8,0,6"/>
             <Grid Margin="0,0,0,6">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <TextBlock Text="Тема" VerticalAlignment="Center"/>
+                <ComboBox x:Name="ThemeBox" Grid.Column="1" Width="160" HorizontalAlignment="Left"
+                          ItemsSource="{Binding Themes}" DisplayMemberPath="Title"
+                          SelectedValuePath="Theme" SelectedValue="{Binding Theme}"
+                          ToolTip="Тёмная или светлая; действует сразу после «Сохранить» (быстрый выбор — «Сервис → Тема»)"/>
+            </Grid>
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <TextBlock Text="Размер шрифта интерфейса, пт" VerticalAlignment="Center"/>
                 <TextBox x:Name="FontSizeBox" Grid.Column="1" Width="80" HorizontalAlignment="Left"
                          Text="{Binding UiFontSize, UpdateSourceTrigger=LostFocus}"
