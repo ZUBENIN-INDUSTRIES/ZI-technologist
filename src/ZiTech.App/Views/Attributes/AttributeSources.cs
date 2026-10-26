@@ -18,7 +18,7 @@ internal static class AttributeRows
     public static AttributeRow Text(DocumentViewModel doc, object target, string key, string label, string property, bool catalog = false)
     {
         var info = target.GetType().GetProperty(property)!;
-        return new AttributeRow(key, label, () => (string?)info.GetValue(target), v => Write(doc, target, property, (v ?? "").Trim()), HasCatalog: catalog);
+        return new AttributeRow(key, label, () => (string?)info.GetValue(target), v => Write(doc, target, property, (v ?? "").Trim()), HasCatalog: catalog, Target: target);
     }
 
     /// <summary>Число (<c>double?</c> — пусто допустимо) с единицей измерения.</summary>
@@ -30,7 +30,7 @@ internal static class AttributeRows
             {
                 if (!Numbers.TryParse(v, out var n) || (required && n is null)) return;
                 Write(doc, target, property, required ? n!.Value : n);
-            }, unit);
+            }, unit, Target: target);
     }
 
     /// <summary>Целое не меньше <paramref name="min"/>.</summary>
@@ -38,7 +38,7 @@ internal static class AttributeRows
     {
         var info = target.GetType().GetProperty(property)!;
         return new AttributeRow(key, label, () => ((int)info.GetValue(target)!).ToString(),
-            v => { if (int.TryParse((v ?? "").Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) && n >= min) Write(doc, target, property, n); });
+            v => { if (int.TryParse((v ?? "").Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) && n >= min) Write(doc, target, property, n); }, Target: target);
     }
 
     /// <summary>Номер операции или перехода: ручной сохраняется автонумерацией, пустой — снова автоматический.</summary>

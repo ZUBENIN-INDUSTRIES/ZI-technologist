@@ -29,6 +29,7 @@ public partial class App : Application
         services.AddKompas();
         services.AddShell();
         services.AddAttributes();
+        services.AddAutocomplete();
         // ── Модули UI: по одной строке на модуль ──
         services.AddCatalogsUi();
         ZiTech.App.Views.Navigator.NavigatorModule.AddNavigator(services);
@@ -76,6 +77,7 @@ public partial class App : Application
         var services = new ServiceCollection();
         ConfigureServices(services, ParseSettingsPath(e.Args));
         _services = services.BuildServiceProvider();
+        ZiTech.App.UI.Autocomplete.Autocomplete.Use(_services);
 
         var window = _services.GetRequiredService<MainWindow>();
         MainWindow = window;

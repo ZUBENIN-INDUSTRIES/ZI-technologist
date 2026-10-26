@@ -205,8 +205,8 @@ public sealed class AttributeGridTests(WpfApp wpf) : IDisposable
             Show(vm.Grid, () =>
             {
                 var keys = vm.Grid.Groups.SelectMany(g => g.Rows).Select(r => r.Key).ToList();
-                Assert.Equal(keys, vm.Grid.Editors.Select(e => Hint.GetKey(e)).ToList());
-                Assert.Equal(keys, vm.Grid.Editors.Select(e => Autocomplete.GetField(e)).ToList());
+                Assert.Equal(keys, vm.Grid.Editors.Select(e => Hint.GetKey(e)!).ToList());
+                Assert.Equal(keys, vm.Grid.Editors.Select(e => Autocomplete.GetField(e)!).ToList());
             });
         });
     }
@@ -292,7 +292,7 @@ public sealed class AttributeGridTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
-    public void Catalog_row_applies_the_field_the_key_names()
+    public void Catalog_row_pick_fills_the_field_and_the_related_fields_of_the_record()
     {
         var op = AddOp();
         op.Equipment.Add(new Equipment { Name = "Станок" });
@@ -304,7 +304,7 @@ public sealed class AttributeGridTests(WpfApp wpf) : IDisposable
             var rows = vm.Grid.Groups.SelectMany(g => g.Rows).ToList();
             vm.PickRow(rows.First(r => r.Key == FieldKeys.EquipmentModel));
             vm.PickRow(rows.First(r => r.Key == FieldKeys.EquipmentCode));
-            Assert.Equal(("16К20П", "16К20", "Станок"), (op.Equipment[0].Model, op.Equipment[0].Code, op.Equipment[0].Name));
+            Assert.Equal(("16К20П", "16К20", "Станок токарно-винторезный"), (op.Equipment[0].Model, op.Equipment[0].Code, op.Equipment[0].Name));
         });
     }
 

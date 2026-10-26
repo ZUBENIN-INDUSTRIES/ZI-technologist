@@ -39,7 +39,7 @@ public interface ICatalogSuggest
 internal sealed class CatalogPicker(ICatalogStore store, IServiceProvider services) : ICatalogPicker
 {
     public CatalogItem? Pick(CatalogKind kind, string? initialSearch = null) =>
-        CatalogPickerWindow.Show(System.Windows.Application.Current?.MainWindow, store, kind, initialSearch);
+        CatalogPickerWindow.Show(System.Windows.Application.Current?.MainWindow, store, kind, initialSearch, services.GetService<IStandardCatalog>());
 
     public CatalogItem? AddFrom(CatalogKind kind, IReadOnlyDictionary<string, string> fields)
     {

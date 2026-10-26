@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Windows;
 using ZiTech.App.Shell;
+using ZiTech.App.UI.Autocomplete;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Catalogs;
 using ZiTech.App.Views.Editors;
@@ -66,7 +67,7 @@ public sealed class AttributesViewModel : IDisposable
         _sources = sources;
         _catalog = catalog;
         _resources = resources;
-        Grid = new AttributeGrid { DataContext = this, IsReadOnly = ctx.Document.IsReadOnly, CanFill = CanFill };
+        Grid = new AttributeGrid { DataContext = this, IsReadOnly = ctx.Document.IsReadOnly, CanFill = CanFill, Document = ctx.Document, Target = ctx.Target };
         Grid.CatalogRequested += (_, row) => PickRow(row);
         Grid.FillRequested += (_, _) => Fill();
         Grid.SetGroups(Build());
@@ -126,16 +127,8 @@ public sealed class AttributesViewModel : IDisposable
         if (FieldKeys.KindOf(row.Key, _ctx.Target) is not { } kind) return;
         if (_catalog.Pick(kind, row.Get()) is not { } item) return;
 
-        if (_ctx.Target is Operation op && row.Key is FieldKeys.OperationName or FieldKeys.OperationCode)
-        {
-            ApplyOperation(op, item);
-            return;
-        }
-        var field = FieldKeys.CatalogField(row.Key);
-        var value = field is null ? item.Name
-            : field == FieldKeys.CodeField ? item.Code
-            : item.Fields.TryGetValue(field, out var v) ? v : null;
-        if (value is not null) row.Set(value);
+        // Запись справочника заполняет и связанные поля (станок — модель, код, пределы), и всё одной правкой.
+        Autocomplete.Apply(row.Key, new AutocompleteScope(_ctx.Document, row.Target ?? _ctx.Target), Autocomplete.SuggestionFor(row.Key, item), text => row.Set(text));
         Grid.Refresh();
     }
 

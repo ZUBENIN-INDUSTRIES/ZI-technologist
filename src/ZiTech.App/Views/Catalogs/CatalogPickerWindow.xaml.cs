@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Globalization;
+using System.Windows.Data;
 using System.Windows.Input;
 using Wpf.Ui.Controls;
 using ZiTech.Catalogs;
@@ -11,13 +13,19 @@ public partial class CatalogPickerWindow : FluentWindow
 {
     private readonly ICatalogStore _store;
     private readonly CatalogKind _kind;
+    private readonly IStandardCatalog? _standard;
     private CatalogItem? _result;
 
-    private CatalogPickerWindow(ICatalogStore store, CatalogKind kind)
+    private CatalogPickerWindow(ICatalogStore store, CatalogKind kind) : this(store, kind, null) { }
+
+    private CatalogPickerWindow(ICatalogStore store, CatalogKind kind, IStandardCatalog? standard)
     {
         _store = store;
         _kind = kind;
+        _standard = standard is { } std && std.Count(kind) > 0 ? std : null;
         InitializeComponent();
+        if (_standard is not null)
+            Grid.Columns.Add(new DataGridTextColumn { Header = "Источник", Binding = new Binding(nameof(CatalogItem.IsStandard)) { Converter = SourceLabel.Instance }, Width = 90 });
         var title = "Выбор: " + CatalogSchema.Title(kind);
         Title = title;
         TitleText.Text = title;
@@ -28,9 +36,9 @@ public partial class CatalogPickerWindow : FluentWindow
     }
 
     /// <summary>Показать окно; null — отказ.</summary>
-    public static CatalogItem? Show(Window? owner, ICatalogStore store, CatalogKind kind, string? initialSearch)
+    public static CatalogItem? Show(Window? owner, ICatalogStore store, CatalogKind kind, string? initialSearch, IStandardCatalog? standard = null)
     {
-        var w = new CatalogPickerWindow(store, kind);
+        var w = new CatalogPickerWindow(store, kind, standard);
         if (owner is { IsVisible: true }) w.Owner = owner;
         else w.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         w.SearchBox.Text = initialSearch ?? "";
@@ -41,10 +49,17 @@ public partial class CatalogPickerWindow : FluentWindow
 
     private void Refresh()
     {
-        var items = _store.Search(_kind, SearchBox.Text, 500);
+        // «Мои» ищутся первыми, затем стандартные (только чтение); одинаковые код и наименование показываются один раз.
+        var items = _store.Search(_kind, SearchBox.Text, 500).ToList();
+        if (_standard is not null)
+        {
+            var seen = items.Select(i => CatalogText.Normalize(i.Code) + "|" + CatalogText.Normalize(i.Name)).ToHashSet();
+            items.AddRange(_standard.Search(_kind, SearchBox.Text, 500)
+                .Where(i => seen.Add(CatalogText.Normalize(i.Code) + "|" + CatalogText.Normalize(i.Name))).Take(Math.Max(0, 500 - items.Count)));
+        }
         Grid.ItemsSource = items;
         if (items.Count > 0) Grid.SelectedIndex = 0;
-        var empty = _store.Count(_kind) == 0;
+        var empty = _store.Count(_kind) == 0 && _standard is null;
         EmptyText.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         Grid.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
         CountText.Text = empty ? "" : $"Найдено: {items.Count}";
@@ -84,4 +99,12 @@ public partial class CatalogPickerWindow : FluentWindow
         _result = item;
         Close();
     }
+}
+
+/// <summary>Метка источника записи в окне выбора: «Мои» / «Стандарт».</summary>
+internal sealed class SourceLabel : IValueConverter
+{
+    public static readonly SourceLabel Instance = new();
+    public object Convert(object value, Type t, object? p, CultureInfo c) => value is true ? "Стандарт" : "Мои";
+    public object ConvertBack(object value, Type t, object? p, CultureInfo c) => throw new NotSupportedException();
 }

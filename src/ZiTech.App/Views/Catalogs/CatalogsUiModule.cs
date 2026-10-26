@@ -23,7 +23,7 @@ public static class CatalogsUiModule
 }
 
 /// <summary>Вкладка ленты «Справочники»: открывает окно справочников служебной вкладкой.</summary>
-internal sealed class CatalogsRibbon(IShell shell, ICatalogStore store) : IRibbonContributor
+internal sealed class CatalogsRibbon(IShell shell, ICatalogStore store, IStandardCatalog standard) : IRibbonContributor
 {
     public IEnumerable<RibbonItem> GetItems()
     {
@@ -38,5 +38,5 @@ internal sealed class CatalogsRibbon(IShell shell, ICatalogStore store) : IRibbo
     /// <summary>Открыть (или активировать) вкладку справочников.</summary>
     public void Open() => shell.ShowToolTab(CatalogsUiModule.TabId, "Справочники", () =>
         new CatalogsView(new CatalogsViewModel(store, shell.Dialogs,
-            (title, label, initial) => PromptWindow.Ask(Application.Current?.MainWindow, title, label, initial))));
+            (title, label, initial) => PromptWindow.Ask(Application.Current?.MainWindow, title, label, initial), standard)));
 }

@@ -57,9 +57,13 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
         Box.IsReadOnly = Session.IsReadOnly;
         Toolbar.IsEnabled = !Session.IsReadOnly;
         Reload(keepCaret: false);
+        if (Session.Node is ZiTech.Core.Model.Step) Suggestions = new StepTextAutocomplete(this);
     }
 
     public NodeTextSession Session { get; }
+
+    /// <summary>Типовые переходы по первым буквам (только у перехода).</summary>
+    public StepTextAutocomplete? Suggestions { get; private set; }
 
     /// <summary>Поле ввода (для тестов и фокуса).</summary>
     public RichTextBox TextBox => Box;
@@ -364,5 +368,6 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
         Session.Document.Changed -= OnDocChanged;
         Session.Document.PropertyChanged -= OnDocPropertyChanged;
         _hub.Deactivate(this);
+        Suggestions?.Dispose();
     }
 }

@@ -83,6 +83,8 @@ public sealed class NormView : UserControl
 
         var editing = new Style(typeof(TextBox), (Style?)Application.Current?.TryFindResource(typeof(TextBox)));
         editing.Setters.Add(new Setter(TextBox.TextAlignmentProperty, TextAlignment.Right));
+        // Подсказки в ячейке: значения, уже введённые в это поле (история).
+        editing.Setters.Add(new Setter(ZiTech.App.UI.Autocomplete.Autocomplete.FieldProperty, "norm." + char.ToLowerInvariant(valueProperty[0]) + valueProperty[1..]));
 
         grid.Columns.Add(new DataGridTextColumn
         {

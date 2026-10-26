@@ -55,6 +55,10 @@ public sealed class AttributeGrid : Control
 
     public IReadOnlyList<AttributeGroup> Groups => _data;
 
+    /// <summary>Документ и объект вкладки — для автодополнения полей (строка ресурса берёт свой объект из <see cref="AttributeRow.Target"/>).</summary>
+    public ZiTech.App.ViewModels.DocumentViewModel? Document { get; init; }
+    public object? Target { get; init; }
+
     /// <summary>Показывать ли кнопку «Заполнить из справочника».</summary>
     public bool CanFill
     {
@@ -214,6 +218,7 @@ public sealed class AttributeGrid : Control
             MinHeight = 32,
         }.Themed(Control.BorderBrushProperty, "Zs.Border").Themed(Control.ForegroundProperty, "Zs.Text");
         Hint.SetKey(box, row.Key);
+        Autocomplete.SetScope(box, new AutocompleteScope(Document, row.Target ?? Target));
         Autocomplete.SetField(box, row.Key);
         AutomationProperties.SetName(box, row.Label);
         Grid.SetColumn(box, 1);
@@ -238,6 +243,19 @@ public sealed class AttributeGrid : Control
 
         var view = new RowView(row, labelCell, box, pick);
         box.LostKeyboardFocus += (_, _) => Commit(view);
+        // Выбор из списка подсказок: связанные поля уже записаны моделью — перечитать, иначе зафиксировать значение.
+        box.AddHandler(Autocomplete.AcceptedEvent, new RoutedEventHandler((_, e) =>
+        {
+            if (e is Autocomplete.AcceptedEventArgs { Applied: true }) { Refresh(); RowCommitted?.Invoke(this, row); }
+            else Commit(view);
+        }));
+        // F2 в поле: справочник открывает сетка (окно выбора с командой «Заполнить»), у строки без справочника — само поле.
+        box.AddHandler(Autocomplete.CatalogRequestedEvent, new RoutedEventHandler((_, e) =>
+        {
+            if (!row.HasCatalog) return;
+            if (!IsReadOnly) { Commit(view); CatalogRequested?.Invoke(this, row); }
+            e.Handled = true;
+        }));
         box.PreviewKeyDown += (_, e) =>
         {
             switch (e.Key)
@@ -246,8 +264,6 @@ public sealed class AttributeGrid : Control
                     Commit(view); e.Handled = true; break;
                 case Key.Escape:
                     box.Text = row.Get() ?? ""; box.SelectAll(); e.Handled = true; break;
-                case Key.F2 when row.HasCatalog && !IsReadOnly:
-                    Commit(view); CatalogRequested?.Invoke(this, row); e.Handled = true; break;
             }
         };
         if (pick is not null)

@@ -17,6 +17,9 @@ public sealed class GroupNode(long? id, string name)
     public string Name { get; } = name;
     public ObservableCollection<GroupNode> Children { get; } = [];
     public bool IsExpanded { get; set; } = true;
+
+    /// <summary>Узел стандартной ветки (корень «Стандартные» и его группы).</summary>
+    public bool IsStandard { get; init; }
 }
 
 /// <summary>Поле карточки записи.</summary>
@@ -24,6 +27,9 @@ public sealed partial class FieldEdit(FieldDef def, string value) : ObservableOb
 {
     public FieldDef Def { get; } = def;
     public string Label => Def.Label;
+
+    /// <summary>Ключ поля для подсказок и автодополнения: <c>catalog.{вид}.{поле}</c>.</summary>
+    public string FieldKey { get; init; } = "catalog." + def.Key;
     public bool Multiline => Def.Multiline;
 
     [ObservableProperty]
@@ -33,17 +39,20 @@ public sealed partial class FieldEdit(FieldDef def, string value) : ObservableOb
 /// <summary>Окно «Справочники»: разделы, дерево групп, таблица записей, карточка, поиск, импорт/экспорт Excel.</summary>
 public sealed partial class CatalogsViewModel : ObservableObject
 {
+    public const string StandardRootTitle = "Стандартные (только чтение)";
     public const string EmptyHint = "Справочник пуст — добавьте запись или импортируйте из Excel";
 
     private readonly ICatalogStore _store;
+    private readonly IStandardCatalog? _standard;
     private readonly IDialogService _dialogs;
     private readonly Func<string, string, string, string?> _prompt;
     private bool _loading;
 
     /// <param name="prompt">Запрос строки у пользователя (заголовок, подпись, начальное значение); null — отмена.</param>
-    public CatalogsViewModel(ICatalogStore store, IDialogService dialogs, Func<string, string, string, string?> prompt)
+    public CatalogsViewModel(ICatalogStore store, IDialogService dialogs, Func<string, string, string, string?> prompt, IStandardCatalog? standard = null)
     {
         _store = store;
+        _standard = standard;
         _dialogs = dialogs;
         _prompt = prompt;
         Kinds = CatalogSchema.Kinds.Select(k => new KindEntry(k, CatalogSchema.Title(k))).ToList();
@@ -57,12 +66,18 @@ public sealed partial class CatalogsViewModel : ObservableObject
     public ObservableCollection<FieldEdit> EditFields { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CodeLabel), nameof(NameLabel), nameof(Title))]
+    [NotifyPropertyChangedFor(nameof(CodeLabel), nameof(NameLabel), nameof(Title), nameof(CodeFieldKey), nameof(NameFieldKey))]
     private KindEntry _selectedKind;
 
-    [ObservableProperty] private GroupNode? _selectedGroup;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStandardBranch), nameof(CanEdit), nameof(IsCardReadOnly), nameof(StandardNote))]
+    [NotifyCanExecuteChangedFor(nameof(AddItemCommand), nameof(SaveItemCommand), nameof(DeleteItemCommand), nameof(AddGroupCommand),
+        nameof(RenameGroupCommand), nameof(DeleteGroupCommand), nameof(ImportExcelCommand), nameof(CopyToMineCommand))]
+    private GroupNode? _selectedGroup;
     [ObservableProperty] private string _searchText = "";
-    [ObservableProperty] private CatalogItem? _selectedItem;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CopyToMineCommand))]
+    private CatalogItem? _selectedItem;
 
     [ObservableProperty] private string _editCode = "";
     [ObservableProperty] private string _editName = "";
@@ -79,8 +94,56 @@ public sealed partial class CatalogsViewModel : ObservableObject
 
     public string Title => SelectedKind.Title;
     public string CodeLabel => CatalogSchema.CodeLabel(SelectedKind.Kind);
+    public string CodeFieldKey => $"catalog.{SelectedKind.Kind}.code";
+    public string NameFieldKey => $"catalog.{SelectedKind.Kind}.name";
     public string NameLabel => CatalogSchema.NameLabel(SelectedKind.Kind);
     public string EmptyText => EmptyHint;
+
+    /// <summary>Выбрана ветка «Стандартные (только чтение)»: правка, удаление, импорт недоступны.</summary>
+    public bool IsStandardBranch => SelectedGroup?.IsStandard == true;
+    public bool CanEdit => !IsStandardBranch;
+    public bool IsCardReadOnly => IsStandardBranch;
+
+    /// <summary>Пояснение под карточкой стандартной записи (источник набора).</summary>
+    public string StandardNote => IsStandardBranch
+        ? "Стандартная запись — только чтение. " + (_standard?.SourceOf(SelectedKind.Kind) is { Length: > 0 } src ? "Источник: " + src + ". " : "") + "Чтобы править, скопируйте её в «Мои»."
+        : "";
+
+    private bool CanCopyToMine => IsStandardBranch && SelectedItem is { IsStandard: true };
+
+    /// <summary>
+    /// «Копировать в Мои»: стандартная запись (с полями и группой) становится своей и открывается для правки. Такая же
+    /// своя запись (код и наименование) уже есть — открывается она, дубль не создаётся.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanCopyToMine))]
+    public void CopyToMine()
+    {
+        if (!CanCopyToMine || SelectedItem is not { } source) return;
+        var kind = SelectedKind.Kind;
+        var existing = _store.Search(kind, source.Name, 1000).FirstOrDefault(i =>
+            CatalogText.Normalize(i.Name) == CatalogText.Normalize(source.Name) && CatalogText.Normalize(i.Code) == CatalogText.Normalize(source.Code));
+        var saved = existing ?? _store.Save(new CatalogItem(0, kind, MineGroupFor(source), source.Code, source.Name, new Dictionary<string, string>(source.Fields)));
+        _loading = true;
+        try { BuildTree(saved.GroupId); CloseCard(); }
+        finally { _loading = false; }
+        ReloadItems();
+        _loading = true;
+        SelectedItem = Items.FirstOrDefault(i => i.Id == saved.Id);
+        _loading = false;
+        if (SelectedItem is { } item) OpenCard(item);
+        Status = existing is null ? $"«{saved.Name}» скопировано в «Мои»." : $"«{saved.Name}» уже есть в «Мои».";
+    }
+
+    /// <summary>Группа «Мои» с тем же путём названий, что у стандартной записи.</summary>
+    private long? MineGroupFor(CatalogItem source)
+    {
+        if (_standard is null || source.GroupId is not { } gid) return null;
+        var groups = _standard.Groups(source.Kind).ToDictionary(g => g.Id);
+        var names = new List<string>();
+        for (var cur = groups.GetValueOrDefault(gid); cur is not null; cur = cur.ParentId is { } p ? groups.GetValueOrDefault(p) : null)
+            names.Insert(0, cur.Name);
+        return names.Count == 0 ? null : _store.EnsureGroupPath(source.Kind, string.Join('/', names));
+    }
 
     partial void OnSelectedKindChanged(KindEntry value) { SearchText = ""; Reload(); }
     partial void OnSelectedGroupChanged(GroupNode? value) { if (!_loading) ReloadItems(); }
@@ -118,7 +181,19 @@ public sealed partial class CatalogsViewModel : ObservableObject
         var nodes = groups.ToDictionary(g => g.Id, g => new GroupNode(g.Id, g.Name));
         foreach (var g in groups)
             (g.ParentId is { } p && nodes.TryGetValue(p, out var parent) ? parent : root).Children.Add(nodes[g.Id]);
-        SelectedGroup = selectId is { } id && nodes.TryGetValue(id, out var n) ? n : root;
+
+        // Стандартный слой — отдельная ветка рядом с «Мои»: те же группы по виду, правка недоступна.
+        if (_standard is { } std && std.Count(SelectedKind.Kind) > 0)
+        {
+            var standardRoot = new GroupNode(null, StandardRootTitle) { IsStandard = true, IsExpanded = false };
+            GroupRoots.Add(standardRoot);
+            var sgroups = std.Groups(SelectedKind.Kind);
+            var snodes = sgroups.ToDictionary(g => g.Id, g => new GroupNode(g.Id, g.Name) { IsStandard = true, IsExpanded = false });
+            foreach (var g in sgroups)
+                (g.ParentId is { } p && snodes.TryGetValue(p, out var parent) ? parent : standardRoot).Children.Add(snodes[g.Id]);
+            foreach (var (id, node) in snodes) nodes[id] = node;
+        }
+        SelectedGroup = selectId is { } id2 && nodes.TryGetValue(id2, out var n) ? n : root;
     }
 
     private void ReloadItems()
@@ -128,9 +203,18 @@ public sealed partial class CatalogsViewModel : ObservableObject
         try
         {
             Items.Clear();
-            foreach (var i in _store.Search(SelectedKind.Kind, SearchText, 1000, SelectedGroup?.Id)) Items.Add(i);
-            IsEmpty = _store.Count(SelectedKind.Kind) == 0;
-            Status = IsEmpty ? "" : $"Показано: {Items.Count}";
+            if (SelectedGroup is { IsStandard: true } sg && _standard is { } std)
+            {
+                foreach (var i in std.Search(SelectedKind.Kind, SearchText, 1000, sg.Id)) Items.Add(i);
+                IsEmpty = false;
+                Status = $"Стандартные: {Items.Count}" + (std.SourceOf(SelectedKind.Kind) is { Length: > 0 } src ? " · " + src : "");
+            }
+            else
+            {
+                foreach (var i in _store.Search(SelectedKind.Kind, SearchText, 1000, SelectedGroup?.Id)) Items.Add(i);
+                IsEmpty = _store.Count(SelectedKind.Kind) == 0;
+                Status = IsEmpty ? "" : $"Показано: {Items.Count}";
+            }
             SelectedItem = keepId is { } k ? Items.FirstOrDefault(i => i.Id == k) : null;
             if (SelectedItem is null && !_isNew) CloseCard();
         }
@@ -160,15 +244,16 @@ public sealed partial class CatalogsViewModel : ObservableObject
     {
         EditFields.Clear();
         foreach (var def in CatalogSchema.Fields(SelectedKind.Kind))
-            EditFields.Add(new FieldEdit(def, values.TryGetValue(def.Key, out var v) ? v : ""));
+            EditFields.Add(new FieldEdit(def, values.TryGetValue(def.Key, out var v) ? v : "") { FieldKey = $"catalog.{SelectedKind.Kind}.{def.Key}" });
     }
 
     // ── Команды ──
 
     /// <summary>Новая запись: пустая карточка; сохраняется кнопкой «Сохранить».</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     public void AddItem()
     {
+        if (IsStandardBranch) return;
         _loading = true;
         SelectedItem = null;
         _loading = false;
@@ -178,10 +263,10 @@ public sealed partial class CatalogsViewModel : ObservableObject
         HasEdit = true;
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     public void SaveItem()
     {
-        if (!HasEdit) return;
+        if (!HasEdit || IsStandardBranch) return;
         var name = EditName.Trim();
         if (name.Length == 0) { _dialogs.Error($"Заполните поле «{NameLabel}»."); return; }
         var fields = EditFields.Where(f => !string.IsNullOrWhiteSpace(f.Value)).ToDictionary(f => f.Def.Key, f => f.Value.Trim());
@@ -196,9 +281,10 @@ public sealed partial class CatalogsViewModel : ObservableObject
         if (SelectedItem is null) CloseCard();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     public void DeleteItem()
     {
+        if (IsStandardBranch) return;
         if (SelectedItem is not { } item) { CloseCard(); return; }
         if (!_dialogs.Confirm($"Удалить запись «{item.Name}»?", "Справочники")) return;
         _store.Delete(item.Id);
@@ -206,9 +292,10 @@ public sealed partial class CatalogsViewModel : ObservableObject
         ReloadItems();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     public void AddGroup()
     {
+        if (IsStandardBranch) return;
         var name = _prompt("Новая группа", "Название группы", "")?.Trim();
         if (string.IsNullOrEmpty(name)) return;
         var parent = SelectedGroup?.Id;
@@ -216,9 +303,10 @@ public sealed partial class CatalogsViewModel : ObservableObject
         SelectGroupAfterReload(g.Id);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     public void RenameGroup()
     {
+        if (IsStandardBranch) return;
         if (SelectedGroup is not { Id: { } id } node) return;
         var name = _prompt("Переименовать группу", "Название группы", node.Name)?.Trim();
         if (string.IsNullOrEmpty(name)) return;
@@ -227,9 +315,10 @@ public sealed partial class CatalogsViewModel : ObservableObject
         SelectGroupAfterReload(id);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     public void DeleteGroup()
     {
+        if (IsStandardBranch) return;
         if (SelectedGroup is not { Id: { } id } node) return;
         if (!_dialogs.Confirm($"Удалить группу «{node.Name}» со вложенными? Записи останутся в родительской группе.", "Справочники")) return;
         _store.DeleteGroup(id);
@@ -244,9 +333,10 @@ public sealed partial class CatalogsViewModel : ObservableObject
         ReloadItems();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     public void ImportExcel()
     {
+        if (IsStandardBranch) return;
         var path = _dialogs.OpenFile("Excel (*.xlsx)|*.xlsx");
         if (path is null) return;
         var report = CatalogExcel.Import(_store, SelectedKind.Kind, path);

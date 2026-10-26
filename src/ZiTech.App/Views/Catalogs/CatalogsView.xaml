@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:vm="clr-namespace:ZiTech.App.Views.Catalogs"
+             xmlns:ac="clr-namespace:ZiTech.App.UI.Autocomplete"
+             xmlns:hint="clr-namespace:ZiTech.App.UI.Hints"
              Foreground="{DynamicResource Zs.Text}">
     <Grid Margin="0,4,0,0">
         <Grid.ColumnDefinitions>
@@ -124,15 +126,18 @@
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <TextBlock Text="{Binding CodeLabel}" Style="{StaticResource MutedText}" Margin="0,6,0,2"/>
-                            <TextBox Text="{Binding EditCode, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Text="{Binding EditCode, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsCardReadOnly}"
+                                     ac:Autocomplete.Field="{Binding CodeFieldKey}" hint:Hint.Key="catalogs.code"/>
                             <TextBlock Text="{Binding NameLabel}" Style="{StaticResource MutedText}" Margin="0,10,0,2"/>
-                            <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsCardReadOnly}"
+                                     ac:Autocomplete.Field="{Binding NameFieldKey}" hint:Hint.Key="catalogs.name"/>
                             <ItemsControl ItemsSource="{Binding EditFields}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="0,10,0,0">
                                             <TextBlock Text="{Binding Label}" Style="{StaticResource MutedText}" Margin="0,0,0,2"/>
-                                            <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
+                                            <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding DataContext.IsCardReadOnly, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                     ac:Autocomplete.Field="{Binding FieldKey}" hint:Hint.Key="{Binding FieldKey}">
                                                 <TextBox.Style>
                                                     <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                                                         <Style.Triggers>
@@ -152,8 +157,17 @@
                             </ItemsControl>
                         </StackPanel>
                     </ScrollViewer>
-                    <Button Grid.Row="2" Content="Сохранить" Command="{Binding SaveItemCommand}" HorizontalAlignment="Right"
-                            Style="{StaticResource ZsPrimaryButton}" Margin="0,12,0,0"/>
+                    <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                        <TextBlock Text="{Binding StandardNote}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Visibility="{Binding IsStandardBranch, Converter={StaticResource BoolToVis}}"/>
+                        <Button Content="Копировать в Мои" Command="{Binding CopyToMineCommand}" HorizontalAlignment="Right"
+                                Style="{StaticResource ZsPrimaryButton}" hint:Hint.Key="catalogs.copyToMine"
+                                ToolTip="Сделать свою копию стандартной записи: её можно будет править"
+                                Visibility="{Binding IsStandardBranch, Converter={StaticResource BoolToVis}}"/>
+                        <Button Content="Сохранить" Command="{Binding SaveItemCommand}" HorizontalAlignment="Right"
+                                Style="{StaticResource ZsPrimaryButton}" hint:Hint.Key="catalogs.save"
+                                Visibility="{Binding IsStandardBranch, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                    </StackPanel>
                 </Grid>
             </Grid>
         </Border>
