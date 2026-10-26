@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using Wpf.Ui.Controls;
@@ -11,67 +12,125 @@ using TextBlock = System.Windows.Controls.TextBlock;
 namespace ZiTech.App.UI.Ribbon;
 
 /// <summary>
-/// Лента: строка вкладок и панель групп выбранной вкладки. Строится из <see cref="RibbonModel.Build"/>;
-/// своих кнопок не знает — всё приходит от <see cref="IRibbonContributor"/>.
+/// Лента по макету: строка вкладок («Файл» выделена акцентом первой, контекстные — справа, подсвечены) и панель групп
+/// выбранной вкладки высотой 92 px (крупные кнопки: иконка 24 + подпись 12, подпись группы снизу).
+/// Строится из <see cref="RibbonModel.Build"/> и <see cref="RibbonModel.BuildContext"/>; своих кнопок не знает.
+/// Контекстные вкладки показываются по <see cref="SetContext"/> (выбранный объект документа).
 /// </summary>
 public sealed class RibbonBar : Grid
 {
-    private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 0) };
-    private readonly ContentControl _body = new();
-    private readonly List<(RadioButton Header, FrameworkElement Content)> _pages = [];
+    public const double BodyHeight = 92;
 
-    public RibbonBar(IReadOnlyList<RibbonTabModel> tabs)
+    private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 8, 0) };
+    private readonly ContentControl _body = new() { Focusable = false };
+    private readonly List<Page> _pages = [];
+    private Page? _lastRegular;
+
+    private sealed record Page(RadioButton Header, FrameworkElement Content, string Title, RibbonContextTab? Context);
+
+    public RibbonBar(IReadOnlyList<RibbonTabModel> tabs, IReadOnlyList<RibbonContextTabModel>? contextTabs = null)
     {
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Children.Add(_tabs);
         var bodyBorder = new Border
         {
-            CornerRadius = Theme.RadiusPanel,
-            Padding = new Thickness(6, 6, 6, 4),
-            Margin = new Thickness(8, 2, 8, 0),
-            MinHeight = 92,
+            Padding = new Thickness(8, 4, 8, 2),
+            BorderThickness = new Thickness(0, 1, 0, 1),
+            Height = BodyHeight,
             Child = _body,
         };
         bodyBorder.SetResourceReference(Border.BackgroundProperty, "Zs.Panel");
+        bodyBorder.SetResourceReference(Border.BorderBrushProperty, "Zs.Border");
         SetRow(bodyBorder, 1);
         Children.Add(bodyBorder);
 
-        foreach (var tab in tabs)
-        {
-            var header = new RadioButton
-            {
-                Content = tab.Name,
-                GroupName = "RibbonTabs" + GetHashCode(),
-                Style = (Style)Application.Current.FindResource("ZsRibbonTab"),
-            };
-            var page = BuildPage(tab);
-            header.Checked += (_, _) => _body.Content = page;
-            _tabs.Children.Add(header);
-            _pages.Add((header, page));
-        }
-        if (_pages.Count > 0) _pages[0].Header.IsChecked = true;
+        foreach (var tab in tabs) AddPage(tab.Name, tab.Groups, null);
+        foreach (var ctx in contextTabs ?? []) AddPage(ctx.Tab.Title, ctx.Groups, ctx.Tab);
+        var first = _pages.FirstOrDefault(p => p.Context is null && p.Title != RibbonTabs.File) ?? _pages.FirstOrDefault();
+        if (first is not null) first.Header.IsChecked = true;
+        SetContext(null);
     }
+
+    /// <summary>Заголовки видимых вкладок по порядку.</summary>
+    public IReadOnlyList<string> VisibleTabs => _pages.Where(p => p.Header.Visibility == Visibility.Visible).Select(p => p.Title).ToList();
+
+    /// <summary>Заголовок выбранной вкладки.</summary>
+    public string? SelectedTab => _pages.FirstOrDefault(p => p.Header.IsChecked == true)?.Title;
 
     /// <summary>Показать вкладку по имени (например <see cref="RibbonTabs.Home"/>).</summary>
     public void Select(string tabName)
     {
-        foreach (var (h, _) in _pages)
-            if ((string)h.Content == tabName) h.IsChecked = true;
+        foreach (var p in _pages)
+            if (p.Title == tabName && p.Header.Visibility == Visibility.Visible) p.Header.IsChecked = true;
     }
 
-    private static FrameworkElement BuildPage(RibbonTabModel tab)
+    /// <summary>
+    /// Выбранный объект документа сменился: показать подходящие контекстные вкладки и перейти на появившуюся;
+    /// если выбранная контекстная вкладка исчезла — вернуться к последней обычной.
+    /// </summary>
+    public void SetContext(object? selected)
+    {
+        Page? appeared = null;
+        foreach (var p in _pages.Where(p => p.Context is not null))
+        {
+            var applies = selected is not null && p.Context!.AppliesTo(selected);
+            var wasVisible = p.Header.Visibility == Visibility.Visible;
+            p.Header.Visibility = applies ? Visibility.Visible : Visibility.Collapsed;
+            if (applies && !wasVisible) appeared ??= p;
+            if (!applies && p.Header.IsChecked == true)
+            {
+                p.Header.IsChecked = false;
+                (_lastRegular ?? _pages.FirstOrDefault(x => x.Context is null))?.Header.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            }
+        }
+        if (appeared is not null) appeared.Header.IsChecked = true;
+    }
+
+    private void AddPage(string title, IReadOnlyList<RibbonGroupModel> groups, RibbonContextTab? context)
+    {
+        var header = new RadioButton
+        {
+            GroupName = "RibbonTabs" + GetHashCode(),
+            Style = (Style)Application.Current.FindResource("ZsRibbonTab"),
+            Content = HeaderContent(title, context),
+            Tag = title,
+        };
+        AutomationProperties.SetName(header, title);
+        if (context is not null) header.ToolTip = $"Команды выбранного объекта: {title.ToLowerInvariant()}";
+        var page = new Page(header, BuildPage(groups), title, context);
+        header.Checked += (_, _) =>
+        {
+            _body.Content = page.Content;
+            if (page.Context is null) _lastRegular = page;
+        };
+        _tabs.Children.Add(header);
+        _pages.Add(page);
+    }
+
+    private static object HeaderContent(string title, RibbonContextTab? context)
+    {
+        if (title != RibbonTabs.File && context is null) return title;
+        // «Файл» — акцентная плашка; контекстная вкладка — подложка ChipBg и текст акцентом (макет).
+        var text = new TextBlock { Text = title, FontWeight = FontWeights.SemiBold };
+        text.SetResourceReference(TextBlock.ForegroundProperty, context is null ? "Zs.OnAccent" : "Zs.Accent");
+        var b = new Border { CornerRadius = new CornerRadius(6, 6, 0, 0), Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(-10, -4, -10, -4), Child = text };
+        b.SetResourceReference(Border.BackgroundProperty, context is null ? "Zs.Accent" : "Zs.ChipBg");
+        return b;
+    }
+
+    private static FrameworkElement BuildPage(IReadOnlyList<RibbonGroupModel> groupsModel)
     {
         var groups = new StackPanel { Orientation = Orientation.Horizontal };
-        for (var i = 0; i < tab.Groups.Count; i++)
+        for (var i = 0; i < groupsModel.Count; i++)
         {
             if (i > 0)
             {
-                var divider = new Border { Width = 1, Margin = new Thickness(6, 4, 6, 4) };
+                var divider = new Border { Width = 1, Margin = new Thickness(6, 2, 6, 2) };
                 divider.SetResourceReference(Border.BackgroundProperty, "Zs.Border");
                 groups.Children.Add(divider);
             }
-            groups.Children.Add(BuildGroup(tab.Groups[i]));
+            groups.Children.Add(BuildGroup(groupsModel[i]));
         }
         return new ScrollViewer
         {
@@ -83,8 +142,9 @@ public sealed class RibbonBar : Grid
 
     private static FrameworkElement BuildGroup(RibbonGroupModel g)
     {
-        var panel = new DockPanel();
+        var panel = new DockPanel { Margin = new Thickness(2, 0, 2, 0) };
         var label = new TextBlock { Text = g.Name, Style = (Style)Application.Current.FindResource("ZsRibbonGroupLabel") };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "Zs.Muted");
         DockPanel.SetDock(label, Dock.Bottom);
         panel.Children.Add(label);
 
@@ -113,13 +173,21 @@ public sealed class RibbonBar : Grid
     {
         var style = (Style)Application.Current.FindResource("ZsRibbonButton");
         var icon = new SymbolIcon { Symbol = item.Icon, FontSize = large ? 24 : 16 };
-        var text = new TextBlock { Text = item.Label, FontSize = large ? 12 : 12, TextAlignment = TextAlignment.Center };
+        icon.SetResourceReference(SymbolIcon.ForegroundProperty, "Zs.Accent");
+        var text = new TextBlock
+        {
+            Text = item.Label,
+            FontSize = 12,
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.NoWrap,
+        };
         object content;
         if (large)
         {
             var sp = new StackPanel();
             icon.HorizontalAlignment = HorizontalAlignment.Center;
             icon.Margin = new Thickness(0, 2, 0, 4);
+            text.HorizontalAlignment = HorizontalAlignment.Center;
             sp.Children.Add(icon);
             sp.Children.Add(text);
             content = sp;
@@ -139,9 +207,14 @@ public sealed class RibbonBar : Grid
             Command = item.Command,
             ToolTip = item.FullToolTip,
             Style = style,
-            MinHeight = large ? 64 : 22,
-            HorizontalContentAlignment = HorizontalAlignment.Left,
+            MinHeight = large ? 60 : 20,
+            Padding = large ? new Thickness(8, 4, 8, 4) : new Thickness(6, 1, 8, 1),
+            MinWidth = large ? 64 : 0,
+            VerticalAlignment = large ? VerticalAlignment.Top : VerticalAlignment.Center,
+            HorizontalContentAlignment = large ? HorizontalAlignment.Center : HorizontalAlignment.Left,
+            Tag = item.HintKey,
         };
+        AutomationProperties.SetName(button, item.Label);
         if (!large) button.HorizontalAlignment = HorizontalAlignment.Left;
         if (item.MenuItems is not { Count: > 0 } menuItems) return button;
 
@@ -152,8 +225,10 @@ public sealed class RibbonBar : Grid
             Style = style,
             MinWidth = 0,
             Padding = new Thickness(2, 4, 2, 4),
-            ToolTip = "Ещё",
+            VerticalAlignment = large ? VerticalAlignment.Top : VerticalAlignment.Center,
+            ToolTip = $"Ещё: {item.Label.TrimEnd('…')} — варианты команды",
         };
+        AutomationProperties.SetName(arrow, item.Label + ": ещё");
         var menu = new ContextMenu { PlacementTarget = arrow, Placement = PlacementMode.Bottom };
         foreach (var m in menuItems)
             menu.Items.Add(new MenuItem
@@ -163,6 +238,7 @@ public sealed class RibbonBar : Grid
                 InputGestureText = m.GestureText ?? "",
                 ToolTip = m.ToolTip,
                 Icon = new SymbolIcon { Symbol = m.Icon, FontSize = 16 },
+                Tag = m.HintKey,
             });
         arrow.Click += (_, _) => menu.IsOpen = true;
         var split = new StackPanel { Orientation = Orientation.Horizontal };

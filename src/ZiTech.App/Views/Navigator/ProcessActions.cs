@@ -94,6 +94,70 @@ public sealed class ProcessActions(DocumentViewModel doc, IDialogService dialogs
         if (doc.Execute(cmd)) doc.SelectedObject = next;
     }
 
+    // ── Ресурсы и материалы (узлы дерева под операцией, переходом, «Исходными данными») ──
+
+    /// <summary>Выбранный ресурс (<see cref="Equipment"/>, <see cref="Worker"/>, <see cref="Tooling"/>) или материал; null — выбран не он.</summary>
+    public object? SelectedResource => doc.SelectedObject is Equipment or Worker or Tooling or MaterialRow ? doc.SelectedObject : null;
+
+    /// <summary>Список, в котором лежит выбранный ресурс, и его владелец (операция, переход или ТП для материала).</summary>
+    private (System.Collections.IList List, object Owner)? ResourceSlot()
+    {
+        var r = SelectedResource;
+        if (r is MaterialRow m) return doc.Process.Source.Materials.Contains(m) ? (doc.Process.Source.Materials, doc.Process) : null;
+        if (r is null || ObjectPath.OwnerOf(doc.Process, r) is not { } owner) return null;
+        System.Collections.IList list = (r, owner) switch
+        {
+            (Equipment, Operation op) => op.Equipment,
+            (Worker, Operation op) => op.Workers,
+            (Tooling, Operation op) => op.Tooling,
+            (Tooling, Step st) => st.Tooling,
+            _ => throw new InvalidOperationException(),
+        };
+        return (list, owner);
+    }
+
+    public bool CanDeleteResource => Editable && ResourceSlot() is not null;
+
+    /// <summary>Удалить выбранный ресурс (материал) с подтверждением; выбирается его владелец.</summary>
+    public void DeleteResource()
+    {
+        if (!CanDeleteResource || ResourceSlot() is not { } slot) return;
+        if (!dialogs.Confirm("Удалить объект технологии?", "Подтверждение")) return;
+        var cmd = SelectedResource switch
+        {
+            Equipment e => ResourceOps.Remove((List<Equipment>)slot.List, e),
+            Worker w => ResourceOps.Remove((List<Worker>)slot.List, w),
+            Tooling t => ResourceOps.Remove((List<Tooling>)slot.List, t),
+            MaterialRow m => ResourceOps.Remove((List<MaterialRow>)slot.List, m),
+            _ => null,
+        };
+        if (cmd is not null && doc.Execute(cmd)) doc.SelectedObject = slot.Owner;
+    }
+
+    public bool CanMoveResource(int delta) =>
+        Editable && ResourceSlot() is { } slot && slot.List.IndexOf(SelectedResource) is var i and >= 0 && i + delta >= 0 && i + delta < slot.List.Count;
+
+    /// <summary>Переместить ресурс выше/ниже в своём списке.</summary>
+    public void MoveResource(int delta)
+    {
+        if (!CanMoveResource(delta) || ResourceSlot() is not { } slot) return;
+        var cmd = SelectedResource switch
+        {
+            Equipment e => ResourceOps.Move((List<Equipment>)slot.List, e, delta),
+            Worker w => ResourceOps.Move((List<Worker>)slot.List, w, delta),
+            Tooling t => ResourceOps.Move((List<Tooling>)slot.List, t, delta),
+            MaterialRow m => ResourceOps.Move((List<MaterialRow>)slot.List, m, delta),
+            _ => null,
+        };
+        if (cmd is not null) doc.Execute(cmd);
+    }
+
+    /// <summary>Выбрать владельца ресурса (операцию или переход; у материала — ТП).</summary>
+    public void SelectOwner()
+    {
+        if (ResourceSlot() is { } slot) doc.SelectedObject = slot.Owner;
+    }
+
     // ── Буфер обмена ──
 
     public bool CanCopy => Selected is not null;

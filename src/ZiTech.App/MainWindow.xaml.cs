@@ -11,16 +11,19 @@ using ZiTech.App.UI.Effects;
 using ZiTech.App.UI.Ribbon;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Document;
+using ZiTech.App.Views.GlobalSearch;
 using ZiTech.App.Views.Home;
 using ZiTech.Storage;
+using Button = System.Windows.Controls.Button;
 using TextBlock = System.Windows.Controls.TextBlock;
 using TextBox = System.Windows.Controls.TextBox;
 
 namespace ZiTech.App;
 
 /// <summary>
-/// Главное окно: лента, вкладки документов, окно активной вкладки, строка состояния.
-/// Состав ленты, редакторов, панелей и строки состояния приходит из DI (папка Shell/).
+/// Главное окно по макету: лента (с «Файл» и контекстной вкладкой выбранного объекта), строка вкладок документов
+/// с «Компоновкой» и поиском Ctrl+K, боковая панель 44 px, окно активной вкладки, строка состояния.
+/// Состав ленты, боковой панели, редакторов, панелей и строки состояния приходит из DI (папка Shell/).
 /// </summary>
 public partial class MainWindow : FluentWindow
 {
@@ -30,6 +33,11 @@ public partial class MainWindow : FluentWindow
     private readonly Func<HomeView> _homeFactory;
     private readonly Dictionary<object, FrameworkElement> _views = [];
     private readonly List<RibbonItem> _gestureItems;
+    private readonly RibbonBar _ribbon;
+    private readonly ShellLayout _layout;
+    private readonly GlobalSearchBox? _search;
+    private readonly List<(ISidebarItemProvider Item, Button Button)> _sidebar = [];
+    private DocumentViewModel? _contextDoc;
 
     public MainWindow(
         MainViewModel vm,
@@ -41,8 +49,14 @@ public partial class MainWindow : FluentWindow
         IEnumerable<IEditorTabProvider> editorTabs,
         IEnumerable<IBottomPanelProvider> bottomPanels,
         IEnumerable<IRightPanelProvider> rightPanels,
-        IEnumerable<IStatusBarItemProvider> statusItems)
+        IEnumerable<IStatusBarItemProvider> statusItems,
+        IEnumerable<IRibbonContextContributor> contextTabs,
+        IEnumerable<ISidebarItemProvider> sidebarItems,
+        ShellLayout layout,
+        RibbonRegistry registry,
+        IServiceProvider services)
     {
+        _layout = layout;
         _vm = vm;
         _settings = settings;
         InitializeComponent();
@@ -54,13 +68,20 @@ public partial class MainWindow : FluentWindow
             navigators.Last(),
             ProviderSet.Resolve(editorTabs, p => p.Id, p => p.Order),
             ProviderSet.Resolve(bottomPanels, p => p.Id, p => p.Order),
-            ProviderSet.Resolve(rightPanels, p => p.Id, p => p.Order));
+            ProviderSet.Resolve(rightPanels, p => p.Id, p => p.Order),
+            layout);
         RightToggle.Visibility = _parts.RightPanels.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        // Лента и горячие клавиши
-        var tabs = RibbonModel.Build(ribbon);
-        RibbonHost.Content = new RibbonBar(tabs);
-        _gestureItems = RibbonModel.WithGestures(tabs).ToList();
+        // Лента (обычные и контекстные вкладки) и горячие клавиши
+        var contributors = ribbon.ToList();
+        var contexts = RibbonModel.ContextTabs(contextTabs);
+        var tabs = RibbonModel.Build(contributors, contexts);
+        var contextModels = RibbonModel.BuildContext(contributors, contexts);
+        _ribbon = new RibbonBar(tabs, contextModels);
+        RibbonHost.Content = _ribbon;
+        registry.Register(RibbonModel.AllItems(tabs.SelectMany(t => t.Groups).Concat(contextModels.SelectMany(t => t.Groups))));
+        _gestureItems = RibbonModel.WithGestures(tabs.SelectMany(t => t.Groups).Concat(contextModels.SelectMany(t => t.Groups)))
+            .GroupBy(i => (i.Gesture!.Key, i.Gesture.Modifiers)).Select(g => g.First()).ToList();
         foreach (var item in _gestureItems)
             InputBindings.Add(new KeyBinding(item.Command, item.Gesture!));
         InputBindings.Add(new KeyBinding(new ShellCommand(() => { if (vm.SelectedTab is { } t) vm.CloseTab(t); }, () => vm.SelectedTab is not null),
@@ -68,12 +89,28 @@ public partial class MainWindow : FluentWindow
 
         BuildStatusBar(statusItems);
 
+        // Строка вкладок: «Компоновка ▾» и поиск по справочникам (Ctrl+K). Первый запуск — «Стандартная» (как в макете).
+        if (!settings.Extra.ContainsKey(ShellLayout.SettingsKey)) layout.Apply(LayoutPreset.Standard);
+        UpdateLayoutButton();
+        if (services.GetService(typeof(GlobalSearchModel)) is GlobalSearchModel searchModel)
+        {
+            _search = new GlobalSearchBox(searchModel, vm);
+            SearchHost.Content = _search;
+            if (services.GetService(typeof(GlobalSearchService)) is GlobalSearchService searchService) searchService.OpenHandler = _search.Open;
+        }
+
+        // Боковая панель
+        BuildSidebar(sidebarItems);
+        layout.Changed += (_, _) => UpdateSidebar();
+
         // Размер окна из настроек
         Width = Math.Max(MinWidth, settings.Layout.Width);
         Height = Math.Max(MinHeight, settings.Layout.Height);
         if (settings.Layout.Maximized) WindowState = WindowState.Maximized;
 
         vm.PropertyChanged += OnVmPropertyChanged;
+        vm.ActiveDocumentChanged += (_, _) => { BindContext(); UpdateSidebar(); };
+        BindContext();
         vm.Tabs.CollectionChanged += OnTabsChanged;
         ShowTab(vm.SelectedTab);
         PreviewKeyDown += OnPreviewKeyDown;
@@ -120,6 +157,103 @@ public partial class MainWindow : FluentWindow
     }
 
     private void Plus_Click(object sender, RoutedEventArgs e) => _vm.ShowHome();
+
+    // ── Контекстная вкладка ленты ──
+
+    /// <summary>Лента окна (для проверок).</summary>
+    internal RibbonBar Ribbon => _ribbon;
+
+    /// <summary>Поле поиска Ctrl+K (null — справочники не подключены).</summary>
+    internal GlobalSearchBox? SearchBox => _search;
+
+    /// <summary>Окно сейчас показывает этот документ.</summary>
+    internal bool ShowsDocument(DocumentViewModel doc) => ReferenceEquals(_vm.ActiveDocument, doc);
+
+    private void BindContext()
+    {
+        if (_contextDoc is not null) _contextDoc.PropertyChanged -= OnContextDocChanged;
+        _contextDoc = _vm.ActiveDocument;
+        if (_contextDoc is not null) _contextDoc.PropertyChanged += OnContextDocChanged;
+        _ribbon.SetContext(_contextDoc?.SelectedObject);
+    }
+
+    private void OnContextDocChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DocumentViewModel.SelectedObject)) _ribbon.SetContext(_contextDoc?.SelectedObject);
+    }
+
+    // ── Компоновка ──
+
+    private void UpdateLayoutButton() => LayoutButton.Content = ShellLayout.Title(_layout.Preset) + " ▾";
+
+    private void LayoutButton_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = LayoutButton, Placement = PlacementMode.Bottom };
+        foreach (var preset in ShellLayout.All)
+        {
+            var item = new System.Windows.Controls.MenuItem
+            {
+                Header = ShellLayout.Title(preset),
+                IsCheckable = true,
+                IsChecked = preset == _layout.Preset,
+                ToolTip = preset switch
+                {
+                    LayoutPreset.WideEditor => "Дерево ТП узкое, нижняя панель свёрнута — больше места редактору",
+                    LayoutPreset.Review => "Нижняя панель «Проверка ТП» развёрнута",
+                    _ => "Дерево ТП, редактор и нижняя панель обычного размера",
+                },
+            };
+            item.Click += (_, _) => { _layout.Apply(preset); UpdateLayoutButton(); };
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    // ── Боковая панель ──
+
+    private void BuildSidebar(IEnumerable<ISidebarItemProvider> items)
+    {
+        foreach (var item in ProviderSet.Resolve(items, p => p.Id, p => p.Order))
+        {
+            var button = new Button
+            {
+                Style = (Style)FindResource("ZsIconButton"),
+                Width = 34,
+                Height = 34,
+                Margin = new Thickness(0, 0, 0, 4),
+                Content = new SymbolIcon { Symbol = item.Icon, FontSize = 18 },
+                ToolTip = item.Title,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            System.Windows.Automation.AutomationProperties.SetName(button, item.Title);
+            System.Windows.Automation.AutomationProperties.SetAutomationId(button, item.Id);
+            var provider = item;
+            button.Click += (_, _) => provider.Activate(_vm);
+            DockPanel.SetDock(button, item.Order >= 100 ? Dock.Bottom : Dock.Top);
+            Sidebar.Children.Add(button);
+            _sidebar.Add((item, button));
+        }
+        UpdateSidebar();
+    }
+
+    /// <summary>Подсветить «Дерево ТП», пока дерево открыто у документа.</summary>
+    private void UpdateSidebar()
+    {
+        foreach (var (item, button) in _sidebar)
+        {
+            var on = item.Id == "sidebar.tree" && _vm.ActiveDocument is not null && _layout.NavigatorVisible;
+            if (on)
+            {
+                button.SetResourceReference(BackgroundProperty, "Zs.Selection");
+                button.SetResourceReference(ForegroundProperty, "Zs.Accent");
+            }
+            else
+            {
+                button.Background = System.Windows.Media.Brushes.Transparent;
+                button.SetResourceReference(ForegroundProperty, "Zs.TextSecondary");
+            }
+        }
+    }
 
     // ── Строка состояния ──
 

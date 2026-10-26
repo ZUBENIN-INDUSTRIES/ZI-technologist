@@ -88,15 +88,17 @@ public sealed class DocumentsRibbon(IShell shell, DocumentsController controller
             Id = "documents.preview",
             Order = 1,
             Gesture = new KeyGesture(Key.F5),
-            ToolTip = "Открыть панель предпросмотра карт, обновить её и показать лист выбранной операции",
+            ToolTip = "Открыть вкладку «Предпросмотр карт», обновить её и показать лист выбранного объекта",
         };
     }
 
-    /// <summary>Развернуть правую панель и сразу пересобрать листы активного документа.</summary>
+    /// <summary>Открыть вкладку «Предпросмотр карт» (нет окна — правую панель) и сразу пересобрать листы активного документа.</summary>
     internal void ShowPreview()
     {
         if (shell.ActiveDocument is not { } doc) return;
-        shell.RightPanelVisible = true;
+        var shown = Application.Current is { } app && app.CheckAccess() && app.MainWindow is MainWindow { IsVisible: true } main && main.ShowsDocument(doc)
+                    && EditorTabSelector.SelectInMainWindow(PreviewTabProvider.TabTitle);
+        if (!shown) shell.RightPanelVisible = true;
         hub.Refresh(doc);
     }
 }

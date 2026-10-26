@@ -14,6 +14,7 @@ public static class DocumentsUiModule
         services.AddSingleton<PreviewHub>();
         services.AddSingleton<IEditorTabProvider, CardSetTabProvider>();
         services.AddSingleton<IRightPanelProvider, PreviewPanelProvider>();
+        services.AddSingleton<IEditorTabProvider, PreviewTabProvider>();
         services.AddSingleton<IRibbonContributor, DocumentsRibbon>();
         return services;
     }

@@ -207,6 +207,8 @@ public sealed class PreviewViewModel : ObservableObject, IDisposable
     public static HashSet<Guid> HighlightFor(TechProcess process, object selected)
     {
         var ids = new HashSet<Guid>();
+        // Ресурс (станок, профессия, оснастка) — строки его операции или перехода.
+        if (selected is Equipment or Worker or Tooling && Shell.ObjectPath.OwnerOf(process, selected) is { } owner) selected = owner;
         if (selected is not ProcessNode node) return ids;
         void Walk(ProcessNode n)
         {

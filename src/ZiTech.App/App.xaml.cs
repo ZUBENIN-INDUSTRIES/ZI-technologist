@@ -38,6 +38,8 @@ public partial class App : Application
         services.AddToolsUi();
         services.AddSketches();
         services.AddHelpUi();
+        ZiTech.App.Views.Technology.TechnologyModule.AddTechnologyText(services);
+        ZiTech.App.Views.GlobalSearch.GlobalSearchModule.AddGlobalSearch(services);
     }
 
     /// <summary>

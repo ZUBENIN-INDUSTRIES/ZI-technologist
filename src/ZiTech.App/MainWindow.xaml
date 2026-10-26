@@ -4,7 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:vm="clr-namespace:ZiTech.App.ViewModels"
                  Title="{Binding WindowTitle}"
-                 Width="1400" Height="880" MinWidth="960" MinHeight="600"
+                 Width="1440" Height="900" MinWidth="960" MinHeight="600"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="None"
                  WindowCornerPreference="Round"
@@ -13,7 +13,7 @@
                  Foreground="{DynamicResource Zs.Text}"
                  FontFamily="{StaticResource Zs.Font}"
                  FontSize="{DynamicResource ControlContentThemeFontSize}">
-    <!-- Фон — на корне: FluentWindow без подложки иначе показывает системный #202020 -->
+    <!-- Области сверху вниз — как в макете (mockup/Main.dc.html): заголовок, лента, вкладки документов, рабочая зона, строка состояния -->
     <Grid Background="{DynamicResource Zs.Window}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -24,26 +24,27 @@
         </Grid.RowDefinitions>
 
         <!-- Заголовок окна -->
-        <ui:TitleBar x:Name="TitleBar" Grid.Row="0" Height="40">
+        <ui:TitleBar x:Name="TitleBar" Grid.Row="0" Height="32">
             <ui:TitleBar.Header>
-                <StackPanel Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
-                    <ui:SymbolIcon Symbol="DocumentBulletList24" FontSize="16" Foreground="{DynamicResource Zs.Accent}" Margin="0,0,8,0"/>
-                    <TextBlock Text="{Binding WindowTitle}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <Border Width="16" Height="16" CornerRadius="4" Background="{DynamicResource Zs.Accent}" Margin="0,0,10,0"/>
+                    <TextBlock Text="{Binding WindowTitle}" FontSize="12" Foreground="{DynamicResource Zs.TextSecondary}" VerticalAlignment="Center"/>
                 </StackPanel>
             </ui:TitleBar.Header>
         </ui:TitleBar>
 
-        <!-- Лента (собирается из IRibbonContributor) -->
+        <!-- Лента (собирается из IRibbonContributor и IRibbonContextContributor) -->
         <ContentControl x:Name="RibbonHost" Grid.Row="1" Focusable="False"/>
 
-        <!-- Вкладки документов -->
-        <Grid Grid.Row="2" Margin="12,8,12,0">
+        <!-- Вкладки документов + «Компоновка» + поиск по справочникам Ctrl+K -->
+        <Grid Grid.Row="2" Height="38" Margin="8,0,8,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <ListBox x:Name="DocTabs" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
-                     Background="Transparent" BorderThickness="0" Padding="0"
+                     Background="Transparent" BorderThickness="0" Padding="0" VerticalAlignment="Bottom"
                      ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                      ItemContainerStyle="{StaticResource ZsDocTab}">
                 <ListBox.ItemsPanel>
@@ -54,7 +55,7 @@
                         <StackPanel Orientation="Horizontal" Margin="0,0,6,0">
                             <ui:SymbolIcon Symbol="Home24" FontSize="16" Margin="0,0,8,0"/>
                             <TextBlock Text="{Binding Header}" VerticalAlignment="Center"/>
-                            <Button Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click" ToolTip="Закрыть">
+                            <Button Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click" ToolTip="Закрыть стартовую страницу">
                                 <ui:SymbolIcon Symbol="Dismiss16" FontSize="12"/>
                             </Button>
                         </StackPanel>
@@ -62,8 +63,8 @@
                     <DataTemplate DataType="{x:Type vm:DocumentViewModel}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon x:Name="Icon" Symbol="DocumentBulletList24" FontSize="16" Margin="0,0,8,0"/>
-                            <TextBlock Text="{Binding Header}" VerticalAlignment="Center" MaxWidth="260" TextTrimming="CharacterEllipsis"/>
-                            <Button Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click" ToolTip="Закрыть (Ctrl+F4)">
+                            <TextBlock Text="{Binding Header}" FontWeight="SemiBold" VerticalAlignment="Center" MaxWidth="260" TextTrimming="CharacterEllipsis"/>
+                            <Button Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click" ToolTip="Закрыть ТП (Ctrl+F4); изменённый — с вопросом">
                                 <ui:SymbolIcon Symbol="Dismiss16" FontSize="12"/>
                             </Button>
                         </StackPanel>
@@ -77,35 +78,52 @@
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Settings24" FontSize="16" Margin="0,0,8,0"/>
                             <TextBlock Text="{Binding Header}" VerticalAlignment="Center"/>
-                            <Button Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click" ToolTip="Закрыть">
+                            <Button Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click" ToolTip="Закрыть вкладку">
                                 <ui:SymbolIcon Symbol="Dismiss16" FontSize="12"/>
                             </Button>
                         </StackPanel>
                     </DataTemplate>
                 </ListBox.Resources>
             </ListBox>
-            <Button Grid.Column="1" Style="{StaticResource ZsIconButton}" Width="30" Height="30" Click="Plus_Click" ToolTip="Новая вкладка «Домой»"
-                    VerticalAlignment="Center">
+            <Button Grid.Column="1" Style="{StaticResource ZsIconButton}" Width="30" Height="30" Click="Plus_Click"
+                    ToolTip="Открыть стартовую страницу: создать ТП, открыть последние" VerticalAlignment="Center" Margin="4,0,12,0">
                 <ui:SymbolIcon Symbol="Add24" FontSize="16"/>
             </Button>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Компоновка:" FontSize="12" Foreground="{DynamicResource Zs.Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <Button x:Name="LayoutButton" Padding="10,3" FontSize="12" Click="LayoutButton_Click" Margin="0,0,8,0"
+                        ToolTip="Расположение панелей: «Стандартная», «Широкий редактор» (дерево узкое, нижняя панель свёрнута), «Проверка» (нижняя панель развёрнута). Запоминается."/>
+                <ContentControl x:Name="SearchHost" Focusable="False"/>
+            </StackPanel>
         </Grid>
 
-        <!-- Содержимое активной вкладки -->
-        <ContentControl x:Name="ContentHost" Grid.Row="3" Margin="0,0,0,6" Focusable="False"/>
+        <!-- Рабочая зона: боковая панель 44 px | содержимое активной вкладки -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="44"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="{DynamicResource Zs.Window}" BorderBrush="{DynamicResource Zs.Border}" BorderThickness="0,1,1,0">
+                <DockPanel x:Name="Sidebar" Margin="0,8,0,8" LastChildFill="False"/>
+            </Border>
+            <Border Grid.Column="1" BorderBrush="{DynamicResource Zs.Border}" BorderThickness="0,1,0,0">
+                <ContentControl x:Name="ContentHost" Focusable="False"/>
+            </Border>
+        </Grid>
 
         <!-- Строка состояния -->
-        <Border Grid.Row="4" Background="{DynamicResource Zs.Panel}" BorderBrush="{DynamicResource Zs.Border}" BorderThickness="0,1,0,0" Padding="12,0">
-            <Grid Height="28">
+        <Border Grid.Row="4" Background="{DynamicResource Zs.Window}" BorderBrush="{DynamicResource Zs.Border}" BorderThickness="0,1,0,0" Padding="12,0">
+            <Grid Height="26">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel x:Name="StatusItems" Orientation="Horizontal"/>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <ToggleButton Style="{StaticResource ZsStatusToggle}" IsChecked="{Binding BottomPanelVisible}" ToolTip="Нижняя панель (проверка, сообщения)">
+                    <ToggleButton Style="{StaticResource ZsStatusToggle}" IsChecked="{Binding BottomPanelVisible}" ToolTip="Показать или скрыть нижнюю панель: проверка ТП, сообщения, связь с КОМПАС">
                         <ui:SymbolIcon Symbol="PanelBottom20" FontSize="16"/>
                     </ToggleButton>
-                    <ToggleButton x:Name="RightToggle" Style="{StaticResource ZsStatusToggle}" IsChecked="{Binding RightPanelVisible}" ToolTip="Правая панель (предпросмотр)">
+                    <ToggleButton x:Name="RightToggle" Style="{StaticResource ZsStatusToggle}" IsChecked="{Binding RightPanelVisible}" ToolTip="Показать или скрыть правую панель (дополнительный предпросмотр)">
                         <ui:SymbolIcon Symbol="PanelRight24" FontSize="16"/>
                     </ToggleButton>
                 </StackPanel>

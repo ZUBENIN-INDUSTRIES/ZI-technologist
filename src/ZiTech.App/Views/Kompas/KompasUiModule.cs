@@ -13,6 +13,7 @@ public static class KompasUiModule
         services.AddSingleton<KompasController>();
         services.AddSingleton<IRibbonContributor, KompasRibbon>();
         services.AddSingleton<IStatusBarItemProvider, KompasStatusItem>();
+        services.AddSingleton<IBottomPanelProvider, KompasLinkPanelProvider>();
         return services;
     }
 }

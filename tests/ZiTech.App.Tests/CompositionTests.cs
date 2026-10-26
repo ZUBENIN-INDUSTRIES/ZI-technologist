@@ -94,6 +94,33 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
+    public void Full_composition_has_window_parts_of_mockup()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "zitech-parts-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            wpf.Run(() =>
+            {
+                var services = new ServiceCollection();
+                App.ConfigureServices(services, Path.Combine(dir, "settings.json"));
+                using var sp = services.BuildServiceProvider();
+                var bottom = ProviderSet.Resolve(sp.GetServices<IBottomPanelProvider>(), p => p.Id, p => p.Order).Select(p => p.Id);
+                Assert.Equal(["check.panel", "messages", "kompas.link"], bottom);
+                var tabs = sp.GetServices<IEditorTabProvider>().Select(p => p.Id).ToList();
+                Assert.Contains("technology.text", tabs);
+                Assert.Contains("documents.preview.tab", tabs);
+                Assert.Equal(["context.operation", "context.step", "context.resource", "context.material"],
+                    RibbonModel.ContextTabs(sp.GetServices<IRibbonContextContributor>()).Select(t => t.Id));
+                Assert.Equal(4, RibbonModel.BuildContext(sp.GetServices<IRibbonContributor>(), RibbonModel.ContextTabs(sp.GetServices<IRibbonContextContributor>())).Count);
+                Assert.Equal(6, sp.GetServices<ISidebarItemProvider>().Select(p => p.Id).Distinct().Count());
+                Assert.NotNull(sp.GetService<IGlobalSearch>());
+            });
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    [Fact]
     public void Home_has_no_timeline_import_button_even_with_tdoc_importer()
     {
         var dir = Path.Combine(Path.GetTempPath(), "zitech-home-" + Guid.NewGuid().ToString("N"));

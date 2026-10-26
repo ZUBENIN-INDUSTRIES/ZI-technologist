@@ -48,110 +48,116 @@ internal sealed class RouteCardForm : GostForm
         }
     }
 
+    /// <summary>Ряды карты по логическим строкам <see cref="RouteText.Lines"/> (тот же источник, что у «Текста технологии»).</summary>
     private static List<CardRow> BuildRows(TechProcess p, CardDef card, DocContext ctx, CardSettings s)
     {
         var rows = new List<CardRow>();
         var text = s.TextOptions(ctx);
+        List<CardRow>? opRows = null;
+        var headDone = false;
+        var firstOp = true;
 
-        foreach (var m in p.Source.Materials)
+        // Пара А/Б не разрывается.
+        void KeepHead()
         {
-            var other = new List<RowCell>
-            {
-                new(138.1, 213.5, m.BlankCode),
-                new(226.5, 239.5, m.Unit, HAlign.Center),
-                new(252.5, 270.7, CardText.Num(m.Kim), HAlign.Center),
-                new(270.7, 291.5, CardText.Num(m.Rate), HAlign.Center),
-            };
-            rows.AddRange(Wrapped(ctx, Pt, RowSymbols.M, CardData.MaterialText(m), 18.5, 138.1, other, TicksM, NoTicks, m.Id, true));
+            if (opRows is null || headDone) return;
+            for (var i = 0; i < opRows.Count - 1; i++) opRows[i] = opRows[i] with { KeepWithNext = true };
+            headDone = true;
         }
 
-        var firstOp = true;
-        foreach (var node in p.Children)
+        foreach (var line in RouteText.Lines(p, s, text, card.ExcludedOperations))
         {
-            if (node is Comment c)
+            var target = line.Operation is null ? rows : opRows!;
+            switch (line.Kind)
             {
-                if (s.PrintComments) AddComment(rows, ctx, c, text);
-                continue;
-            }
-            if (node is not Operation op || card.ExcludedOperations.Contains(op.Id)) continue;
-
-            var opRows = new List<CardRow>();
-            // А: цех, участок, РМ, номер, код и наименование операции, обозначение документа.
-            var docColumn = s.DocColumn == DocColumnContent.IotAndNorm
-                ? CardData.Join(op.IotNumber, NormText(p, op))
-                : op.IotNumber;
-            var aCells = new List<RowCell>
-            {
-                new(18.5, 28.9, op.Workshop, HAlign.Center),
-                new(28.9, 39.3, op.Section, HAlign.Center),
-                new(39.3, 49.7, op.Workplace, HAlign.Center),
-                new(49.7, 62.7, op.Number, HAlign.Center),
-                new(138.1, 291.5, docColumn),
-            };
-            opRows.AddRange(Wrapped(ctx, Pt, RowSymbols.A, CardData.OperationTitle(op), 62.7, 138.1, aCells, TicksA, NoTicks, op.Id, true));
-
-            // Б: оборудование и профессии — попарно.
-            var norms = CardData.Norms(p, op);
-            var n = Math.Max(op.Equipment.Count, op.Workers.Count);
-            for (var i = 0; i < n; i++)
-            {
-                var eq = i < op.Equipment.Count ? op.Equipment[i] : null;
-                var wk = i < op.Workers.Count ? op.Workers[i] : null;
-                var cells = new List<RowCell>();
-                if (wk != null)
+                case RouteLineKind.Material:
                 {
-                    cells.Add(new RowCell(138.1, 148.5, wk.Sm, HAlign.Center));
-                    cells.Add(new RowCell(148.5, 166.7, string.IsNullOrWhiteSpace(wk.ProfessionCode) ? wk.Profession : wk.ProfessionCode));
-                    cells.Add(new RowCell(166.7, 177.1, wk.Grade, HAlign.Center));
-                    cells.Add(new RowCell(177.1, 190.1, wk.Ut, HAlign.Center));
-                    cells.Add(new RowCell(190.1, 200.5, wk.Kr.ToString()));
-                    cells.Add(new RowCell(239.5, 252.5, CardText.Num(wk.Kpc)));
-                }
-                if (i == 0)
-                {
-                    cells.Add(new RowCell(200.5, 213.5, op.Koid.ToString()));
-                    // ЕН (единица нормирования) в модели операции нет — графа остаётся пустой.
-                    cells.Add(new RowCell(226.5, 239.5, CardText.Num(norms.Batch)));
-                    cells.Add(new RowCell(252.5, 270.7, CardText.Num(norms.Tpz), HAlign.Center));
-                    cells.Add(new RowCell(270.7, 291.5, CardText.Num(norms.Tsht), HAlign.Center));
-                }
-                opRows.AddRange(Wrapped(ctx, Pt, RowSymbols.B, eq == null ? "" : CardData.EquipmentText(eq), 18.5, 138.1,
-                    cells, TicksB, NoTicks, eq?.Id ?? wk?.Id, true));
-            }
-            // Пара А/Б не разрывается.
-            for (var i = 0; i < opRows.Count - 1; i++) opRows[i] = opRows[i] with { KeepWithNext = true };
-
-            if (s.PrintSteps)
-            {
-                foreach (var t in CardData.ToolingLines(op.Tooling, s))
-                    opRows.AddRange(Wrapped(ctx, Pt, RowSymbols.T, t, 18.5, 291.5, [], NoTicks, NoTicks, op.Id));
-                foreach (var child in op.Children)
-                {
-                    if (child is Comment oc)
+                    var m = line.Material!;
+                    var other = new List<RowCell>
                     {
-                        if (s.PrintComments) AddComment(opRows, ctx, oc, text);
-                        continue;
-                    }
-                    if (child is not Step st) continue;
-                    opRows.AddRange(Wrapped(ctx, Pt, RowSymbols.O, CardData.StepText(st, text), 18.5, 291.5, [], NoTicks, NoTicks, st.Id, true));
-                    foreach (var t in CardData.ToolingLines(st.Tooling, s))
-                        opRows.AddRange(Wrapped(ctx, Pt, RowSymbols.T, t, 18.5, 291.5, [], NoTicks, NoTicks, st.Id));
-                    if (s.PrintModes && CardData.HasMode(st.Mode))
-                        opRows.AddRange(Wrapped(ctx, Pt, RowSymbols.R, ModeLine(st.Mode), 18.5, 291.5, [], NoTicks, NoTicks, st.Id));
-                    if (s.PrintComments)
-                        foreach (var sc in st.Children.OfType<Comment>()) AddComment(opRows, ctx, sc, text);
-                    EmptyRows(opRows, s.EmptyRowsAfterStep, TicksEmpty);
+                        new(138.1, 213.5, m.BlankCode),
+                        new(226.5, 239.5, m.Unit, HAlign.Center),
+                        new(252.5, 270.7, CardText.Num(m.Kim), HAlign.Center),
+                        new(270.7, 291.5, CardText.Num(m.Rate), HAlign.Center),
+                    };
+                    rows.AddRange(Wrapped(ctx, Pt, RowSymbols.M, line.Text, 18.5, 138.1, other, TicksM, NoTicks, m.Id, true));
+                    break;
                 }
-            }
-            else if (s.PrintComments)
-            {
-                foreach (var oc in op.Children.OfType<Comment>()) AddComment(opRows, ctx, oc, text);
+                case RouteLineKind.Operation:
+                {
+                    var op = line.Operation!;
+                    opRows = [];
+                    headDone = false;
+                    // А: цех, участок, РМ, номер, код и наименование операции, обозначение документа.
+                    var docColumn = s.DocColumn == DocColumnContent.IotAndNorm
+                        ? CardData.Join(op.IotNumber, NormText(p, op))
+                        : op.IotNumber;
+                    var aCells = new List<RowCell>
+                    {
+                        new(18.5, 28.9, op.Workshop, HAlign.Center),
+                        new(28.9, 39.3, op.Section, HAlign.Center),
+                        new(39.3, 49.7, op.Workplace, HAlign.Center),
+                        new(49.7, 62.7, op.Number, HAlign.Center),
+                        new(138.1, 291.5, docColumn),
+                    };
+                    opRows.AddRange(Wrapped(ctx, Pt, RowSymbols.A, line.Text, 62.7, 138.1, aCells, TicksA, NoTicks, op.Id, true));
+                    break;
+                }
+                case RouteLineKind.Equipment:
+                {
+                    // Б: оборудование и профессии — попарно.
+                    var op = line.Operation!;
+                    var wk = line.Worker;
+                    var cells = new List<RowCell>();
+                    if (wk != null)
+                    {
+                        cells.Add(new RowCell(138.1, 148.5, wk.Sm, HAlign.Center));
+                        cells.Add(new RowCell(148.5, 166.7, string.IsNullOrWhiteSpace(wk.ProfessionCode) ? wk.Profession : wk.ProfessionCode));
+                        cells.Add(new RowCell(166.7, 177.1, wk.Grade, HAlign.Center));
+                        cells.Add(new RowCell(177.1, 190.1, wk.Ut, HAlign.Center));
+                        cells.Add(new RowCell(190.1, 200.5, wk.Kr.ToString()));
+                        cells.Add(new RowCell(239.5, 252.5, CardText.Num(wk.Kpc)));
+                    }
+                    if (line.PairIndex == 0)
+                    {
+                        var norms = CardData.Norms(p, op);
+                        cells.Add(new RowCell(200.5, 213.5, op.Koid.ToString()));
+                        // ЕН (единица нормирования) в модели операции нет — графа остаётся пустой.
+                        cells.Add(new RowCell(226.5, 239.5, CardText.Num(norms.Batch)));
+                        cells.Add(new RowCell(252.5, 270.7, CardText.Num(norms.Tpz), HAlign.Center));
+                        cells.Add(new RowCell(270.7, 291.5, CardText.Num(norms.Tsht), HAlign.Center));
+                    }
+                    opRows!.AddRange(Wrapped(ctx, Pt, RowSymbols.B, line.Text, 18.5, 138.1, cells, TicksB, NoTicks, line.SourceId, true));
+                    break;
+                }
+                case RouteLineKind.Tooling:
+                    KeepHead();
+                    target.AddRange(Wrapped(ctx, Pt, RowSymbols.T, line.Text, 18.5, 291.5, [], NoTicks, NoTicks, line.SourceId));
+                    break;
+                case RouteLineKind.Step:
+                    KeepHead();
+                    target.AddRange(Wrapped(ctx, Pt, RowSymbols.O, line.Text, 18.5, 291.5, [], NoTicks, NoTicks, line.SourceId, true));
+                    break;
+                case RouteLineKind.Mode:
+                    KeepHead();
+                    target.AddRange(Wrapped(ctx, Pt, RowSymbols.R, line.Text, 18.5, 291.5, [], NoTicks, NoTicks, line.SourceId));
+                    break;
+                case RouteLineKind.Comment:
+                    if (line.Operation is not null) KeepHead();
+                    target.AddRange(Wrapped(ctx, Pt, "", line.Text, 18.5, 291.5, [], NoTicks, NoTicks, line.SourceId, true));
+                    break;
             }
 
-            EmptyRows(opRows, s.EmptyRowsAfterOperation, TicksEmpty);
-            if (s.OperationOnNewSheet && !firstOp) opRows[0] = opRows[0] with { BreakBefore = true };
-            firstOp = false;
-            rows.AddRange(opRows);
+            if (line.EndOfStep) EmptyRows(opRows!, s.EmptyRowsAfterStep, TicksEmpty);
+            if (line.EndOfOperation && opRows is not null)
+            {
+                KeepHead();
+                EmptyRows(opRows, s.EmptyRowsAfterOperation, TicksEmpty);
+                if (s.OperationOnNewSheet && !firstOp) opRows[0] = opRows[0] with { BreakBefore = true };
+                firstOp = false;
+                rows.AddRange(opRows);
+                opRows = null;
+            }
         }
         return rows;
     }
@@ -160,19 +166,5 @@ internal sealed class RouteCardForm : GostForm
     {
         var n = CardData.Norms(p, op);
         return n.Tsht is { } t ? $"Тшт {CardText.Num(t)}" : "";
-    }
-
-    private static string ModeLine(CuttingMode m)
-    {
-        if (!string.IsNullOrWhiteSpace(m.ModeLine)) return m.ModeLine;
-        return string.Join("; ", m.Values.Where(v => v.Value.Value.HasValue)
-            .Select(v => CardData.Join($"{v.Key}={CardText.Num(v.Value.Value)}", v.Value.Unit)));
-    }
-
-    private static void AddComment(List<CardRow> rows, DocContext ctx, Comment c, Core.Text.TextRenderOptions o)
-    {
-        var t = c.Text.ToPlain(o).Trim();
-        if (t.Length == 0) return;
-        rows.AddRange(Wrapped(ctx, Pt, "", t, 18.5, 291.5, [], NoTicks, NoTicks, c.Id, true));
     }
 }

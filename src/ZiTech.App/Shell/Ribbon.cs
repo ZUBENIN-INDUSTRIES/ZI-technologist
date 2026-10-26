@@ -16,9 +16,28 @@ public interface IRibbonContributor
     IEnumerable<RibbonItem> GetItems();
 }
 
+/// <summary>
+/// Контекстная вкладка ленты (подсвечена акцентом, справа от обычных): видна, пока выбранный объект подходит
+/// (<see cref="AppliesTo"/>). Кнопки на неё кладутся обычным <see cref="RibbonItem"/> с <c>Tab = Id</c>.
+/// </summary>
+/// <param name="Id">Ключ вкладки — его ставят в <see cref="RibbonItem.Tab"/> (например <c>context.operation</c>).</param>
+/// <param name="Title">Заголовок («Операция»).</param>
+/// <param name="AppliesTo">Подходит ли выбранный объект документа (null — документа нет).</param>
+/// <param name="Order">Порядок среди контекстных вкладок.</param>
+public sealed record RibbonContextTab(string Id, string Title, Func<object?, bool> AppliesTo, int Order);
+
+/// <summary>
+/// Точка расширения: модуль объявляет контекстные вкладки ленты. Вкладка с тем же Id, объявленная позже, заменяет прежнюю.
+/// </summary>
+public interface IRibbonContextContributor
+{
+    IEnumerable<RibbonContextTab> GetContextTabs();
+}
+
 /// <summary>Вкладки ленты в порядке показа (история 4). Своя вкладка вне списка встаёт после них.</summary>
 public static class RibbonTabs
 {
+    public const string File = "Файл";
     public const string Home = "Главная";
     public const string Process = "Техпроцесс";
     public const string Insert = "Вставка";
@@ -30,7 +49,16 @@ public static class RibbonTabs
     public const string Help = "Справка";
 
     public static readonly IReadOnlyList<string> Order =
-        [Home, Process, Insert, Catalogs, Calculations, Documents, Kompas, Service, Help];
+        [File, Home, Process, Insert, Catalogs, Calculations, Documents, Kompas, Service, Help];
+
+    /// <summary>Id встроенных контекстных вкладок.</summary>
+    public const string ContextOperation = "context.operation";
+    public const string ContextStep = "context.step";
+    public const string ContextResource = "context.resource";
+    public const string ContextMaterial = "context.material";
+
+    /// <summary>Префикс Id контекстных вкладок: такие кнопки не попадают на обычные вкладки.</summary>
+    public const string ContextPrefix = "context.";
 }
 
 /// <summary>
@@ -46,6 +74,15 @@ public sealed record RibbonItem(string Tab, string Group, string Label, SymbolRe
 {
     /// <summary>Ключ кнопки для замены; по умолчанию «вкладка/группа/подпись».</summary>
     public string Id { get; init; } = $"{Tab}/{Group}/{Label}";
+
+    /// <summary>Ключ подсказки (тексты — <c>hints.ru.json</c>); по умолчанию <c>ribbon.{Id}</c>.</summary>
+    public string? HintKey
+    {
+        get => _hintKey ?? $"ribbon.{Id}";
+        init => _hintKey = value;
+    }
+
+    private readonly string? _hintKey;
 
     /// <summary>Подсказка; горячая клавиша дописывается к ней автоматически.</summary>
     public string? ToolTip { get; init; }
@@ -85,12 +122,64 @@ public sealed record RibbonTabModel(string Name, IReadOnlyList<RibbonGroupModel>
 
 public sealed record RibbonGroupModel(string Name, IReadOnlyList<RibbonItem> Items);
 
+/// <summary>Построенная контекстная вкладка: объявление и группы кнопок.</summary>
+public sealed record RibbonContextTabModel(RibbonContextTab Tab, IReadOnlyList<RibbonGroupModel> Groups);
+
 /// <summary>Сборка ленты из вкладчиков (без WPF-элементов — проверяется тестами).</summary>
 public static class RibbonModel
 {
-    public static IReadOnlyList<RibbonTabModel> Build(IEnumerable<IRibbonContributor> contributors)
+    /// <summary>Обычные вкладки: «Файл» первой, затем по <see cref="RibbonTabs.Order"/>; кнопки контекстных вкладок сюда не входят.</summary>
+    public static IReadOnlyList<RibbonTabModel> Build(IEnumerable<IRibbonContributor> contributors, IEnumerable<RibbonContextTab>? contextTabs = null)
     {
-        // Порядок появления сохраняется; повтор Id заменяет кнопку на месте первой.
+        var context = (contextTabs ?? []).Select(t => t.Id).ToHashSet(StringComparer.Ordinal);
+        bool IsContext(string tab) => context.Contains(tab) || tab.StartsWith(RibbonTabs.ContextPrefix, StringComparison.Ordinal);
+
+        int TabRank(string tab)
+        {
+            for (var i = 0; i < RibbonTabs.Order.Count; i++)
+                if (RibbonTabs.Order[i] == tab) return i;
+            return RibbonTabs.Order.Count;
+        }
+
+        return Merge(contributors)
+            .Select((item, seq) => (item, seq))
+            .Where(x => !IsContext(x.item.Tab))
+            .GroupBy(x => x.item.Tab)
+            .OrderBy(g => TabRank(g.Key)).ThenBy(g => g.Min(x => x.seq))
+            .Select(tab => new RibbonTabModel(tab.Key, Groups(tab)))
+            .ToList();
+    }
+
+    /// <summary>Контекстные вкладки, у которых есть кнопки, по <see cref="RibbonContextTab.Order"/>; повтор Id — заменяет.</summary>
+    public static IReadOnlyList<RibbonContextTabModel> BuildContext(IEnumerable<IRibbonContributor> contributors, IEnumerable<RibbonContextTab> contextTabs)
+    {
+        var tabs = ProviderSet.Resolve(contextTabs, t => t.Id, t => t.Order);
+        var items = Merge(contributors).Select((item, seq) => (item, seq)).ToList();
+        return tabs
+            .Select(t => new RibbonContextTabModel(t, Groups(items.Where(x => x.item.Tab == t.Id))))
+            .Where(m => m.Groups.Count > 0)
+            .ToList();
+    }
+
+    /// <summary>Объявления контекстных вкладок всех вкладчиков.</summary>
+    public static IReadOnlyList<RibbonContextTab> ContextTabs(IEnumerable<IRibbonContextContributor> contributors) =>
+        ProviderSet.Resolve(contributors.SelectMany(c => c.GetContextTabs()), t => t.Id, t => t.Order);
+
+    /// <summary>Все кнопки с горячими клавишами (включая пункты меню) — для привязок окна.</summary>
+    public static IEnumerable<RibbonItem> WithGestures(IEnumerable<RibbonTabModel> tabs) =>
+        WithGestures(tabs.SelectMany(t => t.Groups));
+
+    /// <summary>То же для групп (в том числе контекстных вкладок).</summary>
+    public static IEnumerable<RibbonItem> WithGestures(IEnumerable<RibbonGroupModel> groups) =>
+        AllItems(groups).Where(i => i.Gesture is not null);
+
+    /// <summary>Все кнопки и пункты их меню.</summary>
+    public static IEnumerable<RibbonItem> AllItems(IEnumerable<RibbonGroupModel> groups) =>
+        groups.SelectMany(g => g.Items).SelectMany(i => new[] { i }.Concat(i.MenuItems ?? []));
+
+    // Порядок появления сохраняется; повтор Id заменяет кнопку на месте первой.
+    private static List<RibbonItem> Merge(IEnumerable<IRibbonContributor> contributors)
+    {
         var items = new List<RibbonItem>();
         var index = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var item in contributors.SelectMany(c => c.GetItems()))
@@ -102,29 +191,13 @@ public static class RibbonModel
                 items.Add(item);
             }
         }
-
-        int TabRank(string tab)
-        {
-            for (var i = 0; i < RibbonTabs.Order.Count; i++)
-                if (RibbonTabs.Order[i] == tab) return i;
-            return RibbonTabs.Order.Count;
-        }
-
-        return items
-            .Select((item, seq) => (item, seq))
-            .GroupBy(x => x.item.Tab)
-            .OrderBy(g => TabRank(g.Key)).ThenBy(g => g.Min(x => x.seq))
-            .Select(tab => new RibbonTabModel(tab.Key, tab
-                .GroupBy(x => x.item.Group)
-                .OrderBy(g => g.Min(x => x.item.Order)).ThenBy(g => g.Min(x => x.seq))
-                .Select(g => new RibbonGroupModel(g.Key, g.OrderBy(x => x.item.Order).ThenBy(x => x.seq).Select(x => x.item).ToList()))
-                .ToList()))
-            .ToList();
+        return items;
     }
 
-    /// <summary>Все кнопки с горячими клавишами (включая пункты меню) — для привязок окна.</summary>
-    public static IEnumerable<RibbonItem> WithGestures(IEnumerable<RibbonTabModel> tabs) =>
-        tabs.SelectMany(t => t.Groups).SelectMany(g => g.Items)
-            .SelectMany(i => new[] { i }.Concat(i.MenuItems ?? []))
-            .Where(i => i.Gesture is not null);
+    private static IReadOnlyList<RibbonGroupModel> Groups(IEnumerable<(RibbonItem item, int seq)> items) =>
+        items
+            .GroupBy(x => x.item.Group)
+            .OrderBy(g => g.Min(x => x.item.Order)).ThenBy(g => g.Min(x => x.seq))
+            .Select(g => new RibbonGroupModel(g.Key, g.OrderBy(x => x.item.Order).ThenBy(x => x.seq).Select(x => x.item).ToList()))
+            .ToList();
 }

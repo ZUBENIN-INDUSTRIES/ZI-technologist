@@ -22,6 +22,9 @@ namespace ZiTech.App.Shell;
 /// }
 /// // App.ConfigureServices: services.AddNavigator();   ← единственная строка в общем файле
 /// </code>
+/// Точки расширения окна: <see cref="IRibbonContributor"/>, <see cref="IRibbonContextContributor"/>, <see cref="ISidebarItemProvider"/>,
+/// <see cref="INavigatorProvider"/>, <see cref="IEditorTabProvider"/>, <see cref="IBottomPanelProvider"/>, <see cref="IRightPanelProvider"/>,
+/// <see cref="IStatusBarItemProvider"/>.
 /// </remarks>
 public static class ShellModule
 {
@@ -31,11 +34,22 @@ public static class ShellModule
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<IShell>(sp => sp.GetRequiredService<MainViewModel>());
         services.AddSingleton<MainWindow>();
+        services.AddSingleton<RibbonRegistry>();
+        services.AddSingleton<ShellLayout>();
 
+        services.AddSingleton<IRibbonContributor, FileRibbonContributor>();
         services.AddSingleton<IRibbonContributor, HomeRibbonContributor>();
+        services.AddSingleton<IRibbonContextContributor, BuiltInContextTabs>();
         services.AddSingleton<IEditorTabProvider, ProcessInfoTabProvider>();
         services.AddSingleton<INavigatorProvider, SimpleNavigatorProvider>();
         services.AddSingleton<IBottomPanelProvider, MessagesPanelProvider>();
+        services.AddSingleton<IStatusBarItemProvider, ProcessCountsStatusItem>();
+        for (var i = 0; i < 6; i++)
+        {
+            var index = i;
+            services.AddSingleton<ISidebarItemProvider>(sp => SidebarItems.Create(
+                sp.GetRequiredService<ShellLayout>(), sp.GetRequiredService<RibbonRegistry>(), sp.GetService<IGlobalSearch>()).ElementAt(index));
+        }
         return services;
     }
 }

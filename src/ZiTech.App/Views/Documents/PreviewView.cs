@@ -195,6 +195,27 @@ public sealed class PreviewPanelProvider(AppSettings settings, PreviewHub? hub =
 }
 
 /// <summary>
+/// Вкладка редактора «Предпросмотр карт» (Id <c>documents.preview.tab</c>, последняя): лист карты, где находится выбранный
+/// объект, с подсветкой его строк. Один вид на документ — не пересоздаётся при смене выбранного объекта.
+/// </summary>
+public sealed class PreviewTabProvider(AppSettings settings, PreviewHub? hub = null) : IEditorTabProvider, IPersistentEditorTab
+{
+    public const string TabId = "documents.preview.tab";
+    public const string TabTitle = "Предпросмотр карт";
+    public string Id => TabId;
+    public string Title => TabTitle;
+    public int Order => 1000;
+    public bool AppliesTo(object target) => true;
+
+    public FrameworkElement Create(EditorContext context)
+    {
+        var vm = new PreviewViewModel(context.Document, settings);
+        hub?.Register(vm);
+        return new PreviewView(vm, settings, hub);
+    }
+}
+
+/// <summary>
 /// Открытые предпросмотры по документам — для команды ленты «Предпросмотр» (F5 на уровне окна):
 /// обновить панель активного документа и показать лист выбранной операции.
 /// </summary>

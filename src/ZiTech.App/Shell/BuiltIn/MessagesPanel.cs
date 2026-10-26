@@ -9,7 +9,7 @@ namespace ZiTech.App.Shell.BuiltIn;
 /// <summary>Нижняя панель «Сообщения» — журнал оболочки (<see cref="IShell.Log"/>): импорт, сохранение, ошибки.</summary>
 public sealed class MessagesPanelProvider(MainViewModel shell) : IBottomPanelProvider
 {
-    public string Id => "shell.messages";
+    public string Id => "messages";
     public string Title => "Сообщения";
     public int Order => 100;
 
