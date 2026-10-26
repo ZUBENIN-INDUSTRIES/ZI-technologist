@@ -9,6 +9,7 @@ using Wpf.Ui.Controls;
 using ZiTech.App.Shell;
 using ZiTech.App.UI.Effects;
 using ZiTech.App.ViewModels;
+using ZiTech.Catalogs;
 using ZiTech.Core.Model;
 using ZiTech.Core.Ops;
 using ZiTech.Core.Validation;
@@ -21,9 +22,9 @@ using TreeViewItem = System.Windows.Controls.TreeViewItem;
 namespace ZiTech.App.Views.Navigator;
 
 /// <summary>Навигатор ТП модуля «Навигатор»: заменяет встроенное простое дерево.</summary>
-public sealed class ProcessNavigatorProvider(NodeClipboard clipboard) : INavigatorProvider
+public sealed class ProcessNavigatorProvider(NodeClipboard clipboard, INextOperationAdvisor? advisor = null, IStandardCatalog? standard = null) : INavigatorProvider
 {
-    public FrameworkElement Create(DocumentViewModel document, IShell shell) => new ProcessNavigator(document, shell.Dialogs, clipboard);
+    public FrameworkElement Create(DocumentViewModel document, IShell shell) => new ProcessNavigator(document, shell.Dialogs, clipboard, advisor, standard);
 }
 
 /// <summary>
@@ -159,8 +160,11 @@ public sealed class ProcessNavigator : Grid, IDisposable
     private Point _dragStart;
     private NavTreeItem? _dragItem;
 
-    public ProcessNavigator(DocumentViewModel doc, IDialogService dialogs, NodeClipboard clipboard)
+    public ProcessNavigator(DocumentViewModel doc, IDialogService dialogs, NodeClipboard clipboard,
+        INextOperationAdvisor? advisor = null, IStandardCatalog? standard = null)
     {
+        _advisor = advisor;
+        _standard = standard;
         _doc = doc;
         _dialogs = dialogs;
         _clipboard = clipboard;
@@ -227,7 +231,10 @@ public sealed class ProcessNavigator : Grid, IDisposable
         RebuildNow();
     }
 
-    private ProcessActions Actions => new(_doc, _dialogs, _clipboard);
+    private readonly INextOperationAdvisor? _advisor;
+    private readonly IStandardCatalog? _standard;
+
+    private ProcessActions Actions => new(_doc, _dialogs, _clipboard, _advisor, _standard);
 
     /// <summary>Элементы дерева (для проверок).</summary>
     internal IEnumerable<NavTreeItem> Items() => _items.Values;
@@ -446,6 +453,13 @@ public sealed class ProcessNavigator : Grid, IDisposable
             Step => [(NodeKind.Step, "Переход"), (NodeKind.Comment, "Комментарий")],
             _ => [(NodeKind.Operation, "Операцию"), (NodeKind.Comment, "Комментарий")],
         };
+        // Операции, которые обычно идут после текущей, — первыми, с пометкой «обычно после …».
+        if (a.Selected is Operation current)
+            foreach (var hint in a.SuggestedAfter())
+            {
+                var h = hint;
+                yield return Item($"{h.Name} — обычно после «{current.Name}»", SymbolRegular.Lightbulb24, null, a.CanAdd(NodeKind.Operation), () => Actions.AddSuggested(h));
+            }
         foreach (var (kind, title) in kinds)
             yield return Item(title, IconOf(kind), null, a.CanAdd(kind), () => Actions.Add(kind));
     }

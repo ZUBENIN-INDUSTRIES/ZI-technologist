@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ZiTech.App.ViewModels;
+using ZiTech.Catalogs;
+using ZiTech.Core.Model;
 using ZiTech.Core.Validation;
 
 namespace ZiTech.App.Views.Check;
@@ -10,6 +12,13 @@ public sealed record IssueRow(Issue Issue)
 {
     public IssueSeverity Severity => Issue.Severity;
     public string Message => Issue.Message;
+}
+
+/// <summary>Строка группы «Советы»: «После «Закалка» обычно следует «Отпуск» — …».</summary>
+public sealed record AdviceRow(ProcessAdvice Advice, string AfterName)
+{
+    public string Message =>
+        $"После «{AfterName}» обычно следует «{Advice.Hint.Name}»" + (string.IsNullOrWhiteSpace(Advice.Hint.Why) ? "" : $" — {Advice.Hint.Why}");
 }
 
 /// <summary>
@@ -24,14 +33,26 @@ public sealed partial class CheckViewModel : ObservableObject, IDisposable
     private readonly Action<string>? _setTitle;
     private bool _attached;
 
-    public CheckViewModel(DocumentViewModel doc, Action<string>? setTitle = null)
+    private readonly INextOperationAdvisor? _advisor;
+    private readonly IStandardCatalog? _standard;
+
+    public CheckViewModel(DocumentViewModel doc, Action<string>? setTitle = null,
+        INextOperationAdvisor? advisor = null, IStandardCatalog? standard = null)
     {
         _doc = doc;
         _setTitle = setTitle;
+        _advisor = advisor;
+        _standard = standard;
         Attach();
     }
 
     public ObservableCollection<IssueRow> Items { get; } = [];
+
+    /// <summary>Советы (не ошибки): в счётчик замечаний и заголовок вкладки не входят.</summary>
+    public ObservableCollection<AdviceRow> Advice { get; } = [];
+
+    /// <summary>Заголовок группы: «Советы (2)»; пустой — группа скрыта.</summary>
+    [ObservableProperty] private string _adviceTitle = "";
 
     /// <summary>Текст над списком: «Замечаний нет» или «Замечаний: 3».</summary>
     [ObservableProperty] private string _summary = "";
@@ -65,7 +86,23 @@ public sealed partial class CheckViewModel : ObservableObject, IDisposable
         foreach (var i in issues) Items.Add(new IssueRow(i));
         Summary = issues.Count == 0 ? "Замечаний нет." : $"Замечаний: {issues.Count}";
         _setTitle?.Invoke(issues.Count == 0 ? BaseTitle : $"{BaseTitle} ({issues.Count})");
+        RefreshAdvice();
     }
+
+    private void RefreshAdvice()
+    {
+        Advice.Clear();
+        foreach (var a in _advisor?.Review(_doc.Process) ?? [])
+            if (_doc.Process.Find(a.AfterOperationId) is Operation op) Advice.Add(new AdviceRow(a, op.Name));
+        AdviceTitle = Advice.Count == 0 ? "" : $"Советы ({Advice.Count})";
+    }
+
+    /// <summary>«Добавить»: вставить предложенную операцию сразу после той, к которой относится совет.</summary>
+    public bool AddAdvice(AdviceRow? row) =>
+        row is not null && AdviceOps.Insert(_doc, row.Advice.AfterOperationId, row.Advice.Hint, _standard);
+
+    /// <summary>«Не советовать»: скрыть совет в этом ТП (сохраняется в файле).</summary>
+    public bool DismissAdvice(AdviceRow? row) => row is not null && AdviceOps.Dismiss(_doc, row.Advice);
 
     /// <summary>Перейти к объекту замечания (двойной щелчок): выбрать его в навигаторе.</summary>
     public bool Navigate(IssueRow? row)

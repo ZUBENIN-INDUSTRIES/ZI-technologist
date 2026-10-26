@@ -1,4 +1,6 @@
 using ZiTech.App.Shell;
+using ZiTech.App.Views.Check;
+using ZiTech.Catalogs;
 using ZiTech.App.ViewModels;
 using ZiTech.Core.Editing;
 using ZiTech.Core.Model;
@@ -13,7 +15,8 @@ namespace ZiTech.App.Views.Navigator;
 /// и ленты «Техпроцесс». Все правки — через <see cref="DocumentViewModel.Execute"/> (отменяемы); новый или
 /// вставленный узел становится выбранным. Объект лёгкий — создаётся на каждое действие.
 /// </summary>
-public sealed class ProcessActions(DocumentViewModel doc, IDialogService dialogs, NodeClipboard clipboard)
+public sealed class ProcessActions(DocumentViewModel doc, IDialogService dialogs, NodeClipboard clipboard,
+    INextOperationAdvisor? advisor = null, IStandardCatalog? standard = null)
 {
     public DocumentViewModel Document => doc;
 
@@ -39,6 +42,30 @@ public sealed class ProcessActions(DocumentViewModel doc, IDialogService dialogs
             _ => ProcessOps.AddInstruction((TechInstruction)node, at.Index),
         };
         ExecuteAndSelect(cmd);
+    }
+
+    /// <summary>
+    /// Что обычно идёт после текущей операции (выбранной или той, в которую входит выбранный переход) —
+    /// для начала меню «Добавить операцию». Без советника или правил — пусто.
+    /// </summary>
+    public IReadOnlyList<NextOperationHint> SuggestedAfter()
+    {
+        if (advisor is null || !Editable) return [];
+        var op = Selected switch
+        {
+            Operation o => o,
+            { } n when doc.Process.Locate(n.Id) is { Parent: Operation parent } => parent,
+            { } n when doc.Process.Locate(n.Id) is { Parent: Step } && ObjectPath.OwnerOf(doc.Process, n) is Operation owner => owner,
+            _ => null,
+        };
+        return op is null ? [] : advisor.After(op);
+    }
+
+    /// <summary>Вставить операцию по совету (название, код, типовая профессия) следом за текущей одной командой.</summary>
+    public void AddSuggested(NextOperationHint hint)
+    {
+        if (!CanAdd(NodeKind.Operation) || NodePlacement.ForAdd(doc.Process, Selected?.Id, NodeKind.Operation) is not { } at) return;
+        ExecuteAndSelect(ProcessOps.AddOperation(AdviceOps.NewOperation(hint, standard), at.Index));
     }
 
     /// <summary>Ins: на переходе или комментарии внутри операции — переход, иначе операция.</summary>
