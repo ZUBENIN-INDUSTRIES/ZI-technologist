@@ -333,7 +333,7 @@ public sealed class CalcUiTests(WpfApp wpf) : IDisposable
         using var sp = services.BuildServiceProvider();
         var tabs = sp.GetServices<IEditorTabProvider>().ToList();
         Assert.Equal(["source.data", "norm"], ProviderSet.EditorTabs(tabs, new TechProcess()).Select(t => t.Id));
-        Assert.Equal(["operation.info", "source.data", "norm"], ProviderSet.EditorTabs(tabs, new Operation()).Select(t => t.Id));
+        Assert.Equal(["source.data", "norm"], ProviderSet.EditorTabs(tabs, new Operation()).Select(t => t.Id));
         Assert.Equal(["step.modes", "source.data", "norm"], ProviderSet.EditorTabs(tabs, new Step()).Select(t => t.Id));
         Assert.Empty(ProviderSet.EditorTabs(tabs, new Comment()));
         Assert.IsType<ResourceCatalogPicker>(sp.GetRequiredService<IResourceCatalogPicker>());

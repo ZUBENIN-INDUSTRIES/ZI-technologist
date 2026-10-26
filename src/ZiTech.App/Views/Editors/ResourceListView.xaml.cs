@@ -55,3 +55,32 @@ public sealed class InvertBool : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;
 }
+
+/// <summary>Строка ресурса в списке: значок, вид и краткое название (DataContext — <see cref="CardViewModel"/>).</summary>
+public sealed class ResourceRow : ContentControl
+{
+    public static readonly DependencyProperty SymbolProperty = DependencyProperty.Register(
+        nameof(Symbol), typeof(Wpf.Ui.Controls.SymbolRegular), typeof(ResourceRow), new PropertyMetadata(Wpf.Ui.Controls.SymbolRegular.Empty, (d, _) => ((ResourceRow)d).Build()));
+
+    public Wpf.Ui.Controls.SymbolRegular Symbol { get => (Wpf.Ui.Controls.SymbolRegular)GetValue(SymbolProperty); set => SetValue(SymbolProperty, value); }
+
+    public ResourceRow() => Build();
+
+    private void Build()
+    {
+        var icon = new Wpf.Ui.Controls.SymbolIcon { Symbol = Symbol, FontSize = 24, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+        icon.SetResourceReference(Control.ForegroundProperty, "Zs.Success");
+        var caption = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+        caption.SetResourceReference(TextBlock.ForegroundProperty, "Zs.TextSecondary");
+        caption.SetBinding(TextBlock.TextProperty, new Binding(nameof(CardViewModel.Caption)));
+        var title = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        title.SetBinding(TextBlock.TextProperty, new Binding(nameof(CardViewModel.Title)));
+        var texts = new StackPanel();
+        texts.Children.Add(caption);
+        texts.Children.Add(title);
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(icon);
+        row.Children.Add(texts);
+        Content = row;
+    }
+}

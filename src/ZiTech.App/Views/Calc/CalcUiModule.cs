@@ -17,7 +17,7 @@ namespace ZiTech.App;
 
 /// <summary>
 /// Расчёты и исходные данные: вкладки «Режимы», «Трудовое нормирование», «Исходные данные», выбор из справочников
-/// для карточек оборудования, профессии и оснащения, автодополнение наименования операции, итоговое Тшт в строке состояния.
+/// для ресурсов операции, итоговое Тшт в строке состояния.
 /// </summary>
 public static class CalcUiModule
 {
@@ -27,42 +27,9 @@ public static class CalcUiModule
         services.AddSingleton<IEditorTabProvider, ModesTabProvider>();
         services.AddSingleton<IEditorTabProvider, NormTabProvider>();
         services.AddSingleton<IEditorTabProvider, SourceDataTabProvider>();
-        services.AddSingleton<IEditorTabProvider, OperationInfoCatalogTabProvider>();
         services.AddSingleton<IRibbonContributor, CalcRibbon>();
         services.AddSingleton<IStatusBarItemProvider, NormTotalStatusItem>();
         return services;
-    }
-}
-
-/// <summary>
-/// «Информация об операции» с подсказками из справочника операций в поле «Операция» (F2 — окно выбора, код операции
-/// подставляется). Заменяет вкладку навигатора с тем же Id, строя её же редактор.
-/// </summary>
-internal sealed class OperationInfoCatalogTabProvider(IEnumerable<IResourceCatalogPicker> pickers, ICatalogSuggest suggest,
-    IEnumerable<ICatalogPicker> catalogs) : IEditorTabProvider
-{
-    // Тот же редактор, что у навигатора, — со справочником: «…» у наименования и подсказки в карточках ресурсов.
-    private readonly OperationEditorTabProvider _inner = new(pickers, [suggest], catalogs);
-
-    public string Id => _inner.Id;
-    public string Title => _inner.Title;
-    public int Order => _inner.Order;
-    public bool AppliesTo(object target) => _inner.AppliesTo(target);
-
-    public FrameworkElement Create(EditorContext context)
-    {
-        var view = _inner.Create(context);
-        if (view is OperationEditor editor && context.Target is Operation op && !context.Document.IsReadOnly)
-        {
-            suggest.Attach(editor.NameBox, CatalogKind.Operation,
-                () => context.Document.Process.Operations().Select(o => o.Name),
-                item =>
-                {
-                    if (item.Code.Length > 0 && item.Code != op.Code)
-                        context.Document.Execute(ProcessOps.SetProperty(op, nameof(Operation.Code), item.Code));
-                });
-        }
-        return view;
     }
 }
 

@@ -19,7 +19,7 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
     public void Dispose() => _doc.Dispose();
 
     [Fact]
-    public void OperationInfo_with_navigator_and_calc_sees_catalog_picker_and_suggestions()
+    public void Attributes_with_navigator_and_calc_see_catalog_picker_and_resources_tab()
     {
         var op = new Operation { Name = "Токарная" };
         op.Equipment.Add(new Equipment { Name = "ст" });
@@ -30,20 +30,30 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
         services.AddSingleton<IShell>(new FakeShellStub());
         services.AddSingleton<ICatalogPicker>(new FakeCatalogPicker(null));
         services.AddSingleton<ICatalogSuggest>(new ListSuggest());
+        services.AddAttributes();
         ZiTech.App.Views.Navigator.NavigatorModule.AddNavigator(services);
         services.AddCalcUi();
         using var sp = services.BuildServiceProvider();
-        var tab = ProviderSet.EditorTabs(sp.GetServices<IEditorTabProvider>(), op).Single(t => t.Id == "operation.info");
+        var tabs = ProviderSet.EditorTabs(sp.GetServices<IEditorTabProvider>(), op);
+        Assert.Equal(["attributes", "operation.resources"], tabs.Take(2).Select(t => t.Id));
 
         wpf.Run(() =>
         {
-            var view = tab.Create(new EditorContext(_doc, op, new FakeShellStub()));
-            var vm = Assert.IsType<OperationEditorViewModel>(view.DataContext);
-            Assert.True(vm.HasOperationCatalog);   // кнопка «…» выбора операции видна
-            var eq = vm.EquipmentList.Cards.OfType<EquipmentCardViewModel>().Single();
-            Assert.Contains("Станок из справочника", eq.Suggestions("Name", "ст"));
-            var tool = vm.ToolingList.Cards.Single();
-            Assert.Contains("Инструмент из справочника", tool.Suggestions("Name", "рез"));
+            var view = (ZiTech.App.Views.Attributes.AttributeGrid)tabs[0].Create(new EditorContext(_doc, op, new FakeShellStub()));
+            var host = new System.Windows.Window { Content = view, Width = 900, Height = 700 };
+            host.Show();
+            try
+            {
+                host.UpdateLayout();
+                Assert.NotNull(view.CatalogButton("operation.name"));          // кнопка справочника видна
+                Assert.Equal("ст", view.Editor("equipment.name")!.Text);       // ресурсы операции — в её атрибутах
+                Assert.Equal("рез", view.Editor("tooling.name")!.Text);
+            }
+            finally { host.Close(); (view.DataContext as IDisposable)?.Dispose(); }
+
+            var resources = tabs[1].Create(new EditorContext(_doc, op, new FakeShellStub()));
+            var vm = Assert.IsType<OperationResourcesViewModel>(resources.DataContext);
+            Assert.Equal("ст", vm.EquipmentList.Cards.Single().Title);
             vm.Dispose();
         });
     }

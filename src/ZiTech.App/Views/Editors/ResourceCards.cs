@@ -29,197 +29,56 @@ public interface IResourceCatalogPicker
     object? Pick(object card, IShell shell);
 }
 
-/// <summary>Карточка ресурса: поля читаются из модели, правка — командой.</summary>
-public abstract class CardViewModel : ObservableObject, ISuggestionSource
+/// <summary>
+/// Строка ресурса в списке: вид и краткое название. Все поля ресурса правятся на вкладке «Атрибуты»
+/// (выбор ресурса в дереве или операции), здесь — состав и порядок.
+/// </summary>
+public abstract class CardViewModel(ResourceListViewModel owner, object model) : ObservableObject
 {
-    private readonly ResourceListViewModel _owner;
-
-    protected CardViewModel(ResourceListViewModel owner, object model)
-    {
-        _owner = owner;
-        Model = model;
-    }
-
     /// <summary>Объект модели (<see cref="Equipment"/>, <see cref="Worker"/>, <see cref="Tooling"/>).</summary>
-    public object Model { get; }
+    public object Model { get; } = model;
 
-    protected DocumentViewModel Doc => _owner.Document;
+    protected DocumentViewModel Doc => owner.Document;
     public bool IsEditable => !Doc.IsReadOnly;
 
-    /// <summary>Заголовок карточки («Оборудование», «Профессия», «Инструмент»…).</summary>
+    /// <summary>Заголовок строки («Оборудование», «Профессия», «Инструмент»…).</summary>
     public abstract string Caption { get; }
 
-    public abstract IReadOnlyList<string> Suggestions(string field);
+    /// <summary>Краткое название ресурса для списка.</summary>
+    public abstract string Title { get; }
 
-    /// <summary>Сколько подсказок показывать при наборе.</summary>
-    public const int SuggestLimit = 20;
-
-    /// <summary>
-    /// Подсказки при наборе <paramref name="text"/>: значения из ТП и записи справочника того же вида
-    /// (<see cref="ICatalogSuggest"/>), совпадающие по началу — первыми. Пустой ввод или нет справочника — значения из ТП.
-    /// </summary>
-    public IReadOnlyList<string> Suggestions(string field, string text)
-    {
-        var own = Suggestions(field);
-        if (_owner.CatalogSuggest is not { } catalog || string.IsNullOrWhiteSpace(text) || CatalogKindOf(field) is not { } kind) return own;
-        return catalog.Suggest(kind, text, own, SuggestLimit);
-    }
-
-    /// <summary>Справочник, из которого подсказывается поле (наименование), или null.</summary>
-    protected virtual CatalogKind? CatalogKindOf(string field) => null;
-
-    /// <summary>Перечитать поля после правки/отмены.</summary>
+    /// <summary>Перечитать после правки/отмены.</summary>
     public void Refresh() => OnPropertyChanged(string.Empty);
 
-    protected void Set(string property, object? value)
-    {
-        var current = Model.GetType().GetProperty(property)!.GetValue(Model);
-        if (Equals(current, value)) return;
-        if (!Doc.Execute(ProcessOps.SetProperty(Model, property, value))) Refresh();
-    }
+    /// <summary>Перенести поля записи справочника одной правкой (все публичные свойства, кроме Id).</summary>
+    public void ApplyFrom(object picked) => ZiTech.App.Views.Attributes.ResourceFill.Apply(Doc, Model, picked);
 
-    protected void SetText(string property, string? value) => Set(property, (value ?? "").Trim());
-
-    protected void SetNullable(string property, string? text)
-    {
-        if (Numbers.TryParse(text, out var v)) Set(property, v);
-        else Refresh();
-    }
-
-    protected void SetDouble(string property, string? text)
-    {
-        if (Numbers.TryParse(text, out var v) && v is { } d) Set(property, d);
-        else Refresh();
-    }
-
-    protected void SetInt(string property, string? text)
-    {
-        if (int.TryParse((text ?? "").Trim(), out var v) && v >= 0) Set(property, v);
-        else Refresh();
-    }
-
-    /// <summary>
-    /// Перенести поля записи справочника в карточку одной правкой (все публичные свойства, кроме Id).
-    /// </summary>
-    public void ApplyFrom(object picked)
-    {
-        if (picked.GetType() != Model.GetType()) return;
-        var parts = Model.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.CanRead && p.CanWrite && p.Name != "Id" && !Equals(p.GetValue(Model), p.GetValue(picked)))
-            .Select(p => ProcessOps.SetProperty(Model, p.Name, p.GetValue(picked)))
-            .ToArray();
-        if (parts.Length > 0) Doc.Execute(ProcessOps.Composite("Из справочника", parts));
-    }
+    protected static string OrNone(string name, string? extra = null) =>
+        string.IsNullOrWhiteSpace(name) ? "(без наименования)" : string.IsNullOrWhiteSpace(extra) ? name : $"{name} — {extra}";
 }
 
-/// <summary>Карточка оборудования: код, наименование, модель, устройство ЧПУ, инв. №.</summary>
+/// <summary>Оборудование в списке.</summary>
 public sealed class EquipmentCardViewModel(ResourceListViewModel owner, Equipment model) : CardViewModel(owner, model)
 {
     private Equipment E => (Equipment)Model;
     public override string Caption => "Оборудование";
-    public string Code { get => E.Code; set => SetText(nameof(Equipment.Code), value); }
-    public string Name { get => E.Name; set => SetText(nameof(Equipment.Name), value); }
-    public string ModelName { get => E.Model; set => SetText(nameof(Equipment.Model), value); }
-    public string CncDevice { get => E.CncDevice; set => SetText(nameof(Equipment.CncDevice), value); }
-    public string InventoryNo { get => E.InventoryNo; set => SetText(nameof(Equipment.InventoryNo), value); }
-
-    public override IReadOnlyList<string> Suggestions(string field) => field switch
-    {
-        nameof(Code) => ProcessObjects.Values<Equipment>(Doc.Process, e => e.Code),
-        nameof(Name) => ProcessObjects.Values<Equipment>(Doc.Process, e => e.Name),
-        nameof(ModelName) => ProcessObjects.Values<Equipment>(Doc.Process, e => e.Model),
-        nameof(CncDevice) => ProcessObjects.Values<Equipment>(Doc.Process, e => e.CncDevice),
-        _ => [],
-    };
-
-    protected override CatalogKind? CatalogKindOf(string field) => field == nameof(Name) ? CatalogKind.Equipment : null;
+    public override string Title => OrNone(E.Name, E.Model);
 }
 
-/// <summary>Карточка профессии: код, профессия, разряд, СМ, УТ, КР, Кшт.</summary>
+/// <summary>Профессия в списке.</summary>
 public sealed class WorkerCardViewModel(ResourceListViewModel owner, Worker model) : CardViewModel(owner, model)
 {
     private Worker W => (Worker)Model;
     public override string Caption => "Профессия";
-    public string ProfessionCode { get => W.ProfessionCode; set => SetText(nameof(Worker.ProfessionCode), value); }
-    public string Profession { get => W.Profession; set => SetText(nameof(Worker.Profession), value); }
-    public string Grade { get => W.Grade; set => SetText(nameof(Worker.Grade), value); }
-    public string Sm { get => W.Sm; set => SetText(nameof(Worker.Sm), value); }
-    public string Ut { get => W.Ut; set => SetText(nameof(Worker.Ut), value); }
-    public string Kr { get => W.Kr.ToString(); set => SetInt(nameof(Worker.Kr), value); }
-    public string Kpc { get => Numbers.Format(W.Kpc); set => SetDouble(nameof(Worker.Kpc), value); }
-
-    public override IReadOnlyList<string> Suggestions(string field) => field switch
-    {
-        nameof(ProfessionCode) => ProcessObjects.Values<Worker>(Doc.Process, w => w.ProfessionCode),
-        nameof(Profession) => ProcessObjects.Values<Worker>(Doc.Process, w => w.Profession),
-        nameof(Grade) => ProcessObjects.Values<Worker>(Doc.Process, w => w.Grade),
-        _ => [],
-    };
-
-    protected override CatalogKind? CatalogKindOf(string field) => field == nameof(Profession) ? CatalogKind.Profession : null;
+    public override string Title => OrNone(W.Profession, string.IsNullOrWhiteSpace(W.Grade) ? null : $"разряд {W.Grade}");
 }
 
-/// <summary>Вид оснащения для списка «Тип оснастки».</summary>
-public sealed record ToolingKindOption(ToolingKind Kind, string Code, string Title)
-{
-    public override string ToString() => Code;
-}
-
-/// <summary>
-/// Карточка оснащения: приспособление/инструмент (тип РИ/ВИ/СИ/СП/ПР/СЛ, наименование, обозначение, ГОСТ/ТУ, количество)
-/// или материал (наименование, ГОСТ/ТУ, СОЖ, ЕН, норма расхода).
-/// </summary>
+/// <summary>Оснащение в списке: приспособление, инструмент, материал или СОЖ.</summary>
 public sealed class ToolingCardViewModel(ResourceListViewModel owner, Tooling model) : CardViewModel(owner, model)
 {
-    public static readonly IReadOnlyList<ToolingKindOption> ToolKinds =
-        new[] { ToolingKind.CuttingTool, ToolingKind.AuxTool, ToolingKind.MeasuringTool, ToolingKind.Special, ToolingKind.Fixture, ToolingKind.Locksmith }
-            .Select(k => new ToolingKindOption(k, ToolingKinds.Code(k), ToolingKinds.Title(k))).ToList();
-
     private Tooling T => (Tooling)Model;
-
-    public override string Caption => T.Kind switch
-    {
-        ToolingKind.Fixture => "Приспособление",
-        ToolingKind.Material => "Материал",
-        ToolingKind.Coolant => "Материал (СОЖ)",
-        _ => "Инструмент",
-    };
-
-    public bool IsMaterial => ToolingKinds.IsMaterial(T.Kind);
-    public bool IsTool => !IsMaterial;
-
-    public IReadOnlyList<ToolingKindOption> KindOptions => ToolKinds;
-
-    public ToolingKindOption? KindOption
-    {
-        get => ToolKinds.FirstOrDefault(o => o.Kind == T.Kind);
-        set { if (value is not null && !IsMaterial) Set(nameof(Tooling.Kind), value.Kind); }
-    }
-
-    public bool IsCoolant
-    {
-        get => T.Kind == ToolingKind.Coolant;
-        set { if (IsMaterial) Set(nameof(Tooling.Kind), value ? ToolingKind.Coolant : ToolingKind.Material); }
-    }
-
-    public string Name { get => T.Name; set => SetText(nameof(Tooling.Name), value); }
-    public string Designation { get => T.Designation; set => SetText(nameof(Tooling.Designation), value); }
-    public string Standard { get => T.Standard; set => SetText(nameof(Tooling.Standard), value); }
-    public string Quantity { get => Numbers.Format(T.Quantity); set => SetDouble(nameof(Tooling.Quantity), value); }
-    public string Unit { get => Numbers.Format(T.Unit); set => SetNullable(nameof(Tooling.Unit), value); }
-    public string ConsumptionRate { get => Numbers.Format(T.ConsumptionRate); set => SetNullable(nameof(Tooling.ConsumptionRate), value); }
-    public string ConsumptionUnit { get => T.ConsumptionUnit; set => SetText(nameof(Tooling.ConsumptionUnit), value); }
-
-    public override IReadOnlyList<string> Suggestions(string field) => field switch
-    {
-        nameof(Name) => ProcessObjects.Values<Tooling>(Doc.Process, t => t.Name),
-        nameof(Designation) => ProcessObjects.Values<Tooling>(Doc.Process, t => t.Designation),
-        nameof(Standard) => ProcessObjects.Values<Tooling>(Doc.Process, t => t.Standard),
-        _ => [],
-    };
-
-    protected override CatalogKind? CatalogKindOf(string field) =>
-        field == nameof(Name) ? ResourceCatalogPicker.CatalogKindFor(T.Kind) : null;
+    public override string Caption => ZiTech.App.Views.Attributes.AttributeRows.ToolingTitle(T);
+    public override string Title => OrNone(T.Name, T.Designation);
 }
 
 /// <summary>Что показывает список карточек.</summary>
@@ -249,21 +108,18 @@ public sealed class ResourceListViewModel : ObservableObject, IDisposable
     private readonly IShell? _shell;
     private CardViewModel? _selected;
 
-    /// <summary>Список «Оборудование‑Профессия» операции. <paramref name="suggest"/> — подсказки из справочника при наборе.</summary>
-    public static ResourceListViewModel ForEquipment(DocumentViewModel doc, Operation op, IResourceCatalogPicker? picker, IShell? shell,
-        ICatalogSuggest? suggest = null) =>
-        new(doc, ResourceListKind.EquipmentAndWorkers, () => op.Equipment, () => op.Workers, () => null, picker, shell, suggest);
+    /// <summary>Список «Оборудование‑Профессия» операции.</summary>
+    public static ResourceListViewModel ForEquipment(DocumentViewModel doc, Operation op, IResourceCatalogPicker? picker, IShell? shell) =>
+        new(doc, ResourceListKind.EquipmentAndWorkers, () => op.Equipment, () => op.Workers, () => null, picker, shell);
 
     /// <summary>Список «Оснащение» (операции — <c>op.Tooling</c>, перехода — <c>step.Tooling</c>).</summary>
-    public static ResourceListViewModel ForTooling(DocumentViewModel doc, Func<List<Tooling>> tooling, IResourceCatalogPicker? picker, IShell? shell,
-        ICatalogSuggest? suggest = null) =>
-        new(doc, ResourceListKind.Tooling, () => null, () => null, tooling, picker, shell, suggest);
+    public static ResourceListViewModel ForTooling(DocumentViewModel doc, Func<List<Tooling>> tooling, IResourceCatalogPicker? picker, IShell? shell) =>
+        new(doc, ResourceListKind.Tooling, () => null, () => null, tooling, picker, shell);
 
     private ResourceListViewModel(DocumentViewModel doc, ResourceListKind kind, Func<List<Equipment>?> equipment, Func<List<Worker>?> workers,
-        Func<List<Tooling>?> tooling, IResourceCatalogPicker? picker, IShell? shell, ICatalogSuggest? suggest)
+        Func<List<Tooling>?> tooling, IResourceCatalogPicker? picker, IShell? shell)
     {
         Document = doc;
-        CatalogSuggest = suggest;
         _kind = kind;
         _equipment = equipment;
         _workers = workers;
@@ -279,9 +135,6 @@ public sealed class ResourceListViewModel : ObservableObject, IDisposable
     }
 
     public DocumentViewModel Document { get; }
-
-    /// <summary>Подсказки из справочника для полей карточек (null — только «Объекты из ТП»).</summary>
-    public ICatalogSuggest? CatalogSuggest { get; }
 
     public ObservableCollection<CardViewModel> Cards { get; } = [];
 

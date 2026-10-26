@@ -15,8 +15,7 @@ public static class NavigatorModule
         services.AddSingleton<NodeClipboard>(_ => new NodeClipboard());
         services.AddSingleton<INavigatorProvider, ProcessNavigatorProvider>();
         services.AddSingleton<IRibbonContributor, ProcessRibbonContributor>();
-        services.AddSingleton<IEditorTabProvider, ProcessEditorTabProvider>();
-        services.AddSingleton<IEditorTabProvider, OperationEditorTabProvider>();
+        services.AddSingleton<IEditorTabProvider, OperationResourcesTabProvider>();
         services.AddSingleton<IEditorTabProvider>(_ => NodeTextTabProvider.ForStep());
         services.AddSingleton<IEditorTabProvider>(_ => NodeTextTabProvider.ForComment());
         services.AddSingleton<IEditorTabProvider>(_ => NodeTextTabProvider.ForInstruction());
