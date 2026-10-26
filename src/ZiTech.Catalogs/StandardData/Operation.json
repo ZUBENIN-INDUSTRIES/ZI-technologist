@@ -1,0 +1,1674 @@
+{
+ "kind": "Operation",
+ "source": "Классификатор технологических операций машиностроения и приборостроения 1 85 151 (КТО); коды по справочному пособию «Кодирование технологической информации» (НГУ, 2003) и приложению Д2 «Коды операций» (studref.com); профессии — ОК 016-94",
+ "groups": [
+  {
+   "name": "Заготовительные",
+   "items": [
+    {
+     "code": "4280",
+     "name": "Отрезная",
+     "fields": {
+      "ProfessionCodes": "17928;19149",
+      "EquipmentType": "Отрезной",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "4281",
+     "name": "Ножовочно-отрезная",
+     "fields": {
+      "ProfessionCodes": "17928",
+      "EquipmentType": "Ножовочный отрезной",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "4282",
+     "name": "Ленточно-отрезная",
+     "fields": {
+      "ProfessionCodes": "17928",
+      "EquipmentType": "Ленточнопильный",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "4283",
+     "name": "Алмазно-отрезная",
+     "fields": {
+      "ProfessionCodes": "17928",
+      "EquipmentType": "Отрезной",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "4284",
+     "name": "Токарно-отрезная",
+     "fields": {
+      "ProfessionCodes": "19149",
+      "EquipmentType": "Токарный",
+      "StepKind": "turning"
+     }
+    },
+    {
+     "code": "4285",
+     "name": "Пило-отрезная",
+     "fields": {
+      "ProfessionCodes": "17928",
+      "EquipmentType": "Круглопильный",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "4286",
+     "name": "Фрезерно-отрезная",
+     "fields": {
+      "ProfessionCodes": "19479",
+      "EquipmentType": "Фрезерный",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4287",
+     "name": "Абразивно-отрезная",
+     "fields": {
+      "ProfessionCodes": "17928",
+      "EquipmentType": "Абразивно-отрезной",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "9170",
+     "name": "Термическая резка",
+     "fields": {
+      "ProfessionCodes": "11618",
+      "EquipmentType": "Машина термической резки",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "9171",
+     "name": "Термическая резка лазерная",
+     "fields": {
+      "ProfessionCodes": "18336",
+      "EquipmentType": "Установка лазерной резки",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "9172",
+     "name": "Термическая резка кислородная",
+     "fields": {
+      "ProfessionCodes": "11618",
+      "EquipmentType": "Машина газовой резки",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "9176",
+     "name": "Термическая резка плазменно-дуговая",
+     "fields": {
+      "ProfessionCodes": "11618",
+      "EquipmentType": "Машина плазменной резки",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "0104",
+     "name": "Раскрой",
+     "fields": {
+      "ProfessionCodes": "17914",
+      "EquipmentType": "Ножницы",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "0102",
+     "name": "Нарезка",
+     "fields": {
+      "ProfessionCodes": "17914",
+      "EquipmentType": "Ножницы",
+      "StepKind": "cutting"
+     }
+    },
+    {
+     "code": "0101",
+     "name": "Разметка",
+     "fields": {
+      "ProfessionCodes": "17636",
+      "EquipmentType": "Разметочная плита",
+      "StepKind": "manual"
+     }
+    },
+    {
+     "code": "2156",
+     "name": "Правка",
+     "fields": {
+      "ProfessionCodes": "16934",
+      "EquipmentType": "Правильный пресс",
+      "StepKind": "manual"
+     }
+    },
+    {
+     "code": "2129",
+     "name": "Гибка",
+     "fields": {
+      "ProfessionCodes": "19700;11654",
+      "EquipmentType": "Листогибочный пресс",
+      "StepKind": "manual"
+     }
+    },
+    {
+     "code": "2149",
+     "name": "Калибровка",
+     "fields": {
+      "ProfessionCodes": "19700",
+      "EquipmentType": "Пресс",
+      "StepKind": "manual"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Токарные",
+   "items": [
+    {
+     "code": "4110",
+     "name": "Токарная",
+     "fields": {
+      "ProfessionCodes": "19149;18809;16045",
+      "EquipmentType": "Токарный",
+      "StepKind": "turning"
+     }
+    },
+    {
+     "code": "4111",
+     "name": "Токарно-револьверная",
+     "fields": {
+      "ProfessionCodes": "19149;14901",
+      "EquipmentType": "Токарно-револьверный",
+      "StepKind": "turning"
+     }
+    },
+    {
+     "code": "4112",
+     "name": "Автоматная токарная",
+     "fields": {
+      "ProfessionCodes": "19158;14901",
+      "EquipmentType": "Токарный автомат",
+      "StepKind": "turning"
+     }
+    },
+    {
+     "code": "4113",
+     "name": "Токарно-карусельная",
+     "fields": {
+      "ProfessionCodes": "19153",
+      "EquipmentType": "Токарно-карусельный",
+      "StepKind": "turning"
+     }
+    },
+    {
+     "code": "4114",
+     "name": "Токарно-винторезная",
+     "fields": {
+      "ProfessionCodes": "19149",
+      "EquipmentType": "Токарно-винторезный",
+      "StepKind": "turning"
+     }
+    },
+    {
+     "code": "4115",
+     "name": "Лоботокарная",
+     "fields": {
+      "ProfessionCodes": "19149",
+      "EquipmentType": "Лоботокарный",
+      "StepKind": "turning"
+     }
+    },
+    {
+     "code": "4116",
+     "name": "Токарно-затыловочная",
+     "fields": {
+      "ProfessionCodes": "19151",
+      "EquipmentType": "Токарно-затыловочный",
+      "StepKind": "turning"
+     }
+    },
+    {
+     "code": "4117",
+     "name": "Токарно-копировальная",
+     "fields": {
+      "ProfessionCodes": "19149;19158",
+      "EquipmentType": "Токарно-копировальный",
+      "StepKind": "turning"
+     }
+    },
+    {
+     "code": "4122",
+     "name": "Резьботокарная",
+     "fields": {
+      "ProfessionCodes": "19149",
+      "EquipmentType": "Резьботокарный",
+      "StepKind": "thread"
+     }
+    },
+    {
+     "code": "4233",
+     "name": "Токарная с ЧПУ",
+     "fields": {
+      "ProfessionCodes": "16045;14989",
+      "EquipmentType": "Токарный с ЧПУ",
+      "StepKind": "turning"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Сверлильные и расточные",
+   "items": [
+    {
+     "code": "4210",
+     "name": "Сверлильная",
+     "fields": {
+      "ProfessionCodes": "18355;18809",
+      "EquipmentType": "Сверлильный",
+      "StepKind": "drilling"
+     }
+    },
+    {
+     "code": "4211",
+     "name": "Сверлильно-центровальная",
+     "fields": {
+      "ProfessionCodes": "18355",
+      "EquipmentType": "Сверлильно-центровальный",
+      "StepKind": "drilling"
+     }
+    },
+    {
+     "code": "4212",
+     "name": "Радиально-сверлильная",
+     "fields": {
+      "ProfessionCodes": "18355",
+      "EquipmentType": "Радиально-сверлильный",
+      "StepKind": "drilling"
+     }
+    },
+    {
+     "code": "4213",
+     "name": "Горизонтально-сверлильная",
+     "fields": {
+      "ProfessionCodes": "18355",
+      "EquipmentType": "Горизонтально-сверлильный",
+      "StepKind": "drilling"
+     }
+    },
+    {
+     "code": "4214",
+     "name": "Вертикально-сверлильная",
+     "fields": {
+      "ProfessionCodes": "18355",
+      "EquipmentType": "Вертикально-сверлильный",
+      "StepKind": "drilling"
+     }
+    },
+    {
+     "code": "4216",
+     "name": "Координатно-сверлильная",
+     "fields": {
+      "ProfessionCodes": "18355;16045",
+      "EquipmentType": "Координатно-сверлильный",
+      "StepKind": "drilling"
+     }
+    },
+    {
+     "code": "4232",
+     "name": "Сверлильная с ЧПУ",
+     "fields": {
+      "ProfessionCodes": "16045;18355",
+      "EquipmentType": "Сверлильный с ЧПУ",
+      "StepKind": "drilling"
+     }
+    },
+    {
+     "code": "4220",
+     "name": "Расточная",
+     "fields": {
+      "ProfessionCodes": "19163;18809",
+      "EquipmentType": "Расточной",
+      "StepKind": "boring"
+     }
+    },
+    {
+     "code": "4221",
+     "name": "Горизонтально-расточная",
+     "fields": {
+      "ProfessionCodes": "19163",
+      "EquipmentType": "Горизонтально-расточной",
+      "StepKind": "boring"
+     }
+    },
+    {
+     "code": "4222",
+     "name": "Вертикально-расточная",
+     "fields": {
+      "ProfessionCodes": "19163",
+      "EquipmentType": "Вертикально-расточной",
+      "StepKind": "boring"
+     }
+    },
+    {
+     "code": "4223",
+     "name": "Координатно-расточная",
+     "fields": {
+      "ProfessionCodes": "19163",
+      "EquipmentType": "Координатно-расточной",
+      "StepKind": "boring"
+     }
+    },
+    {
+     "code": "4224",
+     "name": "Алмазно-расточная",
+     "fields": {
+      "ProfessionCodes": "19163",
+      "EquipmentType": "Алмазно-расточной",
+      "StepKind": "boring"
+     }
+    },
+    {
+     "code": "4231",
+     "name": "Расточная с ЧПУ",
+     "fields": {
+      "ProfessionCodes": "16045;19163",
+      "EquipmentType": "Расточной с ЧПУ",
+      "StepKind": "boring"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Фрезерные",
+   "items": [
+    {
+     "code": "4260",
+     "name": "Фрезерная",
+     "fields": {
+      "ProfessionCodes": "19479;18809;16045",
+      "EquipmentType": "Фрезерный",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4261",
+     "name": "Вертикально-фрезерная",
+     "fields": {
+      "ProfessionCodes": "19479",
+      "EquipmentType": "Вертикально-фрезерный",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4262",
+     "name": "Горизонтально-фрезерная",
+     "fields": {
+      "ProfessionCodes": "19479",
+      "EquipmentType": "Горизонтально-фрезерный",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4263",
+     "name": "Продольно-фрезерная",
+     "fields": {
+      "ProfessionCodes": "19479",
+      "EquipmentType": "Продольно-фрезерный",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4267",
+     "name": "Копировально-фрезерная",
+     "fields": {
+      "ProfessionCodes": "19479",
+      "EquipmentType": "Копировально-фрезерный",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4268",
+     "name": "Гравировально-фрезерная",
+     "fields": {
+      "ProfessionCodes": "19479;11735",
+      "EquipmentType": "Гравировально-фрезерный",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4269",
+     "name": "Фрезерно-центровальная",
+     "fields": {
+      "ProfessionCodes": "19479",
+      "EquipmentType": "Фрезерно-центровальный",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4271",
+     "name": "Шпоночно-фрезерная",
+     "fields": {
+      "ProfessionCodes": "19479",
+      "EquipmentType": "Шпоночно-фрезерный",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4273",
+     "name": "Универсально-фрезерная",
+     "fields": {
+      "ProfessionCodes": "19479",
+      "EquipmentType": "Универсально-фрезерный",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4234",
+     "name": "Фрезерная с ЧПУ",
+     "fields": {
+      "ProfessionCodes": "16045;14989",
+      "EquipmentType": "Фрезерный с ЧПУ",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4237",
+     "name": "Комплексная на обрабатывающих центрах с ЧПУ",
+     "fields": {
+      "ProfessionCodes": "16045;14989",
+      "EquipmentType": "Обрабатывающий центр",
+      "StepKind": "milling"
+     }
+    },
+    {
+     "code": "4101",
+     "name": "Агрегатная",
+     "fields": {
+      "ProfessionCodes": "15474;14899",
+      "EquipmentType": "Агрегатный",
+      "StepKind": "drilling"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Шлифовальные и отделочные",
+   "items": [
+    {
+     "code": "4130",
+     "name": "Шлифовальная",
+     "fields": {
+      "ProfessionCodes": "19630",
+      "EquipmentType": "Шлифовальный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4131",
+     "name": "Круглошлифовальная",
+     "fields": {
+      "ProfessionCodes": "19630",
+      "EquipmentType": "Круглошлифовальный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4132",
+     "name": "Внутришлифовальная",
+     "fields": {
+      "ProfessionCodes": "19630",
+      "EquipmentType": "Внутришлифовальный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4133",
+     "name": "Плоскошлифовальная",
+     "fields": {
+      "ProfessionCodes": "19630",
+      "EquipmentType": "Плоскошлифовальный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4134",
+     "name": "Бесцентрово-шлифовальная",
+     "fields": {
+      "ProfessionCodes": "19630",
+      "EquipmentType": "Бесцентрово-шлифовальный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4135",
+     "name": "Резьбошлифовальная",
+     "fields": {
+      "ProfessionCodes": "17986",
+      "EquipmentType": "Резьбошлифовальный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4136",
+     "name": "Координатно-шлифовальная",
+     "fields": {
+      "ProfessionCodes": "19630",
+      "EquipmentType": "Координатно-шлифовальный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4141",
+     "name": "Шлицешлифовальная",
+     "fields": {
+      "ProfessionCodes": "19630",
+      "EquipmentType": "Шлицешлифовальный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4142",
+     "name": "Заточная",
+     "fields": {
+      "ProfessionCodes": "12242",
+      "EquipmentType": "Заточной",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4236",
+     "name": "Шлифовальная с ЧПУ",
+     "fields": {
+      "ProfessionCodes": "19630;16045",
+      "EquipmentType": "Шлифовальный с ЧПУ",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4190",
+     "name": "Отделочная",
+     "fields": {
+      "ProfessionCodes": "11853;16799",
+      "EquipmentType": "Отделочный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4192",
+     "name": "Хонинговальная",
+     "fields": {
+      "ProfessionCodes": "11853",
+      "EquipmentType": "Хонинговальный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4193",
+     "name": "Суперфинишная",
+     "fields": {
+      "ProfessionCodes": "11853",
+      "EquipmentType": "Суперфинишный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4194",
+     "name": "Доводочная",
+     "fields": {
+      "ProfessionCodes": "11853",
+      "EquipmentType": "Доводочный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4195",
+     "name": "Притирочная",
+     "fields": {
+      "ProfessionCodes": "11853",
+      "EquipmentType": "Притирочный",
+      "StepKind": "grinding"
+     }
+    },
+    {
+     "code": "4196",
+     "name": "Полировальная",
+     "fields": {
+      "ProfessionCodes": "16799",
+      "EquipmentType": "Полировальный",
+      "StepKind": "grinding"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Зубо- и резьбообрабатывающие",
+   "items": [
+    {
+     "code": "4150",
+     "name": "Зубообрабатывающая",
+     "fields": {
+      "ProfessionCodes": "12273",
+      "EquipmentType": "Зубообрабатывающий",
+      "StepKind": "gear"
+     }
+    },
+    {
+     "code": "4151",
+     "name": "Зубошлифовальная",
+     "fields": {
+      "ProfessionCodes": "12277",
+      "EquipmentType": "Зубошлифовальный",
+      "StepKind": "gear"
+     }
+    },
+    {
+     "code": "4152",
+     "name": "Зубодолбежная",
+     "fields": {
+      "ProfessionCodes": "12273",
+      "EquipmentType": "Зубодолбежный",
+      "StepKind": "gear"
+     }
+    },
+    {
+     "code": "4153",
+     "name": "Зубофрезерная",
+     "fields": {
+      "ProfessionCodes": "12273",
+      "EquipmentType": "Зубофрезерный",
+      "StepKind": "gear"
+     }
+    },
+    {
+     "code": "4154",
+     "name": "Зубострогальная",
+     "fields": {
+      "ProfessionCodes": "12273",
+      "EquipmentType": "Зубострогальный",
+      "StepKind": "gear"
+     }
+    },
+    {
+     "code": "4156",
+     "name": "Зубозакругляющая",
+     "fields": {
+      "ProfessionCodes": "12273",
+      "EquipmentType": "Зубозакругляющий",
+      "StepKind": "gear"
+     }
+    },
+    {
+     "code": "4157",
+     "name": "Зубошевинговальная",
+     "fields": {
+      "ProfessionCodes": "12273",
+      "EquipmentType": "Зубошевинговальный",
+      "StepKind": "gear"
+     }
+    },
+    {
+     "code": "4163",
+     "name": "Зубохонинговальная",
+     "fields": {
+      "ProfessionCodes": "12273",
+      "EquipmentType": "Зубохонинговальный",
+      "StepKind": "gear"
+     }
+    },
+    {
+     "code": "4165",
+     "name": "Шлицефрезерная",
+     "fields": {
+      "ProfessionCodes": "19479;12273",
+      "EquipmentType": "Шлицефрезерный",
+      "StepKind": "gear"
+     }
+    },
+    {
+     "code": "4105",
+     "name": "Резьбонарезная",
+     "fields": {
+      "ProfessionCodes": "18355;19149",
+      "EquipmentType": "Резьбонарезной",
+      "StepKind": "thread"
+     }
+    },
+    {
+     "code": "4107",
+     "name": "Гайконарезная",
+     "fields": {
+      "ProfessionCodes": "18355",
+      "EquipmentType": "Гайконарезной",
+      "StepKind": "thread"
+     }
+    },
+    {
+     "code": "4108",
+     "name": "Болтонарезная",
+     "fields": {
+      "ProfessionCodes": "18355",
+      "EquipmentType": "Болтонарезной",
+      "StepKind": "thread"
+     }
+    },
+    {
+     "code": "4274",
+     "name": "Резьбофрезерная",
+     "fields": {
+      "ProfessionCodes": "17985",
+      "EquipmentType": "Резьбофрезерный",
+      "StepKind": "thread"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Строгальные, долбежные, протяжные",
+   "items": [
+    {
+     "code": "4170",
+     "name": "Строгальная",
+     "fields": {
+      "ProfessionCodes": "18891",
+      "EquipmentType": "Строгальный",
+      "StepKind": "planing"
+     }
+    },
+    {
+     "code": "4171",
+     "name": "Продольно-строгальная",
+     "fields": {
+      "ProfessionCodes": "18891",
+      "EquipmentType": "Продольно-строгальный",
+      "StepKind": "planing"
+     }
+    },
+    {
+     "code": "4172",
+     "name": "Поперечно-строгальная",
+     "fields": {
+      "ProfessionCodes": "18891",
+      "EquipmentType": "Поперечно-строгальный",
+      "StepKind": "planing"
+     }
+    },
+    {
+     "code": "4175",
+     "name": "Долбежная",
+     "fields": {
+      "ProfessionCodes": "11883",
+      "EquipmentType": "Долбежный",
+      "StepKind": "planing"
+     }
+    },
+    {
+     "code": "4180",
+     "name": "Протяжная",
+     "fields": {
+      "ProfessionCodes": "17485",
+      "EquipmentType": "Протяжной",
+      "StepKind": "broaching"
+     }
+    },
+    {
+     "code": "4181",
+     "name": "Горизонтально-протяжная",
+     "fields": {
+      "ProfessionCodes": "17485",
+      "EquipmentType": "Горизонтально-протяжной",
+      "StepKind": "broaching"
+     }
+    },
+    {
+     "code": "4182",
+     "name": "Вертикально-протяжная",
+     "fields": {
+      "ProfessionCodes": "17485",
+      "EquipmentType": "Вертикально-протяжной",
+      "StepKind": "broaching"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Электрофизические",
+   "items": [
+    {
+     "code": "7501",
+     "name": "Копировально-прошивочная",
+     "fields": {
+      "ProfessionCodes": "19940",
+      "EquipmentType": "Электроэрозионный копировально-прошивочный",
+      "StepKind": "edm"
+     }
+    },
+    {
+     "code": "7509",
+     "name": "Профильно-вырезная",
+     "fields": {
+      "ProfessionCodes": "19940",
+      "EquipmentType": "Электроэрозионный проволочно-вырезной",
+      "StepKind": "edm"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Слесарные и сборочные",
+   "items": [
+    {
+     "code": "0108",
+     "name": "Слесарная",
+     "fields": {
+      "ProfessionCodes": "18466",
+      "EquipmentType": "Верстак слесарный",
+      "StepKind": "manual"
+     }
+    },
+    {
+     "code": "0109",
+     "name": "Зачистка",
+     "fields": {
+      "ProfessionCodes": "18466;19568",
+      "EquipmentType": "Верстак слесарный",
+      "StepKind": "manual"
+     }
+    },
+    {
+     "code": "0120",
+     "name": "Галтовка",
+     "fields": {
+      "ProfessionCodes": "19568",
+      "EquipmentType": "Галтовочный барабан",
+      "StepKind": "manual"
+     }
+    },
+    {
+     "code": "0114",
+     "name": "Смазывание",
+     "fields": {
+      "ProfessionCodes": "18466",
+      "EquipmentType": "Верстак слесарный",
+      "StepKind": "manual"
+     }
+    },
+    {
+     "code": "8864",
+     "name": "Слесарно-сборочная",
+     "fields": {
+      "ProfessionCodes": "18466",
+      "EquipmentType": "Верстак слесарный",
+      "StepKind": "assembly"
+     }
+    },
+    {
+     "code": "8800",
+     "name": "Сборка",
+     "fields": {
+      "ProfessionCodes": "18466",
+      "EquipmentType": "Сборочный стенд",
+      "StepKind": "assembly"
+     }
+    },
+    {
+     "code": "8803",
+     "name": "Балансировка",
+     "fields": {
+      "ProfessionCodes": "18466",
+      "EquipmentType": "Балансировочный станок",
+      "StepKind": "assembly"
+     }
+    },
+    {
+     "code": "8823",
+     "name": "Запрессовывание",
+     "fields": {
+      "ProfessionCodes": "18466",
+      "EquipmentType": "Пресс",
+      "StepKind": "assembly"
+     }
+    },
+    {
+     "code": "8841",
+     "name": "Клепка",
+     "fields": {
+      "ProfessionCodes": "18549",
+      "EquipmentType": "Клепальный пресс",
+      "StepKind": "assembly"
+     }
+    },
+    {
+     "code": "8846",
+     "name": "Склеивание",
+     "fields": {
+      "ProfessionCodes": "18466",
+      "EquipmentType": "Верстак слесарный",
+      "StepKind": "assembly"
+     }
+    },
+    {
+     "code": "8110",
+     "name": "Пайка",
+     "fields": {
+      "ProfessionCodes": "16456",
+      "EquipmentType": "Паяльная установка",
+      "StepKind": "manual"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Термические",
+   "items": [
+    {
+     "code": "5000",
+     "name": "Термическая обработка",
+     "fields": {
+      "ProfessionCodes": "19100",
+      "EquipmentType": "Термическая печь",
+      "StepKind": "heat"
+     }
+    },
+    {
+     "code": "5010",
+     "name": "Отжиг",
+     "fields": {
+      "ProfessionCodes": "19100;16352",
+      "EquipmentType": "Термическая печь",
+      "StepKind": "heat"
+     },
+     "verify": true
+    },
+    {
+     "code": "5020",
+     "name": "Нормализация",
+     "fields": {
+      "ProfessionCodes": "19100",
+      "EquipmentType": "Термическая печь",
+      "StepKind": "heat"
+     },
+     "verify": true
+    },
+    {
+     "code": "5030",
+     "name": "Закалка",
+     "fields": {
+      "ProfessionCodes": "19100;12673",
+      "EquipmentType": "Закалочная печь",
+      "StepKind": "heat"
+     }
+    },
+    {
+     "code": "5050",
+     "name": "Отпуск",
+     "fields": {
+      "ProfessionCodes": "19100",
+      "EquipmentType": "Отпускная печь",
+      "StepKind": "heat"
+     }
+    },
+    {
+     "code": "5060",
+     "name": "Старение",
+     "fields": {
+      "ProfessionCodes": "19100",
+      "EquipmentType": "Термическая печь",
+      "StepKind": "heat"
+     }
+    },
+    {
+     "code": "5045",
+     "name": "Термоциклическая обработка (ТЦО)",
+     "fields": {
+      "ProfessionCodes": "19100",
+      "EquipmentType": "Термическая печь",
+      "StepKind": "heat"
+     }
+    },
+    {
+     "code": "5110",
+     "name": "Диффузионное насыщение металлами",
+     "fields": {
+      "ProfessionCodes": "19526;19100",
+      "EquipmentType": "Печь химико-термической обработки",
+      "StepKind": "heat"
+     }
+    },
+    {
+     "code": "5120",
+     "name": "Диффузионное насыщение неметаллами (цементация, азотирование)",
+     "fields": {
+      "ProfessionCodes": "19526;19100",
+      "EquipmentType": "Печь химико-термической обработки",
+      "StepKind": "heat"
+     }
+    },
+    {
+     "code": "5140",
+     "name": "Термомеханическая обработка (ТМО)",
+     "fields": {
+      "ProfessionCodes": "19100",
+      "EquipmentType": "Термическая установка",
+      "StepKind": "heat"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Сварочные",
+   "items": [
+    {
+     "code": "9100",
+     "name": "Сварка",
+     "fields": {
+      "ProfessionCodes": "19756;19906",
+      "EquipmentType": "Сварочный пост",
+      "StepKind": "welding"
+     },
+     "verify": true
+    },
+    {
+     "code": "9110",
+     "name": "Наплавка",
+     "fields": {
+      "ProfessionCodes": "19756",
+      "EquipmentType": "Сварочный пост",
+      "StepKind": "welding"
+     }
+    },
+    {
+     "code": "9111",
+     "name": "Наплавка дуговая",
+     "fields": {
+      "ProfessionCodes": "19906;19905",
+      "EquipmentType": "Сварочный пост",
+      "StepKind": "welding"
+     }
+    },
+    {
+     "code": "9128",
+     "name": "Наплавка плазменная",
+     "fields": {
+      "ProfessionCodes": "19905",
+      "EquipmentType": "Установка плазменной наплавки",
+      "StepKind": "welding"
+     }
+    },
+    {
+     "code": "9180",
+     "name": "Термоконтактная сварка",
+     "fields": {
+      "ProfessionCodes": "18338",
+      "EquipmentType": "Машина контактной сварки",
+      "StepKind": "welding"
+     }
+    },
+    {
+     "code": "9181",
+     "name": "Термоконтактная сварка оплавлением",
+     "fields": {
+      "ProfessionCodes": "18338",
+      "EquipmentType": "Машина контактной стыковой сварки",
+      "StepKind": "welding"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Покрытия",
+   "items": [
+    {
+     "code": "7100",
+     "name": "Получение покрытия",
+     "fields": {
+      "ProfessionCodes": "11629",
+      "EquipmentType": "Гальваническая линия",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7109",
+     "name": "Хроматирование",
+     "fields": {
+      "ProfessionCodes": "11629",
+      "EquipmentType": "Гальваническая ванна",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7110",
+     "name": "Металлизация",
+     "fields": {
+      "ProfessionCodes": "14440",
+      "EquipmentType": "Установка металлизации",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7135",
+     "name": "Пассивирование",
+     "fields": {
+      "ProfessionCodes": "11629",
+      "EquipmentType": "Гальваническая ванна",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7136",
+     "name": "Фосфатирование химическое",
+     "fields": {
+      "ProfessionCodes": "19457",
+      "EquipmentType": "Ванна фосфатирования",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7141",
+     "name": "Окисление химическое (оксидирование)",
+     "fields": {
+      "ProfessionCodes": "11629",
+      "EquipmentType": "Ванна оксидирования",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7142",
+     "name": "Окисление электрохимическое (анодирование)",
+     "fields": {
+      "ProfessionCodes": "11629",
+      "EquipmentType": "Гальваническая ванна",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7148",
+     "name": "Кадмирование электрохимическое",
+     "fields": {
+      "ProfessionCodes": "11629",
+      "EquipmentType": "Гальваническая ванна",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7156",
+     "name": "Меднение электрохимическое",
+     "fields": {
+      "ProfessionCodes": "11629",
+      "EquipmentType": "Гальваническая ванна",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7164",
+     "name": "Никелирование электрохимическое",
+     "fields": {
+      "ProfessionCodes": "11629",
+      "EquipmentType": "Гальваническая ванна",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7171",
+     "name": "Серебрение электрохимическое",
+     "fields": {
+      "ProfessionCodes": "11629",
+      "EquipmentType": "Гальваническая ванна",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7172",
+     "name": "Хромирование",
+     "fields": {
+      "ProfessionCodes": "11629",
+      "EquipmentType": "Гальваническая ванна",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7174",
+     "name": "Цинкование электрохимическое",
+     "fields": {
+      "ProfessionCodes": "11629",
+      "EquipmentType": "Гальваническая ванна",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7175",
+     "name": "Цинкование горячее",
+     "fields": {
+      "ProfessionCodes": "16415",
+      "EquipmentType": "Ванна горячего цинкования",
+      "StepKind": "coating"
+     }
+    },
+    {
+     "code": "7300",
+     "name": "Окрашивание (лакокрасочное покрытие)",
+     "fields": {
+      "ProfessionCodes": "13450",
+      "EquipmentType": "Окрасочная камера",
+      "StepKind": "coating"
+     },
+     "verify": true
+    },
+    {
+     "code": "0145",
+     "name": "Изолирование, защита",
+     "fields": {
+      "ProfessionCodes": "13450",
+      "EquipmentType": "Участок защиты",
+      "StepKind": "coating"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Контроль",
+   "items": [
+    {
+     "code": "0200",
+     "name": "Контроль",
+     "fields": {
+      "ProfessionCodes": "13063",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0220",
+     "name": "Контроль линейных размеров",
+     "fields": {
+      "ProfessionCodes": "13063",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0230",
+     "name": "Контроль расположения поверхностей",
+     "fields": {
+      "ProfessionCodes": "13063",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0240",
+     "name": "Контроль формы поверхности",
+     "fields": {
+      "ProfessionCodes": "13063",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0250",
+     "name": "Контроль формы и расположения поверхностей",
+     "fields": {
+      "ProfessionCodes": "13063",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0261",
+     "name": "Контроль резьбовых поверхностей",
+     "fields": {
+      "ProfessionCodes": "13063",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0265",
+     "name": "Контроль шлицевых деталей",
+     "fields": {
+      "ProfessionCodes": "13063",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0266",
+     "name": "Контроль шероховатости",
+     "fields": {
+      "ProfessionCodes": "13063",
+      "EquipmentType": "Профилометр",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0270",
+     "name": "Контроль зубчатых деталей",
+     "fields": {
+      "ProfessionCodes": "13063",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0310",
+     "name": "Контроль механических величин (твердость)",
+     "fields": {
+      "ProfessionCodes": "12991;13063",
+      "EquipmentType": "Твердомер",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0375",
+     "name": "Контроль качественных характеристик",
+     "fields": {
+      "ProfessionCodes": "13063;13057;13045",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0387",
+     "name": "Контроль внешнего вида изделия",
+     "fields": {
+      "ProfessionCodes": "13063",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0396",
+     "name": "Контроль комплектности",
+     "fields": {
+      "ProfessionCodes": "13063",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    },
+    {
+     "code": "0124",
+     "name": "Дефектация",
+     "fields": {
+      "ProfessionCodes": "13063;11830",
+      "EquipmentType": "Стол ОТК",
+      "StepKind": "control"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Перемещение",
+   "items": [
+    {
+     "code": "0401",
+     "name": "Транспортирование",
+     "fields": {
+      "ProfessionCodes": "19217;11453",
+      "EquipmentType": "Транспортное средство",
+      "StepKind": "transport"
+     }
+    },
+    {
+     "code": "0404",
+     "name": "Погрузка",
+     "fields": {
+      "ProfessionCodes": "11768;18897",
+      "EquipmentType": "Кран",
+      "StepKind": "transport"
+     }
+    },
+    {
+     "code": "0406",
+     "name": "Разгрузка",
+     "fields": {
+      "ProfessionCodes": "11768;18897",
+      "EquipmentType": "Кран",
+      "StepKind": "transport"
+     }
+    },
+    {
+     "code": "0411",
+     "name": "Кантование",
+     "fields": {
+      "ProfessionCodes": "18897",
+      "EquipmentType": "Кантователь",
+      "StepKind": "transport"
+     }
+    },
+    {
+     "code": "0418",
+     "name": "Комплектование",
+     "fields": {
+      "ProfessionCodes": "12853",
+      "EquipmentType": "Склад",
+      "StepKind": "transport"
+     }
+    },
+    {
+     "code": "0421",
+     "name": "Сортирование",
+     "fields": {
+      "ProfessionCodes": "12853",
+      "EquipmentType": "Стол",
+      "StepKind": "transport"
+     }
+    },
+    {
+     "code": "0430",
+     "name": "Хранение",
+     "fields": {
+      "ProfessionCodes": "12759",
+      "EquipmentType": "Склад",
+      "StepKind": "transport"
+     }
+    },
+    {
+     "code": "0440",
+     "name": "Складирование",
+     "fields": {
+      "ProfessionCodes": "12759",
+      "EquipmentType": "Склад",
+      "StepKind": "transport"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Маркирование, консервация, упаковка",
+   "items": [
+    {
+     "code": "0180",
+     "name": "Маркирование",
+     "fields": {
+      "ProfessionCodes": "13460",
+      "EquipmentType": "Стол маркировки",
+      "StepKind": "packing"
+     }
+    },
+    {
+     "code": "0181",
+     "name": "Маркирование ударом",
+     "fields": {
+      "ProfessionCodes": "13460",
+      "EquipmentType": "Стол маркировки",
+      "StepKind": "packing"
+     }
+    },
+    {
+     "code": "0182",
+     "name": "Маркирование гравированием",
+     "fields": {
+      "ProfessionCodes": "11735",
+      "EquipmentType": "Гравировальный станок",
+      "StepKind": "packing"
+     }
+    },
+    {
+     "code": "0183",
+     "name": "Маркирование травлением",
+     "fields": {
+      "ProfessionCodes": "13460",
+      "EquipmentType": "Стол маркировки",
+      "StepKind": "packing"
+     }
+    },
+    {
+     "code": "0184",
+     "name": "Маркирование лазерное",
+     "fields": {
+      "ProfessionCodes": "13460",
+      "EquipmentType": "Лазерный маркиратор",
+      "StepKind": "packing"
+     }
+    },
+    {
+     "code": "0186",
+     "name": "Маркирование лентой, краской, биркой, этикеткой",
+     "fields": {
+      "ProfessionCodes": "13460",
+      "EquipmentType": "Стол маркировки",
+      "StepKind": "packing"
+     }
+    },
+    {
+     "code": "0800",
+     "name": "Консервация и упаковка",
+     "fields": {
+      "ProfessionCodes": "12916;19293",
+      "EquipmentType": "Участок консервации и упаковки",
+      "StepKind": "packing"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Моечные и очистка",
+   "items": [
+    {
+     "code": "0125",
+     "name": "Промывка",
+     "fields": {
+      "ProfessionCodes": "14525",
+      "EquipmentType": "Моечная машина",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0126",
+     "name": "Промывка водой",
+     "fields": {
+      "ProfessionCodes": "14525",
+      "EquipmentType": "Моечная машина",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0127",
+     "name": "Промывка растворителями",
+     "fields": {
+      "ProfessionCodes": "14525",
+      "EquipmentType": "Ванна промывки",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0190",
+     "name": "Обезжиривание",
+     "fields": {
+      "ProfessionCodes": "14525;11110",
+      "EquipmentType": "Ванна обезжиривания",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0191",
+     "name": "Обезжиривание химическое",
+     "fields": {
+      "ProfessionCodes": "14525",
+      "EquipmentType": "Ванна обезжиривания",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0192",
+     "name": "Обезжиривание электрохимическое",
+     "fields": {
+      "ProfessionCodes": "11110",
+      "EquipmentType": "Ванна обезжиривания",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0170",
+     "name": "Сушка",
+     "fields": {
+      "ProfessionCodes": "14525",
+      "EquipmentType": "Сушильный шкаф",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0130",
+     "name": "Очистка",
+     "fields": {
+      "ProfessionCodes": "19568",
+      "EquipmentType": "Участок очистки",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0131",
+     "name": "Очистка пескоструйная",
+     "fields": {
+      "ProfessionCodes": "16540",
+      "EquipmentType": "Пескоструйная камера",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0134",
+     "name": "Очистка дробеметная",
+     "fields": {
+      "ProfessionCodes": "19568",
+      "EquipmentType": "Дробеметная установка",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0136",
+     "name": "Очистка дробеструйная",
+     "fields": {
+      "ProfessionCodes": "19568",
+      "EquipmentType": "Дробеструйная камера",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0135",
+     "name": "Очистка ультразвуковая",
+     "fields": {
+      "ProfessionCodes": "14525;16107",
+      "EquipmentType": "Ультразвуковая ванна",
+      "StepKind": "washing"
+     }
+    },
+    {
+     "code": "0150",
+     "name": "Травление",
+     "fields": {
+      "ProfessionCodes": "19182",
+      "EquipmentType": "Травильная ванна",
+      "StepKind": "washing"
+     }
+    }
+   ]
+  }
+ ]
+}
