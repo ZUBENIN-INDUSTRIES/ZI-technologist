@@ -28,7 +28,7 @@ public static class Palette
         Panel: Rgb(0x1E, 0x1F, 0x20),
         Raised: Rgb(0x28, 0x2A, 0x2C),
         RaisedHover: Rgb(0x33, 0x35, 0x37),
-        Input: Rgb(0x1E, 0x1F, 0x20),          // как панель: поля отличаются границей
+        Input: DarkWindow,                     // темнее панели: поле видно сразу (как фон окна)
         Border: Rgb(0x44, 0x47, 0x46),
         Text: DarkText,
         TextSecondary: Rgb(0xC4, 0xC7, 0xC5),
@@ -64,7 +64,7 @@ public static class Palette
         Panel: Rgb(0xFF, 0xFF, 0xFF),
         Raised: LightRaised,
         RaisedHover: Mix(LightRaised, LightBorder, 0.5),
-        Input: Rgb(0xFF, 0xFF, 0xFF),
+        Input: LightWindow,                    // темнее белой панели — как фон окна
         Border: LightBorder,
         Text: LightText,
         TextSecondary: Rgb(0x3C, 0x40, 0x43),

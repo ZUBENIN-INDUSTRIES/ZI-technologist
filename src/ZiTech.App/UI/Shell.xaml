@@ -2,6 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                     xmlns:fx="clr-namespace:ZiTech.App.UI.Effects"
+                    xmlns:c="clr-namespace:ZiTech.App.UI.Controls"
                     xmlns:vm="clr-namespace:ZiTech.App.ViewModels"
                     xmlns:shell="clr-namespace:ZiTech.App.Shell">
 
@@ -153,27 +154,65 @@
         <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
     </Style>
 
-    <!-- Вкладки внутри панелей (редактор, нижняя и правая панели): сегменты как в ZI-scope -->
+    <!-- Вкладки внутри панелей (редактор, нижняя и правая панели): «пилюли» как в ZI-scope. Высота 28, зазор между
+         вкладками 2 (PanelTabStrip), выбранная — Zs.TabSelected; внешняя полоса — ZsSegmentBar (Padding 3, рамка 1),
+         её радиус = радиус вкладки + 3 + 1 (оба — fx:Pill). -->
     <Style x:Key="ZsPanelTab" TargetType="TabItem">
         <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
-        <Setter Property="FontSize" Value="12"/>
-        <Setter Property="Padding" Value="12,5"/>
-        <Setter Property="Margin" Value="0,0,4,0"/>
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="MinHeight" Value="28"/>
+        <Setter Property="Margin" Value="0"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="Surface" fx:Pill.IsPill="True" Background="Transparent" Padding="{TemplateBinding Padding}">
+                    <Border x:Name="Surface" fx:Pill.IsPill="True" Background="Transparent" Padding="{TemplateBinding Padding}"
+                            MinHeight="{TemplateBinding MinHeight}" SnapsToDevicePixels="True">
                         <ContentPresenter ContentSource="Header" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.RaisedHover}"/>
                             <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.Raised}"/>
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.TabSelected}"/>
                             <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Кнопка «Ещё ▾» в конце строки вкладок: такая же «пилюля»; выбранная из меню вкладка — подложка выбранной -->
+    <Style x:Key="ZsPanelTabMore" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
+        <Setter Property="Padding" Value="12,0"/>
+        <Setter Property="MinHeight" Value="28"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Surface" fx:Pill.IsPill="True" Background="Transparent" Padding="{TemplateBinding Padding}"
+                            MinHeight="{TemplateBinding MinHeight}" SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.RaisedHover}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
+                        </Trigger>
+                        <Trigger Property="c:PanelTabStrip.HoldsSelection" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Zs.TabSelected}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -194,8 +233,9 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
+                        <!-- Одна строка: что не влезло — в «Ещё ▾» (PanelTabStrip) -->
                         <Border Style="{StaticResource ZsSegmentBar}" HorizontalAlignment="Left" Margin="0,0,0,8">
-                            <TabPanel IsItemsHost="True"/>
+                            <c:PanelTabStrip IsItemsHost="True" MoreButtonStyle="{StaticResource ZsPanelTabMore}"/>
                         </Border>
                         <!-- Имя PART_SelectedContentHost нужно UI Automation: без него содержимое вкладки не видно внешним инструментам. -->
                         <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"/>

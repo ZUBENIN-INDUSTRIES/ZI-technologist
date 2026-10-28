@@ -41,8 +41,16 @@ public sealed class SuggestionList
             Child = frame,
             Focusable = false,
         };
-        // Клик по списку не должен отнимать фокус у поля.
-        frame.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true;
+        // Клик по строке не должен отнимать фокус у поля. Полоса прокрутки получает нажатие: ползунок тянется мышью
+        // (её части не фокусируемые, фокус остаётся в поле, список не закрывается).
+        frame.PreviewMouseLeftButtonDown += (_, e) => e.Handled = !InScrollBar(e.OriginalSource as DependencyObject);
+    }
+
+    private static bool InScrollBar(DependencyObject? d)
+    {
+        for (; d is not null; d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            if (d is ScrollBar) return true;
+        return false;
     }
 
     /// <summary>Строка выбрана мышью или клавишей.</summary>

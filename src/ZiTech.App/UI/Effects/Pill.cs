@@ -4,7 +4,7 @@ using System.Windows.Controls;
 namespace ZiTech.App.UI.Effects;
 
 /// <summary>
-/// «Таблетка» как у Gemini: радиус = половина высоты. Константа не подходит — WPF ужимает слишком большой
+/// «Таблетка» как у Gemini: радиус = половина высоты (у узкого элемента — половина ширины). Константа не подходит — WPF ужимает слишком большой
 /// радиус по осям независимо, и широкая кнопка становится эллипсом. Поэтому радиус пересчитывается по размеру.
 /// Работает на <see cref="Border"/>, кнопках WPF-UI (<c>CornerRadius</c>) и обычных кнопках (<c>Border.CornerRadius</c>).
 /// </summary>
@@ -25,14 +25,12 @@ public static class Pill
         if (fe.ActualHeight > 0) Apply(fe);
     }
 
-    private static void OnSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (e.HeightChanged) Apply((FrameworkElement)sender);
-    }
+    // Любое изменение размера: узкий элемент (уже, чем высота) — радиус по ширине, иначе вышел бы эллипс.
+    private static void OnSizeChanged(object sender, SizeChangedEventArgs e) => Apply((FrameworkElement)sender);
 
     private static void Apply(FrameworkElement fe)
     {
-        var r = new CornerRadius(Math.Max(0, fe.ActualHeight / 2));
+        var r = new CornerRadius(Math.Max(0, Math.Min(fe.ActualHeight, fe.ActualWidth) / 2));
         switch (fe)
         {
             case Border b: b.CornerRadius = r; break;

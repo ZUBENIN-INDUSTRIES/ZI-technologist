@@ -61,7 +61,7 @@
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                      Background="{DynamicResource Zs.Input}" Foreground="{DynamicResource Zs.Text}"
                      BorderBrush="{DynamicResource Zs.Border}" BorderThickness="1" Padding="6"
-                     FontFamily="{StaticResource Zs.Font}" FontSize="14"
+                     FontFamily="{StaticResource Zs.Font}" FontSize="{DynamicResource ControlContentThemeFontSize}"
                      SpellCheck.IsEnabled="False"/>
     </Grid>
 </UserControl>

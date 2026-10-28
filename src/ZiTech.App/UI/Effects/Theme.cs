@@ -88,6 +88,8 @@ public static class Theme
         Zs("Error", p.Error);
         Zs("Scrim", p.Scrim);
         Zs("GridLine", p.GridLine);
+        // Подложка выбранной вкладки-«пилюли»: в тёмной — приподнятая поверхность, в светлой — цвет выделения (макет)
+        Zs("TabSelected", theme == UiTheme.Light ? p.Selection : p.Raised);
 
         // ── Цвета темы WPF-UI: ключ цвета и одноимённая кисть «…Brush» ──
         void Set(string key, Color c)
@@ -138,6 +140,17 @@ public static class Theme
         SetBrush("ControlElevationBorderBrush", p.Border);
         SetBrush("CircleElevationBorderBrush", p.Border);
         SetBrush("TextControlElevationBorderBrush", p.Border);
+
+        // Поля ввода WPF-UI (ComboBox, PasswordBox, NumberBox и др.): фон поля темнее панели, рамка, фокус — акцент.
+        // Свои шаблоны TextBox / ui:TextBox — в Effects.xaml (стиль ZsInput), там цвета — Zs.* напрямую.
+        foreach (var k in new[] { "TextControlBackground", "TextControlBackgroundPointerOver", "TextControlBackgroundFocused",
+                                  "ComboBoxBackground", "ComboBoxBackgroundPointerOver", "ComboBoxBackgroundFocused" })
+            SetBrush(k, p.Input);
+        SetBrush("ComboBoxBorderBrush", p.Border);
+        SetBrush("ComboBoxBorderBrushFocused", p.Accent);
+        SetBrush("TextControlFocusedBorderBrush", p.Accent);
+        SetBrush("TextControlForeground", p.Text);
+        SetBrush("TextControlPlaceholderForeground", p.Muted);
 
         // Акцент: только сплошной цвет палитры, без «светлых» вариантов WinUI
         r["SystemAccentColor"] = p.Accent;
@@ -190,7 +203,9 @@ public static class Theme
 
         // Шрифт: семейство — всегда; размер — только при первом вызове (дальше его ведёт ApplyFontSize)
         r["ContentControlThemeFontFamily"] = Font;
-        if (!_fontSizeSet) r[FontSizeKey] = FontSize;
+        if (!_fontSizeSet) SetFontSizes(r, FontSize);
+        foreach (var type in new[] { typeof(ComboBox), typeof(Wpf.Ui.Controls.AutoSuggestBox) })
+            InputStyle(r, type);
         FollowFontSizeInStyles(app);
         HookWindows();
         FollowForegroundInIcons(r);
@@ -205,10 +220,22 @@ public static class Theme
     public static void ApplyFontSize(Application app, double size)
     {
         if (double.IsNaN(size) || size <= 0) return;
-        app.Resources[FontSizeKey] = size;
+        SetFontSizes(app.Resources, size);
         _fontSizeSet = true;
         HookWindows();
         foreach (Window w in app.Windows) FollowFontSize(w);
+    }
+
+    /// <summary>Ключ размера заголовка раздела (шрифт интерфейса + 1).</summary>
+    public const string HeadingFontSizeKey = "ZsHeadingFontSize";
+    /// <summary>Ключ размера крупного заголовка (шрифт интерфейса + 3).</summary>
+    public const string TitleFontSizeKey = "ZsTitleFontSize";
+
+    private static void SetFontSizes(ResourceDictionary r, double size)
+    {
+        r[FontSizeKey] = size;
+        r[HeadingFontSizeKey] = size + 1;
+        r[TitleFontSizeKey] = size + 3;
     }
 
     /// <summary>Окна, созданные в коде без своего размера шрифта, тоже следуют размеру из настроек.</summary>
@@ -324,6 +351,31 @@ public static class Theme
     private static IEnumerable<Style> Chain(Style? s)
     {
         for (; s is not null; s = s.BasedOn) yield return s;
+    }
+
+    /// <summary>
+    /// Неявный стиль поля с шаблоном WPF-UI (один раз): фон <c>Zs.Input</c>, рамка <c>Zs.Border</c>, при наведении —
+    /// <c>Zs.Muted</c>, пустое обязательное — <c>Zs.Warning</c>, фокус — <c>Zs.Accent</c>.
+    /// </summary>
+    private static void InputStyle(ResourceDictionary r, Type type)
+    {
+        var existing = r[type] as Style;
+        if (Chain(existing).SelectMany(s => s.Triggers.OfType<Trigger>()).Any(t => t.Property == UI.Controls.Required.IsMissingProperty)) return;
+        var style = new Style(type, existing);
+        style.Setters.Add(new Setter(Control.BackgroundProperty, new DynamicResourceExtension("Zs.Input")));
+        style.Setters.Add(new Setter(Control.BorderBrushProperty, new DynamicResourceExtension("Zs.Border")));
+        style.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 32.0));
+        if (type == typeof(ComboBox)) style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(10, 6, 10, 6)));
+        Trigger On(DependencyProperty property, string brush)
+        {
+            var t = new Trigger { Property = property, Value = true };
+            t.Setters.Add(new Setter(Control.BorderBrushProperty, new DynamicResourceExtension(brush)));
+            return t;
+        }
+        style.Triggers.Add(On(UIElement.IsMouseOverProperty, "Zs.Muted"));
+        style.Triggers.Add(On(UI.Controls.Required.IsMissingProperty, "Zs.Warning"));
+        style.Triggers.Add(On(UIElement.IsKeyboardFocusWithinProperty, "Zs.Accent"));
+        r[type] = style;
     }
 
     /// <summary>Неявный стиль «как у темы, но таблеткой» для типа кнопки (один раз).</summary>

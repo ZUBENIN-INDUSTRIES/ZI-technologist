@@ -29,7 +29,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <TextBlock Grid.ColumnSpan="2" Text="Информация о ТП" Style="{StaticResource ZsSectionLabel}" FontSize="14" Margin="0,0,0,10"/>
+                <TextBlock Grid.ColumnSpan="2" Text="Информация о ТП" Style="{StaticResource ZsSectionLabel}" FontSize="{DynamicResource ZsHeadingFontSize}" Margin="0,0,0,10"/>
 
                 <TextBlock Grid.Row="1" Text="Обозначение тех. документации"/>
                 <TextBox hint:Hint.Key="process.documentDesignation" Grid.Row="1" Grid.Column="1" Text="{Binding DocumentDesignation}" x:Name="DesignationBox"/>

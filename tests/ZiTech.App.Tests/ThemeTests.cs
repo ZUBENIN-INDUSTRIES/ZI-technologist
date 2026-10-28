@@ -64,7 +64,9 @@ public sealed class ThemeTests(WpfApp wpf) : IDisposable
             Assert.Equal(Hex("#1B1C1D"), (Color)r["TextFillColorPrimary"]);
             Assert.Equal(Hex("#1B1C1D"), BrushColor(r["TextFillColorPrimaryBrush"]));
             Assert.Equal(Hex("#0B57D0"), BrushColor(r["AccentFillColorDefaultBrush"]));
-            Assert.Equal(Hex("#FFFFFF"), BrushColor(app.FindResource("ControlFillColorInputActiveBrush")));
+            // Поле ввода темнее панели — цвет фона окна (таск 01 этой сборки, R03)
+            Assert.Equal(Hex("#EEF0F3"), BrushColor(r["Zs.Input"]));
+            Assert.Equal(Hex("#EEF0F3"), BrushColor(app.FindResource("ControlFillColorInputActiveBrush")));
             Assert.Equal(Brush("Zs.Window"), BrushColor(Theme.Brush("Zs.Window")));
             // Остальные ключи WPF-UI — из его светлого словаря темы
             Assert.EndsWith("Light.xaml", r.MergedDictionaries.OfType<Wpf.Ui.Markup.ThemesDictionary>().Single().Source.OriginalString,

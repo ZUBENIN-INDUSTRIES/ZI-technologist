@@ -28,7 +28,7 @@
                     </Button>
                     <ui:Button hint:Hint.Key="home.open" Icon="{ui:SymbolIcon FolderOpen24}" Content="Открыть" Margin="8,0,0,0" Height="38" Click="Open_Click"/>
                 </StackPanel>
-                <TextBlock Grid.Row="1" Text="Последние технологические процессы" Style="{StaticResource ZsSectionLabel}" FontSize="14" Margin="0,0,0,12"/>
+                <TextBlock Grid.Row="1" Text="Последние технологические процессы" Style="{StaticResource ZsSectionLabel}" FontSize="{DynamicResource ZsHeadingFontSize}" Margin="0,0,0,12"/>
                 <TextBlock Grid.Row="2" Text="Здесь появятся ТП, которые вы откроете или сохраните." Style="{StaticResource MutedText}"
                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
@@ -70,7 +70,7 @@
         <!-- Последние папки -->
         <Border Grid.Column="2" Style="{StaticResource ZsPanel}" Padding="20,20">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Последние папки" Style="{StaticResource ZsSectionLabel}" FontSize="14" Margin="0,0,0,12"/>
+                <TextBlock DockPanel.Dock="Top" Text="Последние папки" Style="{StaticResource ZsSectionLabel}" FontSize="{DynamicResource ZsHeadingFontSize}" Margin="0,0,0,12"/>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding Folders}">
                         <ItemsControl.ItemTemplate>

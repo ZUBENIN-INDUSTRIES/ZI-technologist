@@ -47,7 +47,13 @@ public sealed class NormView : UserControl
         AddColumn(grid, "ОП", nameof(NormRow.BatchSize), nameof(NormRow.BatchSizeManual), "Объём партии (по умолчанию 1)");
         AddColumn(grid, "Тшт.к, мин", nameof(NormRow.Tshtk), nameof(NormRow.TshtkManual), "Тшт + Тпз/ОП; ручное значение важнее");
 
+        // Цвета таблицы — из темы: фон Zs.Panel, текст Zs.Text, линии Zs.Border, выделенная ячейка Zs.Selection.
+        grid.SetResourceReference(Control.BackgroundProperty, "Zs.Panel");
+        grid.SetResourceReference(Control.ForegroundProperty, "Zs.Text");
+        grid.SetResourceReference(Control.BorderBrushProperty, "Zs.Border");
+        grid.SetResourceReference(DataGrid.HorizontalGridLinesBrushProperty, "Zs.Border");
         grid.RowStyle = RowStyle();
+        if (Application.Current?.TryFindResource("ZsDataGridCell") is Style cell) grid.CellStyle = cell;
 
         var summary = new TextBlock { Margin = new Thickness(2, 8, 0, 0) };
         var muted = Application.Current?.TryFindResource("MutedText") as Style;
@@ -83,6 +89,10 @@ public sealed class NormView : UserControl
 
         var editing = new Style(typeof(TextBox), (Style?)Application.Current?.TryFindResource(typeof(TextBox)));
         editing.Setters.Add(new Setter(TextBox.TextAlignmentProperty, TextAlignment.Right));
+        // Редактор ячейки — по высоте строки: без отступов и минимальной высоты поля формы.
+        editing.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(4, 0, 4, 0)));
+        editing.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 0.0));
+        editing.Setters.Add(new Setter(FrameworkElement.MinWidthProperty, 0.0));
         // Подсказки в ячейке: значения, уже введённые в это поле (история).
         editing.Setters.Add(new Setter(ZiTech.App.UI.Autocomplete.Autocomplete.FieldProperty, "norm." + char.ToLowerInvariant(valueProperty[0]) + valueProperty[1..]));
 
@@ -98,7 +108,8 @@ public sealed class NormView : UserControl
 
     private static Style RowStyle()
     {
-        var style = new Style(typeof(DataGridRow), (Style?)Application.Current?.TryFindResource(typeof(DataGridRow)));
+        // Не неявный стиль строки (его фон — системный белый): строка темы из Effects.xaml.
+        var style = new Style(typeof(DataGridRow), (Style?)Application.Current?.TryFindResource("ZsDataGridRow"));
         var root = new DataTrigger { Binding = new Binding(nameof(NormRow.IsRoot)), Value = true };
         root.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.SemiBold));
         style.Triggers.Add(root);

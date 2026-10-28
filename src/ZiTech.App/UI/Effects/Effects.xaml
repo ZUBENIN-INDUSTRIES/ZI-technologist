@@ -6,7 +6,7 @@
 
     <!-- ═══ Токены палитры: кисти Zs.* (Window, Panel, Raised, RaisedHover, Input, Border, Text, TextSecondary,
          TextDisabled, Muted, Accent, AccentHover, AccentPressed, AccentSelection, OnAccent, OnAccentSubtle, Selection,
-         ChipBg, Scrim, Success, Warning, Error, GridLine) пишет Theme.Apply в Application.Resources и подменяет при
+         ChipBg, Scrim, Success, Warning, Error, GridLine, TabSelected) пишет Theme.Apply в Application.Resources и подменяет при
          смене темы. Брать только {DynamicResource Zs.*}. ═══ -->
     <x:Static x:Key="Zs.Font" Member="fx:Theme.Font"/>
 
@@ -178,11 +178,226 @@
 
     <!-- Контейнер сегментов -->
     <Style x:Key="ZsSegmentBar" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource Zs.Input}"/>
+        <Setter Property="Background" Value="{DynamicResource Zs.Panel}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="fx:Pill.IsPill" Value="True"/>
         <Setter Property="Padding" Value="3"/>
+    </Style>
+
+    <!-- ═══ Поля ввода ═══ -->
+
+    <!-- Поле ввода (TextBox): темнее панели (Zs.Input = фон окна), рамка 1px Zs.Border, при наведении — Zs.Muted,
+         фокус — акцентное кольцо 2px поверх рамки (раскладка не сдвигается). Пустое обязательное поле
+         (c:Required.IsRequired) — рамка Zs.Warning и пометка «обязательно» внутри справа. Неявный стиль TextBox — этот же. -->
+    <Style x:Key="ZsInput" TargetType="TextBox">
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
+        <Setter Property="Background" Value="{DynamicResource Zs.Input}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="MinWidth" Value="{DynamicResource TextControlThemeMinWidth}"/>
+        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource Zs.Accent}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource Zs.Accent}"/>
+        <Setter Property="SelectionOpacity" Value="0.35"/>
+        <Setter Property="ContextMenu" Value="{DynamicResource DefaultControlContextMenu}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="AllowDrop" Value="True"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="ScrollViewer.PanningMode" Value="VerticalFirst"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden"/>
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden"/>
+        <Setter Property="Stylus.IsFlicksEnabled" Value="False"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Grid>
+                        <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource Zs.RadiusControl}">
+                            <Grid Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                                <ui:PassiveScrollViewer x:Name="PART_ContentHost" Style="{DynamicResource DefaultTextBoxScrollViewerStyle}"
+                                                        Foreground="{TemplateBinding Foreground}" Focusable="False"
+                                                        CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                                                        HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                                        VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"/>
+                                <TextBlock x:Name="RequiredMark" Text="обязательно" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                           Margin="8,0,0,0" IsHitTestVisible="False" Visibility="Collapsed"
+                                           Foreground="{DynamicResource Zs.Warning}"
+                                           FontSize="{Binding FontSize, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static c:Required.SmallerFont}}"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="FocusRing" BorderBrush="{DynamicResource Zs.Accent}" BorderThickness="2"
+                                CornerRadius="{StaticResource Zs.RadiusControl}" IsHitTestVisible="False" Visibility="Collapsed"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="c:Required.IsMissing" Value="True">
+                            <Setter TargetName="RequiredMark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="FocusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="AcceptsReturn" Value="True">
+                <Setter Property="VerticalContentAlignment" Value="Top"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="True">
+                <Setter Property="Cursor" Value="IBeam"/>
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource Zs.Muted}"/>
+            </Trigger>
+            <Trigger Property="IsReadOnly" Value="True">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderBrush" Value="Transparent"/>
+            </Trigger>
+            <Trigger Property="c:Required.IsMissing" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource Zs.Warning}"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource Zs.Accent}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource Zs.TextDisabled}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="TextBox" BasedOn="{StaticResource ZsInput}"/>
+
+    <!-- Поле WPF-UI (ui:TextBox): то же поле + заглушка (PlaceholderText), значок (Icon) и кнопка очистки -->
+    <Style TargetType="{x:Type ui:TextBox}" BasedOn="{StaticResource ZsInput}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ui:TextBox}">
+                    <Grid>
+                        <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource Zs.RadiusControl}">
+                            <Grid VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter x:Name="IconLeft" Content="{TemplateBinding Icon}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                  Focusable="False" TextElement.Foreground="{DynamicResource Zs.TextSecondary}"/>
+                                <!-- Пометка «обязательно» — своя колонка справа: длинная заглушка обрезается до неё -->
+                                <Grid Grid.Column="1" Margin="{TemplateBinding Padding}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ui:PassiveScrollViewer x:Name="PART_ContentHost" Style="{DynamicResource DefaultTextBoxScrollViewerStyle}"
+                                                            Foreground="{TemplateBinding Foreground}" Focusable="False"
+                                                            CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                                                            HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                                            VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"/>
+                                    <TextBlock x:Name="Placeholder" Text="{TemplateBinding PlaceholderText}" VerticalAlignment="Center" Padding="1,0"
+                                               IsHitTestVisible="False" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Zs.Muted}"/>
+                                    <TextBlock x:Name="RequiredMark" Grid.Column="1" Text="обязательно" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               Margin="8,0,0,0" IsHitTestVisible="False" Visibility="Collapsed"
+                                               Foreground="{DynamicResource Zs.Warning}"
+                                               FontSize="{Binding FontSize, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static c:Required.SmallerFont}}"/>
+                                </Grid>
+                                <ui:Button x:Name="ClearButton" Grid.Column="2" Width="24" Height="24" Padding="0" Margin="0,0,4,0"
+                                           Background="Transparent" BorderThickness="0" IsTabStop="False" Cursor="Arrow"
+                                           Command="{Binding TemplateButtonCommand, RelativeSource={RelativeSource TemplatedParent}}" CommandParameter="clear"
+                                           Foreground="{DynamicResource Zs.TextSecondary}">
+                                    <ui:Button.Icon>
+                                        <ui:SymbolIcon Symbol="Dismiss16" FontSize="12"/>
+                                    </ui:Button.Icon>
+                                </ui:Button>
+                                <ContentPresenter x:Name="IconRight" Grid.Column="3" Content="{TemplateBinding Icon}" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                  Focusable="False" TextElement.Foreground="{DynamicResource Zs.TextSecondary}"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="FocusRing" BorderBrush="{DynamicResource Zs.Accent}" BorderThickness="2"
+                                CornerRadius="{StaticResource Zs.RadiusControl}" IsHitTestVisible="False" Visibility="Collapsed"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="CurrentPlaceholderEnabled" Value="False">
+                            <Setter TargetName="Placeholder" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="ShowClearButton" Value="False">
+                            <Setter TargetName="ClearButton" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="ClearButtonEnabled" Value="False">
+                            <Setter TargetName="ClearButton" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="IsReadOnly" Value="True">
+                            <Setter TargetName="ClearButton" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="IconPlacement" Value="Left">
+                            <Setter TargetName="IconRight" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="IconPlacement" Value="Right">
+                            <Setter TargetName="IconLeft" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="Icon" Value="{x:Null}">
+                            <Setter TargetName="IconLeft" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="IconRight" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="c:Required.IsMissing" Value="True">
+                            <Setter TargetName="RequiredMark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="FocusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ═══ Таблица ═══ -->
+
+    <!-- Строка DataGrid в теме: прозрачная (фон таблицы — Zs.Panel), текст Zs.Text, наведение — Zs.RaisedHover -->
+    <Style x:Key="ZsDataGridRow" TargetType="DataGridRow">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Zs.RaisedHover}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Ячейка DataGrid: выделенная — Zs.Selection, ячейка с фокусом — рамка Zs.Accent -->
+    <Style x:Key="ZsDataGridCell" TargetType="DataGridCell">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
+        <Setter Property="Padding" Value="8,0"/>
+        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Zs.Selection}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource Zs.Accent}"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- ═══ Панель статуса в шапке ═══ -->
