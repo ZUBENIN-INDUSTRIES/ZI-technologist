@@ -105,11 +105,11 @@ public static class Hint {                                                // att
 // CatalogItem: новое init-свойство bool IsStandard { get; init; }   // false для «Мои»
 public interface IStandardCatalog {
     IReadOnlyList<CatalogGroup> Groups(CatalogKind kind);
-    IReadOnlyList<CatalogItem> Search(CatalogKind kind, string text, int limit = 200, Guid? groupId = null);
+    IReadOnlyList<CatalogItem> Search(CatalogKind kind, string text, int limit = 200, long? groupId = null);   // Id — long; отрицательный = стандартная запись (см. «T03 — выставлено»)
     int Count(CatalogKind kind);
     string? SourceOf(CatalogKind kind);                // «КТО 1 85 151», «ОК 016-94», …
 }
-public sealed class EmbeddedStandardCatalog : IStandardCatalog { }  // встроенные StandardData/*.json; Id групп и записей — детерминированные Guid от kind+code+name
+public sealed class EmbeddedStandardCatalog : IStandardCatalog { }  // встроенные StandardData/*.json; Id групп и записей — детерминированные отрицательные long
 public static class CatalogText {
     public static string Normalize(string s);           // нижний регистр (инвариант), ё→е, лишние пробелы
     public static int Rank(string query, string? code, string name);   // <0 — не подходит; 0 начало названия, 1 начало слова, 2 начало кода, 3 вхождение
@@ -149,7 +149,7 @@ public static class CatalogsModule { /* AddCatalogs(dbPath) регистриру
 | Material | `Grade`, `Standard`, `Density` (г/см³), `Hardness`, `Group` |
 | Blank | `Shape` (Round/Hexagon/Square/Sheet/Strip/Pipe/Forging/Casting), `Standard`, `Sizes` (ряд через `;`, мм; для трубы «D×s»), `SizeLabel` |
 | MeasuringTool / CuttingTool / Coolant | `Designation`, `Standard` (+ `Unit` у СОЖ) |
-| NextOperation | `After` (названия/корни через `;`), `Suggest` (название), `SuggestCode`, `Why` |
+| NextOperation | `After` (названия/корни через `;`), `Suggest` (альтернативы через `;`: «Токарная;Фрезерная»), `SuggestCode` (коды тех же альтернатив через `;`, в том же порядке), `Why`. Правило выполнено, если после операции стоит **любая** из альтернатив; `After()` отдаёт все альтернативы |
 
 ### Автодополнение в App (`src/ZiTech.App/UI/Autocomplete`, T06)
 
@@ -190,3 +190,47 @@ public static class BlankAdvisor {
 
 ## Что построили тикеты
 <!-- дописывается после каждого таска: что выставлено наружу -->
+
+### T01 — тема (выставлено)
+- `enum UiTheme { Dark, Light }`; `record PaletteColors(...)` (22 цвета); `Palette.Dark/Light/Current`, `Palette.For(UiTheme)`, `Palette.WithAlpha/Mix/Frozen`.
+- `Theme.Current`, `Theme.Changed`, `Theme.Apply(Application, UiTheme = Dark)`, `Theme.Brush(string key)`, `Theme.ApplyFontSize(Application, double)`, `Theme.FontSizeKey = "ControlContentThemeFontSize"`, расширение `T Themed<T>(this T, DependencyProperty, string key)` — привязать свойство элемента к ресурсу темы из кода.
+- Ресурсы `Zs.*` + `Zs.Muted`, `Zs.Selection`, `Zs.ChipBg`, `Zs.GridLine` — только `DynamicResource`. Тест `Sources_take_colors_only_through_dynamic_resources` ищет нарушения по исходникам.
+- Окна берут шрифт `{DynamicResource ControlContentThemeFontSize}` — новые окна делать так же, не `FontSize="13"`.
+- Всплывающие списки (`Popup`): содержимое красить только через `Theme.Themed(...)` / `SetResourceReference` (не `Theme.Brush` — это снимок); тогда и открытый список перекрашивается при смене темы. Так сделан `SuggestPopup`, так делать новое автодополнение.
+- `AppSettings.UiTheme` ("dark"|"light"); `SettingsApplier.ApplyAppearance()`, `SetTheme(UiTheme)`, `ParseTheme`, `ThemeKey`; `SettingsViewModel.Theme/Themes`; кнопка ленты `service.theme` (меню `service.theme.dark` / `service.theme.light`).
+
+### T03 — стандартный слой (выставлено)
+- `CatalogKind` += `Blank`, `NextOperation` (в конец); `CatalogItem.IsStandard { get; init; }`; схемы видов дополнены полями формата данных.
+- **Id — `long` (отрицательные у стандартных), не Guid**: `IStandardCatalog.Search(kind, text, limit = 200, long? groupId)`, `Groups(kind)`, `Count(kind)`, `SourceOf(kind)`. `EmbeddedStandardCatalog()` / `(IEnumerable<KeyValuePair<string,string>> files)`, `EmbeddedFiles()`, `ReadEmbedded(name)`, `StableId(kind, code, name, qualifier?)`, `Warnings`.
+- `CatalogText.Normalize/Rank/Comparer`; `SqliteCatalogStore.Collation = "ZI_TEXT"`.
+- `ISuggestionService.Suggest(fieldKey, text, SuggestContext, limit = 12)`; `SuggestionService(ICatalogStore, IStandardCatalog, INextOperationAdvisor, IFieldHistory?)`; **`IFieldHistory { IReadOnlyList<string> Recent(string fieldKey) }` — реализует App** (`AppSettings.Extra`); история значений приходит с `Source = Mine` и `Detail = «ранее введено»`.
+- `Suggestion.Text` — значение для поля (у поля кода — код; название — в `Detail`/`Item`).
+- `FieldKeys`: 48 констант, `All`, `KindOf(key)`, `KindOf(key, target)` (оснастка — по `Tooling.Kind`), `CatalogField(key)` (null = название, "Code" = код, иначе ключ `Fields`), `UsesHistory(key)`, `ToolingCatalog(ToolingKind)`.
+- `NextOperationAdvisor(IStandardCatalog)`: `After(op)`, `Review(process)`; `TechProcess.DismissedAdvice: List<string>`.
+- `AddCatalogs` регистрирует `IStandardCatalog`, `INextOperationAdvisor`, `ISuggestionService` (singleton). Старые `ICatalogSuggest`/`CatalogSuggestions` пока живы — убирает таск 06.
+
+### T04 — оболочка (выставлено)
+- `RibbonContextTab(Id, Title, AppliesTo, Order)`, `IRibbonContextContributor.GetContextTabs()`; `RibbonItem.HintKey` (init, по умолчанию `"ribbon.{Id}"`; в RibbonBar сейчас кладётся в `Button.Tag` — таск 09 переведёт на `Hint.Key`); `RibbonTabs.File` («Файл», первая), `ContextOperation/Step/Resource/Material`, `ContextPrefix = "context."`; `RibbonModel.Build(contributors, contextTabs?)`, `BuildContext`, `RibbonRegistry.Register/Find/Execute(id)`.
+- `ISidebarItemProvider`, `IGlobalSearch.Open(IShell)`, `IPersistentEditorTab` (маркер: вкладка одна на документ), `LayoutPreset`, `ShellLayout` (хранит пресет в `AppSettings.Extra["layout.preset"]`).
+- `ObjectPath.For(process, selected)`, `ObjectPath.OwnerOf(process, resource)`, `PathSegment`.
+- Навигатор: `NavigatorMode.ByOrder/ByResources`; `NavItemKind` += `SourceData`, `Material`; `NodeStatus { None, Ok, Incomplete, Error }`, `NavItem.Status/IsNew`, `NodeStatuses.From(p, issues)`, `SessionMarks.For(doc)`. Выбор узла ресурса → `SelectedObject` = `Equipment`/`Worker`/`Tooling`/`MaterialRow`. `ProcessActions.SelectedResource/DeleteResource/MoveResource/SelectOwner`.
+- Вкладки: `technology.text` (`TechnologyText.Build(p, target, TextRenderOptions?)` → строки из `ZiTech.Documents.RouteText.Lines(p, CardSettings, TextRenderOptions, excluded?)` — тот же источник, что МК), `documents.preview.tab` (Order 1000). Нижние панели: `check.panel`, `messages`, `kompas.link`.
+- `GlobalSearchModel.Search/CanApply/Apply(hit, target, doc)`; кнопка `catalogs.globalSearch` (Ctrl+K). Модули: `AddTechnologyText()`, `AddGlobalSearch()`.
+- У выбранного ресурса/материала пока нет «Атрибутов» — их дают таски 05 (ресурсы) и 07 (материал).
+
+### T05 — атрибуты (выставлено)
+- `AttributeRow(Key, Label, Get, Set, Unit = null, HasCatalog = false)`, `AttributeGroup(Title, Rows)`, `IAttributeSource { AppliesTo(object?); Build(EditorContext) }`; `AttributeGrid : Control` (`SetGroups`, `Refresh`, `SearchText`, `IsReadOnly`, `CanFill`, `FillButton`, `Editor(key)`, `CatalogButton(key)`, `Editors`, события `CatalogRequested/FillRequested/RowCommitted`); `AttributesTabProvider` (Id `attributes`, Order 0); `AttributesViewModel` (`PickRow`, `Fill`); `ResourceFill.Apply(doc, model, picked)`; `services.AddAttributes()` — 6 источников (ТП, операция, переход, оборудование, профессия, оснастка). Материал — источник добавит таск 07.
+- Каждое поле сетки уже получает `Hint.Key` и `Autocomplete.Field` = ключ строки (`UI/Hints/Hint.cs`, `UI/Autocomplete/Autocomplete.cs` — пока только объявления attached-свойств, логики нет). Ключи вне `FieldKeys`: `operation.number/koid`, `worker.kr/kpc`, `equipment.maxSpindleRpm…`, `tooling.kind/quantity…`, `process.letterN`, `step.number`.
+- Вкладка `operation.resources` («Ресурсы», Order 10) — состав и порядок ресурсов операции. Удалены `OperationEditor`, `ProcessEditor`, `OperationInfoCatalogTabProvider`; `process.info` погашена `RetiredTab`. Старые `Suggest`/`ISuggestionSource` в `EditorViewModelBase.cs` не используются — удаляет таск 06.
+
+### T08 — советы (выставлено)
+- `AdviceOps.NewOperation(hint, IStandardCatalog?)`, `Insert(doc, afterOperationId, hint, standard)`, `Dismiss(doc, ProcessAdvice)`; `AdviceRow(ProcessAdvice, AfterName).Message`; `CheckViewModel.Advice/AdviceTitle/AddAdvice/DismissAdvice`; `ProcessActions.SuggestedAfter()`, `AddSuggested(hint)`.
+- Кнопки «Добавить»/«Не советовать» — AutomationId `check.advice.add` / `check.advice.dismiss`, обычный ToolTip (таск 09 переводит на `Hint.Key`).
+- Меню «Добавить операцию» на **ленте** пока статическое (`RibbonItem.MenuItems` строится один раз) — динамический список `After()` есть только в дереве; доделывает таск 09.
+
+### T06 — автодополнение (выставлено)
+- `Autocomplete.Field/Scope` (inherited `AutocompleteScope(DocumentViewModel?, object?)`), `AcceptedEvent`, `CatalogRequestedEvent`, `Apply(key, scope, Suggestion, Action<string>)`, `SuggestionFor(key, CatalogItem)`, `ControllerOf(box)`; `AutocompleteController`; `ISuggestionApplier` (+ Operation/Equipment/Worker/Tooling/MaterialApplier); `FieldHistory : IFieldHistory` (`AppSettings.Extra["autocomplete.history.<ключ>"]`, ≤50); `services.AddAutocomplete()`; `StepTextAutocomplete`. `CatalogsViewModel` — ветка «Стандартные», `CopyToMine`. Кнопки окна «Справочники» с `Hint.Key`, текстов нет.
+
+### T07 — заготовка (выставлено)
+- `BlankShape` += Square, Strip, Pipe; `MaterialRow` += `BlankStandard`, `BlankLengthManual`, `PipeWall`; `BlankAdvisor.AllowanceFor/SuggestSize/SuggestLength/BlankLine/IsRolled/Title`; `CalcOps.EditMaterial/EditPart` сами считают длину и пересчитывают.
+- App: `BlankSeries.For(...)`, `MaterialRecalcApplier`, `BlankApplier`, `MaterialAttributeSource`, `SourceDataAttributeSource`; ключи `blank.shape/pipeWall/mass/line`, `material.density/rate/kim`, `part.volume`, кнопка `sourceData.suggestSize` — текстов подсказок нет (таск 09). `SuggestPopup`, `CatalogSuggestions` удалены.

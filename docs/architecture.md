@@ -44,6 +44,9 @@ tests/ZiTech.App.Tests  UI-тесты, net8.0-windows
 - `IBottomPanelProvider` / `IRightPanelProvider` (`PanelContext`): `check.panel`, `documents.preview`; `INavigatorProvider` — побеждает последний зарегистрированный; `IStatusBarItemProvider` (`kompas.status`, `norm.total`).
 - Замена встроенного: провайдер с тем же `Id`, зарегистрированный позже, заменяет прежний (IDisposable освобождается).
 - `IShell`: `ActiveDocument`, `Documents`, `Dialogs`, `OpenFile`/`OpenProcess`/`Save`/`CloseDocument`, `ShowToolTab`, `Log`.
+- Контекстные вкладки ленты: `IRibbonContributor` не нужен — `IRibbonContextContributor.GetContextTabs()` отдаёт `RibbonContextTab(Id, Title, AppliesTo, Order)`; `RibbonItem.Tab` = его `Id` (`context.operation|step|resource|material`).
+- `ISidebarItemProvider` — пункты боковой панели; `IGlobalSearch` — Ctrl+K; `LayoutPreset` — компоновки.
+- `IAttributeSource` (`Views/Attributes`) — `AppliesTo(target)` + `Build(EditorContext)` → группы `AttributeRow`; вкладка `attributes` собирает все подходящие источники.
 - Подключение модуля: одна строка `services.AddXxx()` в `App.ConfigureServices` после `AddShell()` (в блоке «Модули UI»); модуль живёт в `Views/<Имя>/` и своей `*Module.cs`.
 - Настройки модуля без правки `AppSettings` — `AppSettings.Extra["модуль.ключ"]` (например `documents.formats`, `text.symbolFavorites`).
 
@@ -53,7 +56,16 @@ tests/ZiTech.App.Tests  UI-тесты, net8.0-windows
 - Цвета в XAML только через ресурсы `Zs.*` (`src/ZiTech.App/UI/Effects/`), своих не заводить.
 - Core — изменяемые классы с `Guid Id`, коллекции `List<T>`, порядок в списке = порядок в ТП и в картах; `null` в `TimeNorm` = не задано.
 - Текст перехода — `RichText` из сегментов (`TextRun` и `InlineObject`: размер, шероховатость, резьба...); в текст — `ToPlain(TextRenderOptions)`.
-- Справочники при поставке пустые; результат импорта справочника — `CatalogImportReport` (имя `ImportResult` занято Storage).
+- Справочники: «Мои» при поставке пустые, «Стандартные» встроены (только чтение, `Catalogs/StandardData/*.json`); результат импорта справочника — `CatalogImportReport` (имя `ImportResult` занято Storage).
 - КОМПАС необязателен: `IKompasBridge` → `NullKompasBridge`, ошибки — `null` + сообщение, а не исключения в UI.
 - Зависимости — только MIT/BSD/Apache/MS-PL/MPL; QuestPDF и EPPlus нельзя. Из Timeline ничего не брать — только поведение по `docs/functions.md`.
 - Тесты: `Core`, `Storage`, `Documents` — `tests/ZiTech.Tests/<область>`; всё, где есть WPF, — `tests/ZiTech.App.Tests` с общей коллекцией `WpfCollection` (`WpfFixture.cs`).
+
+## Подсказки, автодополнение, стандарты
+
+- Тема: `Theme.Apply/Brush/Themed`, `Palette.Dark|Light`; кисти `Zs.*` подменяются на лету (`UI/Effects`, ADR 0013).
+- Подсказки при наведении: `Hint.Key` → `UiHints.Get(key)` из `UI/Hints/hints.ru.json`; один ключ на поле/кнопку (ADR 0014). Тест полноты обходит дерево всех вкладок и окон.
+- Поток подсказок значений: поле `Autocomplete.Field=<ключ>` → `AutocompleteController` → `ISuggestionService.Suggest(key, text, SuggestContext)` → источники в порядке ТП (значения из текущего ТП) → Мои (`ICatalogStore` + `IFieldHistory`) → Стандарт (`IStandardCatalog`); дубли по нормализованному тексту убирает более ранний источник, порядок внутри — `CatalogText.Rank`. Для `operation.name` после предыдущей операции первыми идут советы `INextOperationAdvisor.After` (ADR 0015).
+- Выбор подсказки применяет `ISuggestionApplier` (Operation/Equipment/Worker/Tooling/Material) одной командой через `DocumentViewModel.Execute`: название, код и связанные поля.
+- `INextOperationAdvisor.Review(process)` → `ProcessAdvice`; панель «Проверка» показывает их отдельно, «Не советовать» пишет ключ в `TechProcess.DismissedAdvice` (ADR 0019).
+- Заготовка: `BlankAdvisor` (припуски, размер из ряда `Blank.json`, длина) + `CalcOps.EditMaterial` пересчитывает массу/КИМ; ручная длина — `BlankLengthManual`.

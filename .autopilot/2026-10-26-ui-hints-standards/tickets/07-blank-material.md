@@ -2,7 +2,7 @@
 
 **Требования:** R12, R13, R14
 **Зависит от:** 03, 05, 06
-**Зона:** `src/ZiTech.Core/Calc/` · `src/ZiTech.Core/Model/` (`MaterialRow`, `BlankShape`) · `src/ZiTech.App/Views/SourceData/` (+ `IAttributeSource` материала и «Исходных данных») · `src/ZiTech.Documents/` (только строка заготовки в картах) · `tests/ZiTech.Tests/Calc/` · `tests/ZiTech.App.Tests/` (CalcUi)
+**Зона:** `src/ZiTech.Core/Calc/` · `src/ZiTech.Core/Model/` (`MaterialRow`, `BlankShape`) · `src/ZiTech.App/Views/SourceData/` (+ `IAttributeSource` материала и «Исходных данных») · `src/ZiTech.Documents/` (только строка заготовки в картах) · `tests/ZiTech.Tests/Calc/` · `tests/ZiTech.App.Tests/` · `src/ZiTech.App/Views/Catalogs/` (удаление старых механизмов) · `src/ZiTech.Catalogs/CatalogSuggestions.cs` · `tests/ZiTech.Tests/Catalogs/`
 **Волна:** 5
 **Ревью:** нет
 **Модель:** обычная
@@ -30,4 +30,5 @@
   - [ ] масса и КИМ меняются сразу после ввода размера детали;
   - [ ] у каждого текстового поля «Исходных данных» есть `Autocomplete.Field`.
 - [ ] В картах, где выводится строка заготовки, она берётся из `BlankLine`
+- [ ] Старые `ICatalogSuggest`, `CatalogSuggest`, `SuggestPopup`, `Catalogs/CatalogSuggestions` (последний пользователь — `SourceDataView.xaml.cs`) удалены вместе с их тестами и заглушками в `CalcUiTests`/`CompositionTests`/`CatalogsUiTests`; поля «Исходных данных» на `Autocomplete.Field`
 - [ ] Полная проверка зелёная

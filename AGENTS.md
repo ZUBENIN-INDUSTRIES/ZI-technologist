@@ -61,13 +61,21 @@
 
 - Архитектура, поток данных, точки расширения оболочки, соглашения: `docs/architecture.md`.
 - `src/ZiTech.Core` — модель ТП (`Model`), правка (`Editing`: `EditHistory`, `ProcessOps`), `Calc`, `Text`, `Validation`, `Search`; без WPF. Тесты — `tests/ZiTech.Tests/<та же папка>`.
-- `src/ZiTech.Storage` — `.zit` (`ZitFile`, `ZitAssets`), `AppSettings`, автосохранение; `src/ZiTech.Catalogs` — справочники SQLite/XLSX.
+- `src/ZiTech.Storage` — `.zit` (`ZitFile`, `ZitAssets`), `AppSettings`, автосохранение; `src/ZiTech.Catalogs` — справочники SQLite/XLSX («Мои», пустые) + встроенный слой «Стандартные».
+- Стандартные справочники: данные — `Catalogs/StandardData/<вид>.json` (EmbeddedResource, у набора `source`), код — `Catalogs/Standard/` (`IStandardCatalog`, `CatalogText`), подсказки значений — `Catalogs/Suggest/` (`ISuggestionService`, `FieldKeys`, `NextOperationAdvisor`). Порядок: ТП → Мои → Стандарт.
+- Тема — `App/UI/Effects` (`Theme`, `Palette`, ресурсы `Zs.*`); подсказки при наведении — `App/UI/Hints` (`Hint.Key`, `hints.ru.json`); автодополнение — `App/UI/Autocomplete` (`Autocomplete.Field`, `ISuggestionApplier`).
+- Вкладка «Атрибуты» — `App/Views/Attributes` (`IAttributeSource`, `AttributeGrid`); заготовка и материал — `Core/Calc/BlankAdvisor`; советы «что дальше» — `App/Views/Check` (`AdviceOps`) + `StandardData/NextOperation.json`.
 - `src/ZiTech.Documents` — карты ГОСТ → `Page` → PDF/XLSX; сетки форм — `docs/forms/*.json` (вшиты в сборку).
 - `src/ZiTech.Kompas` — мост КОМПАС-3D; `src/ZiTech.App` — WPF: `Shell/` (точки расширения), `Views/<модуль>/`, `ViewModels/`, `UI/` (тема ZI-scope).
 - `tests/ZiTech.App.Tests` — UI-тесты (`WpfFixture.cs`); почему так решено — `docs/adr/`, термины — `CONTEXT.md`.
 
 ## Подводные камни
 
+- Цвета в XAML — только `{DynamicResource Zs.*}`, в коде — `SetResourceReference` / `Theme.Themed`; `Theme.Brush` — снимок (в Popup не годится). Тест `ThemeTests` ищет нарушения по исходникам. Шрифт окон — `{DynamicResource ControlContentThemeFontSize}`.
+- Новая кнопка/поле обязана получить `Hint.Key` и запись в `UI/Hints/hints.ru.json` (ключ поля `<объект>.<свойство>`, кнопки ленты `ribbon.<Id>`), иначе падает тест полноты (`tests/ZiTech.App.Tests/Hints/HintCoverageTests.cs`).
+- Поле с подсказками значений — `Autocomplete.Field="<ключ из FieldKeys>"`; свой попап не делать. Стандартные записи имеют отрицательные `long` Id, `IsStandard`; править их нельзя — только «Копировать в Мои».
+- Поля карточек — строки `IAttributeSource` (`AttributeRow.Key` = `Hint.Key` = ключ автодополнения), а не отдельные редакторы; старые `OperationEditor`/`ProcessEditor`/`SuggestPopup` удалены.
+- Новое поле модели — необязательное, с умолчанием (старые `.zit` должны открываться); новый вид справочника — в конец `CatalogKind`/`BlankShape`.
 - Запущенное приложение блокирует `bin/` — закрой его перед сборкой.
 - Каждый класс UI-тестов в `tests/ZiTech.App.Tests` — `[Collection(WpfCollection.Name)]`: `Application` один на процесс.
 - `ProcessOps.SetProperty` — только форма `(target, property, newValue)`; четырёхаргументная игнорирует `old`.
