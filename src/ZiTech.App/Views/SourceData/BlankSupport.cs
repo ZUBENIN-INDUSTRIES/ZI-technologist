@@ -46,6 +46,35 @@ public sealed record BlankSeries(IReadOnlyList<string> Options, string? Suggeste
     }
 }
 
+/// <summary>
+/// Правка строки материала с автоподбором заготовки: выбрали вид или стандарт сортамента, а размера нет — стандарт по умолчанию
+/// для вида и размер из ряда ставятся сами в той же правке, затем длина, масса, норма и КИМ (<see cref="CalcOps.EditMaterial"/>).
+/// Заданный размер не трогается; «Подобрать размер» остаётся для пересчёта.
+/// </summary>
+public static class BlankAuto
+{
+    public static IEditCommand? Edit(IStandardCatalog? standard, MaterialRow row, PartInfo part, Action<MaterialRow> change) =>
+        CalcOps.EditMaterial(row, part, r =>
+        {
+            var (shape, std) = (r.Shape, r.BlankStandard);
+            change(r);
+            if (r.Shape != shape || !string.Equals(r.BlankStandard, std, StringComparison.Ordinal)) Complete(standard, r, part);
+        });
+
+    /// <summary>Дополнить правленую копию: стандарт сортамента вида (если пуст) и размер из ряда (если пуст).</summary>
+    public static void Complete(IStandardCatalog? standard, MaterialRow r, PartInfo part)
+    {
+        if (standard is null || !BlankAdvisor.IsRolled(r.Shape)) return;
+        if (string.IsNullOrWhiteSpace(r.BlankStandard))
+        {
+            var first = standard.Search(CatalogKind.Blank, "", int.MaxValue)
+                .FirstOrDefault(i => string.Equals(i.Fields.GetValueOrDefault("Shape")?.Trim(), r.Shape.ToString(), StringComparison.OrdinalIgnoreCase));
+            if (first?.Fields.GetValueOrDefault("Standard") is { Length: > 0 } s) r.BlankStandard = s.Trim();
+        }
+        if (string.IsNullOrWhiteSpace(r.BlankSize) && BlankSeries.For(standard, r, part).Suggested is { } size) r.BlankSize = size;
+    }
+}
+
 /// <summary>Заполнение строки материала записью справочника: одна команда с пересчётом заготовки.</summary>
 internal static class MaterialFill
 {
@@ -67,9 +96,9 @@ internal static class MaterialFill
     }
 
     /// <summary>Запись «Заготовка» (сортамент): вид и стандарт; код — наименование записи, если <paramref name="setCode"/>.</summary>
-    public static IEditCommand? FromBlank(MaterialRow row, PartInfo part, CatalogItem item, bool setCode)
+    public static IEditCommand? FromBlank(MaterialRow row, PartInfo part, CatalogItem item, bool setCode, IStandardCatalog? standard = null)
     {
-        return CalcOps.EditMaterial(row, part, r =>
+        return BlankAuto.Edit(standard, row, part, r =>
         {
             if (Enum.TryParse<BlankShape>(Field(item, "Shape"), true, out var shape) && shape != BlankShape.None) r.Shape = shape;
             if (Field(item, "Standard") is { Length: > 0 } std) r.BlankStandard = std;
@@ -97,15 +126,15 @@ public sealed class MaterialRecalcApplier : ISuggestionApplier
     }
 }
 
-/// <summary>Заготовка из сортамента → вид и стандарт (и код — наименование записи), длина и масса пересчитываются.</summary>
-public sealed class BlankApplier : ISuggestionApplier
+/// <summary>Заготовка из сортамента → вид и стандарт (и код — наименование записи); размера нет — из ряда; длина и масса пересчитываются.</summary>
+public sealed class BlankApplier(IStandardCatalog? standard = null) : ISuggestionApplier
 {
     public bool CanApply(string fieldKey) => fieldKey is FieldKeys.BlankCode or FieldKeys.BlankStandard;
 
     public void Apply(string fieldKey, object target, Suggestion s, DocumentViewModel doc)
     {
         if (target is not MaterialRow row || s.Item is not { } item) return;
-        var command = MaterialFill.FromBlank(row, doc.Process.Source.Part, item, setCode: fieldKey == FieldKeys.BlankCode);
+        var command = MaterialFill.FromBlank(row, doc.Process.Source.Part, item, setCode: fieldKey == FieldKeys.BlankCode, standard);
         if (command is not null) doc.Execute(command);
     }
 }

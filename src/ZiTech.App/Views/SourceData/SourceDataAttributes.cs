@@ -35,11 +35,11 @@ namespace ZiTech.App.Views.SourceData
     /// <summary>Строки атрибутов материала и сведений о ДСЕ. Каждая правка — одна команда с пересчётом заготовки.</summary>
     internal static class SourceRows
     {
-        public static AttributeGroup MaterialGroup(DocumentViewModel doc, MaterialRow row, string title)
+        public static AttributeGroup MaterialGroup(DocumentViewModel doc, MaterialRow row, string title, IStandardCatalog? standard)
         {
             void Edit(Action<MaterialRow> change)
             {
-                if (CalcOps.EditMaterial(row, doc.Process.Source.Part, change) is { } command) doc.Execute(command);
+                if (BlankAuto.Edit(standard, row, doc.Process.Source.Part, change) is { } command) doc.Execute(command);
             }
 
             AttributeRow Text(string key, string label, Func<string?> get, Action<MaterialRow, string> set, bool catalog = false, string? unit = null) =>
@@ -71,7 +71,8 @@ namespace ZiTech.App.Views.SourceData
                 Number(FieldKeys.BlankLength, "Длина заготовки (пусто - расчёт)", () => row.BlankLength, (r, v) => r.BlankLength = v, "мм"),
                 Number("blank.mass", "Масса заготовки", () => row.BlankMass, (r, v) => r.BlankMass = v, "кг"),
                 Calculated("material.rate", "Норма расхода", () => row.Rate, "кг"),
-                Calculated("material.kim", "КИМ", () => row.Kim),
+                // Пустой КИМ при посчитанной норме — подсказка «впишите массу детали» прямо в строке КИМ.
+                new("material.kim", "КИМ", () => BlankAdvisor.KimNote(row, doc.Process.Source.Part) ?? Numbers.Format(row.Kim), null, null, false, row),
                 new("blank.line", "Заготовка в картах", () => BlankAdvisor.BlankLine(row), null, Target: row),
             ]);
         }
@@ -122,16 +123,16 @@ namespace ZiTech.App.Views.SourceData
     }
 
     /// <summary>Атрибуты выбранного узла «Материал»: марка, стандарт, заготовка, масса, норма, КИМ.</summary>
-    public sealed class MaterialAttributeSource : IAttributeSource
+    public sealed class MaterialAttributeSource(IStandardCatalog? standard = null) : IAttributeSource
     {
         public bool AppliesTo(object? target) => target is MaterialRow;
 
         public IReadOnlyList<AttributeGroup> Build(EditorContext ctx) =>
-            [SourceRows.MaterialGroup(ctx.Document, (MaterialRow)ctx.Target, "Материал и заготовка")];
+            [SourceRows.MaterialGroup(ctx.Document, (MaterialRow)ctx.Target, "Материал и заготовка", standard)];
     }
 
     /// <summary>«Исходные данные» ТП: сведения о ДСЕ и каждый материал с заготовкой.</summary>
-    public sealed class SourceDataAttributeSource : IAttributeSource
+    public sealed class SourceDataAttributeSource(IStandardCatalog? standard = null) : IAttributeSource
     {
         public bool AppliesTo(object? target) => target is TechProcess;
 
@@ -141,7 +142,7 @@ namespace ZiTech.App.Views.SourceData
             var groups = new List<AttributeGroup> { SourceRows.PartGroup(doc) };
             var materials = doc.Process.Source.Materials;
             for (var i = 0; i < materials.Count; i++)
-                groups.Add(SourceRows.MaterialGroup(doc, materials[i], materials.Count == 1 ? "Материал и заготовка" : $"Материал и заготовка {i + 1}"));
+                groups.Add(SourceRows.MaterialGroup(doc, materials[i], materials.Count == 1 ? "Материал и заготовка" : $"Материал и заготовка {i + 1}", standard));
             return groups;
         }
     }

@@ -50,15 +50,35 @@ public sealed class AutocompleteController : IDisposable
         if (!force && text.Trim().Length == 0) { _list.Close(); return; }
 
         var scope = Autocomplete.GetScope(_box);
-        var items = service.Suggest(key, text, ContextOf(key, scope), Limit);
-        // Единственная подсказка, равная введённому, ничего не даёт: связанных полей у неё нет.
-        if (items.Count == 0 || (items.Count == 1 && items[0].Item is null &&
-                                  CatalogText.Normalize(items[0].Text) == CatalogText.Normalize(text)))
+        var typed = CatalogText.Normalize(text);
+        // Строка без записи справочника, равная введённому (то же «Ток», что уже стоит в ТП), ничего не даёт —
+        // и не должна стоять первой: Enter по подсвеченной строке взял бы набранное вместо «Токарь».
+        var items = service.Suggest(key, text, ContextOf(key, scope), Limit)
+            .Where(s => s.Item is not null || CatalogText.Normalize(s.Text) != typed)
+            .Select(s => WithCatalogItem(key, scope, s))
+            .ToList();
+        if (items.Count == 0)
         {
             _list.Close();
             return;
         }
         _list.Show(items, _box.ActualWidth);
+    }
+
+    /// <summary>
+    /// Значение из ТП с кодом («Токарь 19149» у другой операции) — та же запись справочника: подставляется она, чтобы выбор
+    /// заполнил и связанные поля (код), а не только текст.
+    /// </summary>
+    private static Suggestion WithCatalogItem(string key, AutocompleteScope? scope, Suggestion s)
+    {
+        if (s.Item is not null || s.Source != SuggestionSource.Process || string.IsNullOrWhiteSpace(s.Code) ||
+            Autocomplete.Current?.Standard is not { } standard || FieldKeys.KindOf(key, scope?.Target) is not { } kind)
+            return s;
+        var text = CatalogText.Normalize(s.Text);
+        var item = standard.Search(kind, s.Code, 20).FirstOrDefault(i =>
+            CatalogText.Comparer.Equals(i.Code, s.Code) &&
+            (CatalogText.Normalize(i.Name) == text || CatalogText.Normalize(Autocomplete.SuggestionFor(key, i).Text) == text));
+        return item is null ? s : s with { Item = item };
     }
 
     public void Close() => _list.Close();

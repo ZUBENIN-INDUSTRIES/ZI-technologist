@@ -76,7 +76,8 @@ public sealed partial class CatalogsViewModel : ObservableObject
     private GroupNode? _selectedGroup;
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(CopyToMineCommand))]
+    [NotifyPropertyChangedFor(nameof(IsStandardRecord), nameof(IsCardReadOnly), nameof(StandardNote))]
+    [NotifyCanExecuteChangedFor(nameof(CopyToMineCommand), nameof(SaveItemCommand), nameof(DeleteItemCommand))]
     private CatalogItem? _selectedItem;
 
     [ObservableProperty] private string _editCode = "";
@@ -102,14 +103,20 @@ public sealed partial class CatalogsViewModel : ObservableObject
     /// <summary>Выбрана ветка «Стандартные (только чтение)»: правка, удаление, импорт недоступны.</summary>
     public bool IsStandardBranch => SelectedGroup?.IsStandard == true;
     public bool CanEdit => !IsStandardBranch;
-    public bool IsCardReadOnly => IsStandardBranch;
+
+    /// <summary>Выбрана стандартная запись (в ветке «Стандартные» или среди «Все записи») — только чтение.</summary>
+    public bool IsStandardRecord => SelectedItem is { IsStandard: true };
+
+    /// <summary>Своя запись или черновик новой — можно сохранить и удалить.</summary>
+    private bool CanEditRecord => CanEdit && !IsStandardRecord;
+    public bool IsCardReadOnly => IsStandardBranch || IsStandardRecord;
 
     /// <summary>Пояснение под карточкой стандартной записи (источник набора).</summary>
-    public string StandardNote => IsStandardBranch
+    public string StandardNote => IsCardReadOnly
         ? "Стандартная запись — только чтение. " + (_standard?.SourceOf(SelectedKind.Kind) is { Length: > 0 } src ? "Источник: " + src + ". " : "") + "Чтобы править, скопируйте её в «Мои»."
         : "";
 
-    private bool CanCopyToMine => IsStandardBranch && SelectedItem is { IsStandard: true };
+    private bool CanCopyToMine => SelectedItem is { IsStandard: true };
 
     /// <summary>
     /// «Копировать в Мои»: стандартная запись (с полями и группой) становится своей и открывается для правки. Такая же
@@ -209,6 +216,15 @@ public sealed partial class CatalogsViewModel : ObservableObject
                 IsEmpty = false;
                 Status = $"Стандартные: {Items.Count}" + (std.SourceOf(SelectedKind.Kind) is { Length: > 0 } src ? " · " + src : "");
             }
+            else if (SelectedGroup is { Id: null } && _standard is { } all)
+            {
+                // «Все записи»: сначала «Мои», затем стандартные (с меткой «Стандарт», только чтение).
+                foreach (var i in _store.Search(SelectedKind.Kind, SearchText, 1000)) Items.Add(i);
+                var mine = Items.Count;
+                foreach (var i in all.Search(SelectedKind.Kind, SearchText, 1000)) Items.Add(i);
+                IsEmpty = _store.Count(SelectedKind.Kind) == 0 && all.Count(SelectedKind.Kind) == 0;
+                Status = IsEmpty ? "" : $"Показано: {Items.Count} · Мои: {mine} · Стандарт: {Items.Count - mine}";
+            }
             else
             {
                 foreach (var i in _store.Search(SelectedKind.Kind, SearchText, 1000, SelectedGroup?.Id)) Items.Add(i);
@@ -263,10 +279,10 @@ public sealed partial class CatalogsViewModel : ObservableObject
         HasEdit = true;
     }
 
-    [RelayCommand(CanExecute = nameof(CanEdit))]
+    [RelayCommand(CanExecute = nameof(CanEditRecord))]
     public void SaveItem()
     {
-        if (!HasEdit || IsStandardBranch) return;
+        if (!HasEdit || !CanEditRecord) return;
         var name = EditName.Trim();
         if (name.Length == 0) { _dialogs.Error($"Заполните поле «{NameLabel}»."); return; }
         var fields = EditFields.Where(f => !string.IsNullOrWhiteSpace(f.Value)).ToDictionary(f => f.Def.Key, f => f.Value.Trim());
@@ -281,10 +297,10 @@ public sealed partial class CatalogsViewModel : ObservableObject
         if (SelectedItem is null) CloseCard();
     }
 
-    [RelayCommand(CanExecute = nameof(CanEdit))]
+    [RelayCommand(CanExecute = nameof(CanEditRecord))]
     public void DeleteItem()
     {
-        if (IsStandardBranch) return;
+        if (!CanEditRecord) return;
         if (SelectedItem is not { } item) { CloseCard(); return; }
         if (!_dialogs.Confirm($"Удалить запись «{item.Name}»?", "Справочники")) return;
         _store.Delete(item.Id);

@@ -31,6 +31,22 @@ public sealed class CalcRibbon(IShell shell, IEnumerable<IEditorTabProvider> tab
             Id = "calc.norm", Order = 1,
             ToolTip = "Трудовое нормирование выбранного узла (То, Тв, Тшт, Тпз, Тшт.к)",
         };
+        yield return new RibbonItem(tab, "Расчёты", "Заготовка и КИМ", SymbolRegular.Cube24,
+            new ShellCommand(() => GoToSource(), () => shell.ActiveDocument is not null && Provider(SourceTabId) is not null))
+        {
+            Id = "calc.blank", Order = 2,
+            ToolTip = "Материал и заготовка: размер из ряда стандарта, масса, норма расхода и КИМ",
+        };
+    }
+
+    public const string SourceTabId = "source.data";
+
+    /// <summary>«Заготовка и КИМ»: «Исходные данные» ТП — таблица материалов с заготовкой, массой, нормой и КИМ.</summary>
+    internal bool GoToSource()
+    {
+        if (shell.ActiveDocument is not { } doc || Provider(SourceTabId) is not { } p) return false;
+        doc.SelectedObject = doc.Process;   // таблица материалов одна на ТП — открываем её у корня
+        return SelectTab(p.Title);
     }
 
     private IEditorTabProvider? Provider(string id) => tabs.LastOrDefault(t => t.Id == id);

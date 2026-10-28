@@ -97,6 +97,17 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Код" Binding="{Binding Code}" Width="130"/>
                             <DataGridTextColumn Header="Наименование" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTemplateColumn Header="Слой" Width="90">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource Zs.ChipBg}" CornerRadius="4" Padding="6,1" Margin="4,2"
+                                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                Visibility="{Binding IsStandard, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="Стандарт" FontSize="11" Foreground="{DynamicResource Zs.Muted}"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
                     <StackPanel Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"
@@ -159,14 +170,14 @@
                     </ScrollViewer>
                     <StackPanel Grid.Row="2" Margin="0,12,0,0">
                         <TextBlock Text="{Binding StandardNote}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,8"
-                                   Visibility="{Binding IsStandardBranch, Converter={StaticResource BoolToVis}}"/>
+                                   Visibility="{Binding IsCardReadOnly, Converter={StaticResource BoolToVis}}"/>
                         <Button Content="Копировать в Мои" Command="{Binding CopyToMineCommand}" HorizontalAlignment="Right"
                                 Style="{StaticResource ZsPrimaryButton}" hint:Hint.Key="catalogs.copyToMine"
                                 
-                                Visibility="{Binding IsStandardBranch, Converter={StaticResource BoolToVis}}"/>
+                                Visibility="{Binding IsCardReadOnly, Converter={StaticResource BoolToVis}}"/>
                         <Button Content="Сохранить" Command="{Binding SaveItemCommand}" HorizontalAlignment="Right"
                                 Style="{StaticResource ZsPrimaryButton}" hint:Hint.Key="catalogs.save"
-                                Visibility="{Binding IsStandardBranch, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                                Visibility="{Binding IsCardReadOnly, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
                     </StackPanel>
                 </Grid>
             </Grid>

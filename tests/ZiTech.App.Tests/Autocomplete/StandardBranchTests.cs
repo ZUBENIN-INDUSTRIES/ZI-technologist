@@ -117,6 +117,37 @@ public sealed class StandardBranchTests : IDisposable
     }
 
     [Fact]
+    public void All_records_show_mine_and_standard_and_standard_ones_stay_read_only()
+    {
+        var vm = Vm(CatalogKind.Equipment);
+        Assert.Equal("Все записи", vm.SelectedGroup?.Name);
+        Assert.Equal(_standard.Count(CatalogKind.Equipment), vm.Items.Count);       // «Мои» пусты — видны стандартные станки
+        Assert.False(vm.IsEmpty);
+        Assert.Contains("Стандарт", vm.Status);
+
+        _store.Save(new CatalogItem(0, CatalogKind.Equipment, null, "1", "Свой станок", []));
+        vm.Reload();
+        Assert.Equal(_standard.Count(CatalogKind.Equipment) + 1, vm.Items.Count);
+        Assert.False(vm.Items[0].IsStandard);                                      // сначала «Мои»
+
+        vm.SelectedItem = vm.Items.First(i => i.IsStandard);
+        Assert.True(vm.IsCardReadOnly);
+        Assert.False(vm.SaveItemCommand.CanExecute(null));
+        Assert.False(vm.DeleteItemCommand.CanExecute(null));
+        Assert.True(vm.CopyToMineCommand.CanExecute(null));
+        vm.DeleteItem();
+        Assert.Equal(_standard.Count(CatalogKind.Equipment) + 1, vm.Items.Count);
+
+        vm.SelectedItem = vm.Items.First(i => !i.IsStandard);                       // своя — правится
+        Assert.False(vm.IsCardReadOnly);
+        Assert.True(vm.SaveItemCommand.CanExecute(null));
+
+        var empty = new CatalogsViewModel(_store, _dialogs, (_, _, _) => null);     // ни своих, ни стандартных
+        empty.SelectedKind = empty.Kinds.First(k => k.Kind == CatalogKind.Profession);
+        Assert.True(empty.IsEmpty);
+    }
+
+    [Fact]
     public void Export_xlsx_writes_only_mine_even_when_the_standard_branch_is_open()
     {
         _store.Save(new CatalogItem(0, CatalogKind.Profession, null, "99999", "Своя профессия", []));

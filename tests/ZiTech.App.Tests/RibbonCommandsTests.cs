@@ -1,4 +1,5 @@
 using System.IO;
+using Microsoft.Extensions.DependencyInjection;
 using ZiTech.App.Shell;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Calc;
@@ -62,6 +63,46 @@ public sealed class RibbonCommandsTests(WpfApp wpf) : IDisposable
         items["calc.norm"].Command.Execute(null);
         Assert.Same(_doc.Process, _doc.SelectedObject);
         Assert.Equal("Трудовое нормирование", selected[^1]);
+    }
+
+    [Fact]
+    public void Blank_and_kim_button_opens_source_data_and_resources_group_adds_to_the_selected_operation()
+    {
+        var op = new Operation { Name = "Токарная" };
+        var step = new Step();
+        _doc.Execute(ProcessOps.AddOperation(op));
+        _doc.Execute(ProcessOps.AddStep(op.Id, step));
+        var shell = new PanelShell(_doc);
+        var selected = new List<string>();
+
+        // «Расчёты → Заготовка и КИМ»: «Исходные данные» ТП с таблицей материалов
+        var calc = new CalcRibbon(shell, [new ModesTabProvider(), new NormTabProvider(),
+            new ZiTech.App.Views.SourceData.SourceDataTabProvider(new ServiceCollection().BuildServiceProvider())])
+        { SelectTab = t => { selected.Add(t); return true; } };
+        var blank = calc.GetItems().Single(i => i.Id == "calc.blank");
+        Assert.Equal((RibbonTabs.Calculations, "Заготовка и КИМ"), (blank.Tab, blank.Label));
+        _doc.SelectedObject = step;
+        blank.Command.Execute(null);
+        Assert.Equal("Исходные данные", selected[^1]);
+        Assert.Same(_doc.Process, _doc.SelectedObject);
+
+        // «Техпроцесс → Ресурсы»: оборудование, исполнитель, оснастка — к операции выбранного перехода, одной командой
+        var ribbon = new ZiTech.App.Views.Navigator.ProcessRibbonContributor(shell, new ZiTech.App.Views.Navigator.NodeClipboard(useSystemClipboard: false));
+        var items = ribbon.GetItems().Where(i => i.Tab == RibbonTabs.Process && i.Group == "Ресурсы").ToDictionary(i => i.Id);
+        Assert.Equal(["process.addEquipment", "process.addWorker", "process.addTooling"], items.Keys);
+        foreach (var item in items.Values) Assert.NotNull(ZiTech.App.UI.Hints.UiHints.Get(item.HintKey!));
+
+        _doc.SelectedObject = _doc.Process;
+        Assert.False(items["process.addWorker"].Command.CanExecute(null));       // операции нет — некуда
+        _doc.SelectedObject = step;
+        Assert.True(items["process.addWorker"].Command.CanExecute(null));
+        items["process.addEquipment"].Command.Execute(null);
+        items["process.addWorker"].Command.Execute(null);
+        items["process.addTooling"].Command.Execute(null);
+        Assert.Equal((1, 1, 1), (op.Equipment.Count, op.Workers.Count, op.Tooling.Count));
+        Assert.Same(op.Tooling[0], _doc.SelectedObject);                         // новый ресурс выбран — открыты его атрибуты
+        _doc.Undo();
+        Assert.Empty(op.Tooling);
     }
 
     [Fact]

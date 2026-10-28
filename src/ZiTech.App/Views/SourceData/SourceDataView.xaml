@@ -115,6 +115,11 @@
                         </Button>
                     </StackPanel>
                 </DockPanel>
+                <!-- КИМ пуст, потому что нет массы детали: говорим об этом рядом с таблицей, а не молчим -->
+                <TextBlock DockPanel.Dock="Bottom" x:Name="KimNote" Margin="2,6,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Zs.Warning}" Text="{Binding KimNote}"
+                           hint:Hint.Key="material.kim"
+                           Visibility="{Binding HasKimNote, Converter={x:Static ed:BoolToVisible.Instance}}"/>
                 <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource MutedText}" Margin="2,6,0,0" TextWrapping="Wrap"
                            Text="Размер заготовки: круг — диаметр, шестигранник — размер под ключ, квадрат — сторона, лист и полоса — «толщина×ширина», труба — «D×s»; длина — в мм, плотность — в кг/м³ (пусто — сталь, 7850). Размеры детали — на вкладке «ДСЕ»: по ним программа предлагает размер из ряда стандарта, а длина заготовки считается сама (введённая вручную не меняется; очистите поле — вернётся расчёт). Норма = масса × ЕН, КИМ = масса детали × ЕН / норма."/>
                 <Grid>

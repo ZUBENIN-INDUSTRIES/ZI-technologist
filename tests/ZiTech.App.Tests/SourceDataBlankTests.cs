@@ -128,6 +128,68 @@ public sealed class SourceDataBlankTests(WpfApp wpf) : IDisposable
         Assert.False(item.BlankLengthManual);
     }
 
+    /// <summary>Масса круга Ø44 × 127 мм из стали 7850 кг/м³ (⌀40 + 4 по диаметру, 120 + 2·2 + 3 по длине — ADR 0012).</summary>
+    private static readonly double Round44x127 = Math.PI * 0.044 * 0.044 / 4 * 0.127 * 7850;
+
+    private void AssertAutoBlank(MaterialRow row)
+    {
+        Assert.Equal(("44", 127.0), (row.BlankSize, row.BlankLength));
+        Assert.Equal(Round44x127, row.BlankMass!.Value, 4);
+        Assert.Equal(Round44x127, row.Rate!.Value, 4);
+    }
+
+    [Fact]
+    public void Round_GOST_2590_chosen_for_part_40x120_without_size_gets_size_mass_and_rate_at_once()
+    {
+        var vm = Vm();
+        vm.Part.Height = "40"; vm.Part.Length = "120";
+        vm.AddMaterial();
+        var row = _doc.Process.Source.Materials[0];
+        var round2590 = Standard(CatalogKind.Blank, i => i.Fields.GetValueOrDefault("Shape") == "Round" && i.Fields.GetValueOrDefault("Standard") == "ГОСТ 2590-2006");
+
+        // подсказка «Стандарт сортамента» — без кнопки «Подобрать размер»
+        new BlankApplier(_standard).Apply(FieldKeys.BlankStandard, row, Pick(round2590, "ГОСТ 2590-2006"), _doc);
+        AssertAutoBlank(row);
+        _doc.Undo();                                                  // одна правка
+        Assert.Equal(("", BlankShape.None), (row.BlankSize, row.Shape));
+
+        // вид в таблице «Исходных данных»
+        vm.Selected!.Shape = BlankShapeOption.All.Single(o => o.Shape == BlankShape.Round);
+        AssertAutoBlank(row);
+        _doc.Undo();
+
+        // вид во вкладке «Атрибуты» материала
+        var rows = new MaterialAttributeSource(_standard).Build(new EditorContext(_doc, row, new FakeShellStub())).Single().Rows;
+        rows.First(r => r.Key == "blank.shape").Set!("Прокат круглый");
+        AssertAutoBlank(row);
+
+        // заданный размер не перетирается сменой стандарта
+        vm.Selected!.BlankSize = "50";
+        vm.Selected!.BlankStandard = "ГОСТ 7417-75";
+        Assert.Equal("50", row.BlankSize);
+    }
+
+    [Fact]
+    public void Kim_without_part_mass_shows_a_note_next_to_kim()
+    {
+        var vm = Vm();
+        vm.Part.Height = "40"; vm.Part.Length = "120";
+        vm.AddMaterial();
+        var row = _doc.Process.Source.Materials[0];
+        vm.Selected!.Shape = BlankShapeOption.All.Single(o => o.Shape == BlankShape.Round);
+        Assert.Null(row.Kim);
+
+        const string note = "Впишите массу детали — КИМ = масса детали × ЕН / норма";
+        Assert.Equal(note, vm.KimNote);
+        var kim = new MaterialAttributeSource(_standard).Build(new EditorContext(_doc, row, new FakeShellStub())).Single().Rows
+            .First(r => r.Key == "material.kim");
+        Assert.Equal(note, kim.Get());
+
+        vm.Part.Mass = "1";
+        Assert.Null(vm.KimNote);
+        Assert.NotEqual(note, kim.Get());
+    }
+
     [Fact]
     public void Manual_length_is_kept_and_clearing_the_field_returns_the_calculation()
     {

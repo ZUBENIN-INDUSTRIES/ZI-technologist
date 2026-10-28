@@ -90,4 +90,19 @@ public class BlankAdvisorTests
         Assert.Equal("Пруток Ø40", BlankAdvisor.BlankLine(new MaterialRow { BlankCode = "Пруток", BlankSize = "Ø40" }));
         Assert.Equal("", BlankAdvisor.BlankLine(new MaterialRow()));
     }
+
+    [Fact]
+    public void Kim_note_asks_for_part_mass_only_when_rate_is_known_and_part_mass_is_not()
+    {
+        const string note = "Впишите массу детали — КИМ = масса детали × ЕН / норма";
+        var part = new PartInfo { Height = 40, Length = 120 };
+        var row = new MaterialRow { Shape = BlankShape.Round, BlankSize = "44", BlankLength = 127 };
+        BlankCalculator.Compute(row, part);
+        Assert.Equal(note, BlankAdvisor.KimNote(row, part));
+
+        Assert.Null(BlankAdvisor.KimNote(new MaterialRow(), part));          // норма не посчитана — просить нечего
+        part.Mass = 1;
+        BlankCalculator.Compute(row, part);
+        Assert.Null(BlankAdvisor.KimNote(row, part));                        // КИМ посчитан
+    }
 }

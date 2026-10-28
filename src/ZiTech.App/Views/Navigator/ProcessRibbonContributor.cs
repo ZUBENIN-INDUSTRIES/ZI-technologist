@@ -1,6 +1,7 @@
 using System.Windows;
 using Wpf.Ui.Controls;
 using ZiTech.App.Shell;
+using ZiTech.App.ViewModels;
 using ZiTech.Catalogs;
 using ZiTech.Core.Model;
 using ZiTech.Core.Ops;
@@ -48,6 +49,31 @@ public sealed class ProcessRibbonContributor(IShell shell, NodeClipboard clipboa
         return list;
     }
 
+    /// <summary>
+    /// Операция выбранного узла: сама операция, операция перехода (комментария) или владелец выбранного ресурса.
+    /// null — выбран не узел операции (корень, «Исходные данные», материал).
+    /// </summary>
+    private static Operation? TargetOperation(DocumentViewModel doc)
+    {
+        var p = doc.Process;
+        object? current = doc.SelectedObject is ProcessNode or null ? doc.SelectedObject : ObjectPath.OwnerOf(p, doc.SelectedObject);
+        while (current is ProcessNode node)
+        {
+            if (node is Operation op) return p.Find(op.Id) is not null ? op : null;
+            current = p.Locate(node.Id)?.Parent;
+        }
+        return null;
+    }
+
+    /// <summary>«Ресурсы»: новый пустой ресурс в операцию одной командой; он выбирается, и его атрибуты заполняются с подсказками.</summary>
+    private ShellCommand AddResource<T>(Func<Operation, List<T>> list, Func<T> create) where T : class =>
+        new(() =>
+        {
+            if (shell.ActiveDocument is not { IsReadOnly: false } doc || TargetOperation(doc) is not { } op) return;
+            var item = create();
+            if (doc.Execute(ResourceOps.Add(list(op), item))) doc.SelectedObject = item;
+        }, () => shell.ActiveDocument is { IsReadOnly: false } doc && TargetOperation(doc) is not null);
+
     private ShellCommand Cmd(Action<ProcessActions> run, Func<ProcessActions, bool> can) =>
         new(() => { if (Actions is { } a) run(a); }, () => Actions is { } a && can(a));
 
@@ -86,6 +112,16 @@ public sealed class ProcessRibbonContributor(IShell shell, NodeClipboard clipboa
 
         yield return new RibbonItem(tab, "Нумерация", "Перенумеровать", SymbolRegular.TextNumberListLtr24, Cmd(a => a.Renumber(), a => a.CanRenumber))
         { Id = "process.renumber", Order = 30, ToolTip = "Снять ручные номера и пронумеровать операции и переходы по настройке автонумерации" };
+
+        yield return new RibbonItem(tab, "Ресурсы", "Оборудование", SymbolRegular.WrenchScrewdriver24,
+            AddResource(op => op.Equipment, () => new Equipment()))
+        { Id = "process.addEquipment", Order = 40, Large = false, ToolTip = "Добавить станок к выбранной операции" };
+        yield return new RibbonItem(tab, "Ресурсы", "Исполнитель", SymbolRegular.Person24,
+            AddResource(op => op.Workers, () => new Worker()))
+        { Id = "process.addWorker", Order = 41, Large = false, ToolTip = "Добавить рабочего (профессию) к выбранной операции" };
+        yield return new RibbonItem(tab, "Ресурсы", "Оснастка", SymbolRegular.Toolbox24,
+            AddResource(op => op.Tooling, () => new Tooling { Kind = ToolingKind.CuttingTool }))
+        { Id = "process.addTooling", Order = 42, Large = false, ToolTip = "Добавить инструмент или приспособление к выбранной операции" };
 
         foreach (var item in ContextItems()) yield return item;
 

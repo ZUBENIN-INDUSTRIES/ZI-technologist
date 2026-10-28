@@ -75,7 +75,7 @@ public sealed class MaterialItemViewModel(SourceDataViewModel owner, MaterialRow
     public BlankShapeOption Shape
     {
         get => BlankShapeOption.All.First(o => o.Shape == row.Shape);
-        set { if (value is not null) Edit(r => { r.Shape = value.Shape; owner.DefaultStandard(r); }); }
+        set { if (value is not null) Edit(r => r.Shape = value.Shape); }
     }
 
     public IReadOnlyList<BlankShapeOption> Shapes => BlankShapeOption.All;
@@ -137,6 +137,10 @@ public sealed class SourceDataViewModel : EditorViewModelBase
     }
 
     public bool IsEmpty => Materials.Count == 0;
+
+    /// <summary>Подсказка у КИМ: норма посчитана, а масса детали не задана (null — подсказывать нечего).</summary>
+    public string? KimNote => Doc.Process.Source.Materials.Select(r => BlankAdvisor.KimNote(r, Doc.Process.Source.Part)).FirstOrDefault(n => n is not null);
+    public bool HasKimNote => KimNote is not null;
     public bool HasCatalog => _catalogs is not null;
 
     /// <summary>Где вводят сведения о ДСЕ: документ и сама ДСЕ — для автодополнения.</summary>
@@ -168,10 +172,13 @@ public sealed class SourceDataViewModel : EditorViewModelBase
         Selected = Materials.Count == 0 ? null : Materials[Math.Clamp(index, 0, Materials.Count - 1)];
     }
 
-    /// <summary>Правка поля строки материала с пересчётом массы, нормы и КИМ; ничего не изменилось — команды нет.</summary>
+    /// <summary>
+    /// Правка поля строки материала с пересчётом массы, нормы и КИМ; выбор вида или стандарта без размера ставит размер из ряда.
+    /// Ничего не изменилось — команды нет.
+    /// </summary>
     internal void EditMaterial(MaterialItemViewModel item, Action<MaterialRow> change)
     {
-        var command = CalcOps.EditMaterial(item.Row, Doc.Process.Source.Part, change);
+        var command = BlankAuto.Edit(_standard, item.Row, Doc.Process.Source.Part, change);
         if (command is null || !Doc.Execute(command)) item.Refresh();
     }
 
@@ -183,15 +190,6 @@ public sealed class SourceDataViewModel : EditorViewModelBase
 
     /// <summary>Ряд размеров стандарта для строки (предложенный — первым).</summary>
     internal BlankSeries SeriesFor(MaterialRow row) => BlankSeries.For(_standard, row, Doc.Process.Source.Part);
-
-    /// <summary>Вид заготовки выбран, стандарт пуст — подставить первый стандарт сортамента этого вида.</summary>
-    internal void DefaultStandard(MaterialRow edited)
-    {
-        if (_standard is null || !string.IsNullOrWhiteSpace(edited.BlankStandard) || !BlankAdvisor.IsRolled(edited.Shape)) return;
-        var first = _standard.Search(CatalogKind.Blank, "", int.MaxValue)
-            .FirstOrDefault(i => string.Equals(i.Fields.GetValueOrDefault("Shape")?.Trim(), edited.Shape.ToString(), StringComparison.OrdinalIgnoreCase));
-        if (first?.Fields.GetValueOrDefault("Standard") is { Length: > 0 } std) edited.BlankStandard = std.Trim();
-    }
 
     /// <summary>«Подобрать размер»: размер из ряда стандарта по детали с припуском; длина, масса, КИМ пересчитываются.</summary>
     public void SuggestSize()
@@ -238,6 +236,8 @@ public sealed class SourceDataViewModel : EditorViewModelBase
         foreach (var m in Materials) m.Refresh();
         if (Selected is not null && !Materials.Contains(Selected)) Selected = null;
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(KimNote));
+        OnPropertyChanged(nameof(HasKimNote));
     }
 
     public override void Dispose()

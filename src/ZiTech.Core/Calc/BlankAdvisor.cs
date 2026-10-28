@@ -58,6 +58,16 @@ public static class BlankAdvisor
         return Join(Title(row.Shape), size, row.BlankStandard);
     }
 
+    /// <summary>Текст подсказки у пустого КИМ.</summary>
+    public const string KimNeedsPartMass = "Впишите массу детали — КИМ = масса детали × ЕН / норма";
+
+    /// <summary>
+    /// Подсказка рядом с КИМ: норма посчитана, а масса детали не задана — КИМ не может появиться, и молчать об этом нельзя.
+    /// null — подсказывать нечего (КИМ есть или нет нормы).
+    /// </summary>
+    public static string? KimNote(MaterialRow row, PartInfo part) =>
+        row.Kim is null && row.Rate is > 0 && part.Mass is not > 0 ? KimNeedsPartMass : null;
+
     /// <summary>Название вида заготовки в строке карты.</summary>
     public static string Title(BlankShape shape) => shape switch
     {
