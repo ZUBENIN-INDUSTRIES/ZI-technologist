@@ -67,25 +67,30 @@ public sealed class RibbonBar : Grid
     }
 
     /// <summary>
-    /// Выбранный объект документа сменился: показать подходящие контекстные вкладки и перейти на появившуюся;
-    /// если выбранная контекстная вкладка исчезла — вернуться к последней обычной.
+    /// Выбранный объект документа сменился: показать подходящие контекстные вкладки (подсвечены), не уводя с текущей.
+    /// Переход делается только когда выбранная контекстная вкладка исчезла: на ближайшую видимую контекстную,
+    /// иначе на последнюю обычную.
     /// </summary>
     public void SetContext(object? selected)
     {
-        Page? appeared = null;
+        Page? vanished = null;
         foreach (var p in _pages.Where(p => p.Context is not null))
         {
             var applies = selected is not null && p.Context!.AppliesTo(selected);
-            var wasVisible = p.Header.Visibility == Visibility.Visible;
             p.Header.Visibility = applies ? Visibility.Visible : Visibility.Collapsed;
-            if (applies && !wasVisible) appeared ??= p;
-            if (!applies && p.Header.IsChecked == true)
-            {
-                p.Header.IsChecked = false;
-                (_lastRegular ?? _pages.FirstOrDefault(x => x.Context is null))?.Header.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-            }
+            if (!applies && p.Header.IsChecked == true) vanished = p;
         }
-        if (appeared is not null) appeared.Header.IsChecked = true;
+        if (vanished is null) return;
+        vanished.Header.IsChecked = false;
+        var at = _pages.IndexOf(vanished);
+        var neighbour = _pages
+            .Select((p, i) => (Page: p, Distance: Math.Abs(i - at)))
+            .Where(x => x.Page.Context is not null && x.Page.Header.Visibility == Visibility.Visible)
+            .OrderBy(x => x.Distance)
+            .Select(x => x.Page)
+            .FirstOrDefault();
+        var target = neighbour ?? _lastRegular ?? _pages.FirstOrDefault(x => x.Context is null);
+        target?.Header.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
     }
 
     private static readonly Dictionary<string, string> TabHintKeys = new()

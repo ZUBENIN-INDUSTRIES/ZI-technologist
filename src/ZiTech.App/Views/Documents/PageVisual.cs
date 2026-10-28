@@ -24,6 +24,15 @@ public sealed class PageVisual : FrameworkElement
     private string _fontFamily = "";
     private readonly Dictionary<byte[], BitmapSource?> _images = new(ReferenceEqualityComparer.Instance as IEqualityComparer<byte[]>);
 
+    public PageVisual()
+    {
+        // Подсветка строк рисуется цветом темы — перерисовать лист при её смене; подписка живёт, пока лист на экране.
+        Loaded += (_, _) => { Theme.Changed -= OnThemeChanged; Theme.Changed += OnThemeChanged; };
+        Unloaded += (_, _) => Theme.Changed -= OnThemeChanged;
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e) => InvalidateVisual();
+
     /// <summary>Семейство шрифта карт (по настройке «Шрифт карт»).</summary>
     public string FontFamilyName { get; set; } = ZiTech.Documents.CardFonts.Choose(null).Family;
 

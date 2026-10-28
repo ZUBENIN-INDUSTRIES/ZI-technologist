@@ -87,20 +87,26 @@ public sealed class MainWindowLayoutTests(WpfApp wpf) : IDisposable
             Assert.Equal(RibbonTabs.File, window.Ribbon.VisibleTabs[0]);
             Assert.DoesNotContain("Операция", window.Ribbon.VisibleTabs);
 
+            // Выбор узла только показывает контекстную вкладку: текущая обычная остаётся выбранной.
+            window.Ribbon.Select(RibbonTabs.Home);
             doc.SelectedObject = op;
             Assert.Equal("Операция", window.Ribbon.VisibleTabs[^1]);
-            Assert.Equal("Операция", window.Ribbon.SelectedTab);
+            Assert.Equal(RibbonTabs.Home, window.Ribbon.SelectedTab);
 
             doc.SelectedObject = step;
-            Assert.Equal("Переход", window.Ribbon.SelectedTab);
+            Assert.Equal(RibbonTabs.Home, window.Ribbon.SelectedTab);
+            Assert.Contains("Переход", window.Ribbon.VisibleTabs);
             Assert.DoesNotContain("Операция", window.Ribbon.VisibleTabs);
 
+            // Выбрана контекстная вкладка и она исчезла — переход на появившуюся контекстную.
+            window.Ribbon.Select("Переход");
             doc.SelectedObject = machine;
             Assert.Equal("Ресурс", window.Ribbon.SelectedTab);
 
+            // Контекстных не осталось — на последнюю обычную.
             doc.SelectedObject = doc.Process;
             Assert.DoesNotContain("Ресурс", window.Ribbon.VisibleTabs);
-            Assert.NotEqual("Ресурс", window.Ribbon.SelectedTab);
+            Assert.Equal(RibbonTabs.Home, window.Ribbon.SelectedTab);
         });
     }
 

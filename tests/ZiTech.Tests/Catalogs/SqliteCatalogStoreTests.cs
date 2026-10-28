@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using ZiTech.Catalogs;
 
 namespace ZiTech.Tests.Catalogs;
@@ -139,5 +140,37 @@ public sealed class SqliteCatalogStoreTests : CatalogTestBase
         Assert.Equal(0, s.Count(CatalogKind.Profession));
         var copy = s.Save(standard with { Id = 0, IsStandard = false });
         Assert.True(copy.Id > 0);
+    }
+
+    [Fact]
+    public void Old_database_with_unnormalized_search_is_migrated_on_open()
+    {
+        // База версии 0: search записан по-старому — ToLowerInvariant, «ё» не заменена.
+        const string name = "Сталь жёлтая";
+        using (var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = DbPath, Pooling = false }.ToString()))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = """
+                CREATE TABLE groups(id INTEGER PRIMARY KEY AUTOINCREMENT, kind INTEGER NOT NULL, parent_id INTEGER NULL, name TEXT NOT NULL);
+                CREATE TABLE items(id INTEGER PRIMARY KEY AUTOINCREMENT, kind INTEGER NOT NULL, group_id INTEGER NULL,
+                    code TEXT NOT NULL, name TEXT NOT NULL, fields TEXT NOT NULL, search TEXT NOT NULL);
+                INSERT INTO items(kind, group_id, code, name, fields, search) VALUES($k, NULL, '', $n, '{}', $s);
+                PRAGMA user_version=0;
+                """;
+            cmd.Parameters.AddWithValue("$k", (int)CatalogKind.Material);
+            cmd.Parameters.AddWithValue("$n", name);
+            cmd.Parameters.AddWithValue("$s", name.ToLowerInvariant());
+            cmd.ExecuteNonQuery();
+        }
+
+        using (var s = new SqliteCatalogStore(DbPath))
+            Assert.Contains(s.Search(CatalogKind.Material, "желт"), i => i.Name == name);
+
+        using var check = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = DbPath, Pooling = false }.ToString());
+        check.Open();
+        using var v = check.CreateCommand();
+        v.CommandText = "PRAGMA user_version";
+        Assert.Equal(1L, Convert.ToInt64(v.ExecuteScalar()));
     }
 }

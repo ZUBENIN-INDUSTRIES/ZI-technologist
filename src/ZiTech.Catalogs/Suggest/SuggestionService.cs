@@ -19,6 +19,9 @@ public sealed class SuggestionService : ISuggestionService
     /// <summary>Сколько записей брать из справочника до ранжирования.</summary>
     private const int Window = 300;
 
+    /// <summary>Вид режимов шаблона перехода, подходящего к любой операции.</summary>
+    private const string AllStepKinds = "all";
+
     public SuggestionService(ICatalogStore mine, IStandardCatalog standard, INextOperationAdvisor advisor, IFieldHistory? history = null)
     {
         _mine = mine;
@@ -86,8 +89,8 @@ public sealed class SuggestionService : ISuggestionService
     {
         if (fieldKey == FieldKeys.BlankSize) items = items.Where(i => FitsShape(i, ctx.Target));
         if (fieldKey == FieldKeys.StepText && StepKindOf(ctx) is { } stepKind)
-            items = items.Where(i => string.IsNullOrWhiteSpace(i.Fields.GetValueOrDefault("StepKind")) ||
-                                     CatalogText.Comparer.Equals(i.Fields["StepKind"], stepKind));
+            items = items.Where(i => i.Fields.GetValueOrDefault("StepKind") is not { } k || string.IsNullOrWhiteSpace(k) ||
+                                     CatalogText.Comparer.Equals(k.Trim(), AllStepKinds) || CatalogText.Comparer.Equals(k.Trim(), stepKind));
         foreach (var i in items)
         {
             var variant = i.Fields.GetValueOrDefault("Model") ?? i.Fields.GetValueOrDefault("Designation") ?? "";

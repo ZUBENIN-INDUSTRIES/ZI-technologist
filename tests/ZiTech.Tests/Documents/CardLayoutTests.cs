@@ -98,6 +98,33 @@ public sealed class CardLayoutTests
     }
 
     [Fact]
+    public void RouteCard_blank_cell_is_the_assembled_blank_line_when_shape_is_chosen()
+    {
+        var (p, _) = DocTestData.Process(1, 1, sketches: false);
+        var m = p.Source.Materials[0];
+        m.Shape = BlankShape.Round;
+        m.BlankCode = "КР50";
+        m.BlankSize = "50";
+        m.BlankStandard = "ГОСТ 2590-2006";
+        var mk = FormCatalog.Get(FormIds.RouteCard).Layout(p, DocTestData.Card(p, FormIds.RouteCard), DocTestData.Context()).First();
+        var texts = mk.Items.OfType<PText>().Select(t => t.Text).ToList();
+        Assert.Contains("Круг 50 ГОСТ 2590-2006", texts);
+        Assert.DoesNotContain("КР50", texts);
+    }
+
+    [Fact]
+    public void RouteCard_blank_cell_keeps_blank_code_without_shape()
+    {
+        var (p, _) = DocTestData.Process(1, 1, sketches: false);
+        var m = p.Source.Materials[0];
+        m.Shape = BlankShape.None;
+        m.BlankCode = "КР50";
+        m.BlankSize = "50";
+        var mk = FormCatalog.Get(FormIds.RouteCard).Layout(p, DocTestData.Card(p, FormIds.RouteCard), DocTestData.Context()).First();
+        Assert.Contains("КР50", mk.Items.OfType<PText>().Select(t => t.Text));
+    }
+
+    [Fact]
     public void AllForms_FrameCentered_WithMarginsOf3mm_CaptionAtRightAboveFrame()
     {
         var (p, a) = DocTestData.Process(2, 15);

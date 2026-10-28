@@ -1,3 +1,4 @@
+using ZiTech.Core.Calc;
 using ZiTech.Core.Model;
 using ZiTech.Documents.Layout;
 
@@ -75,7 +76,7 @@ internal sealed class RouteCardForm : GostForm
                     var m = line.Material!;
                     var other = new List<RowCell>
                     {
-                        new(138.1, 213.5, m.BlankCode),
+                        new(138.1, 213.5, m.Shape == BlankShape.None ? m.BlankCode : BlankAdvisor.BlankLine(m)),
                         new(226.5, 239.5, m.Unit, HAlign.Center),
                         new(252.5, 270.7, CardText.Num(m.Kim), HAlign.Center),
                         new(270.7, 291.5, CardText.Num(m.Rate), HAlign.Center),

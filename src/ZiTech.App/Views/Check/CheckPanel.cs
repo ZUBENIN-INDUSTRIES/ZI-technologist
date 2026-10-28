@@ -140,13 +140,18 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
         icon.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
         icon.SetBinding(SymbolIcon.SymbolProperty, new System.Windows.Data.Binding(nameof(IssueRow.Severity))
         {
-            Converter = new SeverityConverter(asSymbol: true),
+            Converter = new SeverityConverter(),
         });
-        icon.SetBinding(Control.ForegroundProperty, new System.Windows.Data.Binding(nameof(IssueRow.Severity))
-        {
-            Converter = new SeverityConverter(asSymbol: false),
-        });
+        // Цвет — ссылкой на ресурс темы (не снимком кисти): открытая панель перекрашивается при смене темы.
+        icon.Name = SeverityIconName;
+        icon.SetResourceReference(Control.ForegroundProperty, "Zs.Accent");
         row.AppendChild(icon);
+        foreach (var (severity, key) in new[] { (IssueSeverity.Error, "Zs.Error"), (IssueSeverity.Warning, "Zs.Warning") })
+        {
+            var trigger = new DataTrigger { Binding = new System.Windows.Data.Binding(nameof(IssueRow.Severity)), Value = severity };
+            trigger.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension(key), SeverityIconName));
+            template.Triggers.Add(trigger);
+        }
 
         var text = new FrameworkElementFactory(typeof(TextBlock));
         text.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
@@ -157,22 +162,18 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
         return template;
     }
 
-    /// <summary>Важность → значок или цвет из ресурсов темы.</summary>
-    private sealed class SeverityConverter(bool asSymbol) : System.Windows.Data.IValueConverter
+    private const string SeverityIconName = "SeverityIcon";
+
+    /// <summary>Важность → значок.</summary>
+    private sealed class SeverityConverter : System.Windows.Data.IValueConverter
     {
-        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-        {
-            var s = value is IssueSeverity v ? v : IssueSeverity.Info;
-            if (asSymbol)
-                return s switch
-                {
-                    IssueSeverity.Error => SymbolRegular.ErrorCircle24,
-                    IssueSeverity.Warning => SymbolRegular.Warning24,
-                    _ => SymbolRegular.Info24,
-                };
-            var key = s switch { IssueSeverity.Error => "Zs.Error", IssueSeverity.Warning => "Zs.Warning", _ => "Zs.Accent" };
-            return Application.Current?.TryFindResource(key) ?? System.Windows.Media.Brushes.Gray;
-        }
+        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+            (value is IssueSeverity v ? v : IssueSeverity.Info) switch
+            {
+                IssueSeverity.Error => SymbolRegular.ErrorCircle24,
+                IssueSeverity.Warning => SymbolRegular.Warning24,
+                _ => SymbolRegular.Info24,
+            };
 
         public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
             throw new NotSupportedException();

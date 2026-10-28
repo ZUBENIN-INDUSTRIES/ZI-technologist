@@ -176,4 +176,14 @@ public sealed class SuggestionServiceTests : CatalogTestBase
         var s = new SuggestionService(Open(), std, new NextOperationAdvisor(std)).Suggest(FieldKeys.StepText, "Точ", new SuggestContext(p, step));
         Assert.Equal(["Точить поверхность {D}", "Точность проверить"], s.Select(x => x.Text));
     }
+
+    [Fact]
+    public void Step_text_offers_templates_for_all_operations_in_turning_operation()
+    {
+        var std = new EmbeddedStandardCatalog();
+        var step = new Step();
+        var p = new TechProcess { Children = { new Operation { Name = "Токарная", Code = "4110", Children = { step } } } };
+        var s = new SuggestionService(Open(), std, new NextOperationAdvisor(std)).Suggest(FieldKeys.StepText, "Уст", new SuggestContext(p, step));
+        Assert.Contains(s, x => x.Text.StartsWith("Установить заготовку", StringComparison.Ordinal));
+    }
 }
