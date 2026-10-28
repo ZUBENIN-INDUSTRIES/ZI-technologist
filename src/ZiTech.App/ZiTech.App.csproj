@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="UI\Hints\hints.ru.json" LogicalName="ZiTech.App.hints.ru.json" WithCulture="false" />
     <ProjectReference Include="..\ZiTech.Core\ZiTech.Core.csproj" />
     <ProjectReference Include="..\ZiTech.Storage\ZiTech.Storage.csproj" />
     <ProjectReference Include="..\ZiTech.Catalogs\ZiTech.Catalogs.csproj" />

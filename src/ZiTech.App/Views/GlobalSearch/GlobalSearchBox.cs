@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Wpf.Ui.Controls;
+using ZiTech.App.UI.Hints;
 using ZiTech.App.Shell;
 using ZiTech.App.ViewModels;
 using ListBox = System.Windows.Controls.ListBox;
@@ -40,11 +41,10 @@ public sealed class GlobalSearchBox : Grid
             FontSize = 12,
             Padding = new Thickness(6, 3, 6, 3),
             MinHeight = 28,
-            ToolTip = "Найти операцию, профессию, станок, материал… во всех справочниках (свои и стандартные). "
-                      + "Enter — вставить в выбранный объект: операция → название и код, станок → оборудование, профессия → исполнитель.",
         };
         AutomationProperties.SetName(_box, "Поиск по справочникам");
-        AutomationProperties.SetAutomationId(_box, "shell.globalSearch");
+        Hint.SetKey(_box, "shell.globalSearch");
+        Hint.SetShortcut(_box, "Ctrl+K");
         Children.Add(_box);
 
         _hint.SetResourceReference(TextBlock.ForegroundProperty, "Zs.Muted");

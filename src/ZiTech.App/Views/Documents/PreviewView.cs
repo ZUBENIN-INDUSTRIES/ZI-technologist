@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using Wpf.Ui.Controls;
+using ZiTech.App.UI.Hints;
 using ZiTech.App.Shell;
 using ZiTech.App.UI.Effects;
 using ZiTech.App.ViewModels;
@@ -38,22 +39,22 @@ public sealed class PreviewView : Grid, IDisposable
 
         // ── Панель инструментов ──
         var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
-        _prev = Tool(SymbolRegular.ChevronLeft20, "Предыдущий лист (PageUp)", () => _vm.Prev());
-        _next = Tool(SymbolRegular.ChevronRight20, "Следующий лист (PageDown)", () => _vm.Next());
+        _prev = Tool(SymbolRegular.ChevronLeft20, "preview.prev", "PageUp", () => _vm.Prev());
+        _next = Tool(SymbolRegular.ChevronRight20, "preview.next", "PageDown", () => _vm.Next());
         bar.Children.Add(_prev);
         bar.Children.Add(_pageText);
         bar.Children.Add(_next);
         bar.Children.Add(Separator());
-        bar.Children.Add(Tool(SymbolRegular.Subtract20, "Уменьшить (Ctrl+колесо)", () => ZoomBy(1 / 1.25)));
+        bar.Children.Add(Tool(SymbolRegular.Subtract20, "preview.zoomOut", "Ctrl+колесо", () => ZoomBy(1 / 1.25)));
         bar.Children.Add(_zoomText);
-        bar.Children.Add(Tool(SymbolRegular.Add20, "Увеличить (Ctrl+колесо)", () => ZoomBy(1.25)));
-        bar.Children.Add(Tool(SymbolRegular.ArrowAutofitWidth20, "По ширине панели", () => { _vm.Fit = ZoomFit.Width; ApplyFit(); }));
-        bar.Children.Add(Tool(SymbolRegular.PageFit20, "Лист целиком", () => { _vm.Fit = ZoomFit.Page; ApplyFit(); }));
+        bar.Children.Add(Tool(SymbolRegular.Add20, "preview.zoomIn", "Ctrl+колесо", () => ZoomBy(1.25)));
+        bar.Children.Add(Tool(SymbolRegular.ArrowAutofitWidth20, "preview.fitWidth", null, () => { _vm.Fit = ZoomFit.Width; ApplyFit(); }));
+        bar.Children.Add(Tool(SymbolRegular.PageFit20, "preview.fitPage", null, () => { _vm.Fit = ZoomFit.Page; ApplyFit(); }));
         bar.Children.Add(Separator());
-        _highlight = Tool(SymbolRegular.Highlight20, "Подсвечивать выбранную операцию (F5 — обновить и показать её лист)",
+        _highlight = Tool(SymbolRegular.Highlight20, "preview.highlight", "F5",
             () => _vm.Highlight = !_vm.Highlight);
         bar.Children.Add(_highlight);
-        bar.Children.Add(Tool(SymbolRegular.ArrowSync20, "Обновить (F5)", () => RefreshNow()));
+        bar.Children.Add(Tool(SymbolRegular.ArrowSync20, "preview.refresh", "F5", () => RefreshNow()));
         Children.Add(bar);
 
         // ── Лист ──
@@ -94,14 +95,15 @@ public sealed class PreviewView : Grid, IDisposable
         Sync();
     }
 
-    private Button Tool(SymbolRegular icon, string tip, Action click)
+    private Button Tool(SymbolRegular icon, string hintKey, string? shortcut, Action click)
     {
         var b = new Button
         {
             Style = (Style)Application.Current.FindResource("ZsIconButton"),
             Content = new SymbolIcon { Symbol = icon, FontSize = 16 },
-            ToolTip = tip,
         };
+        Hint.SetKey(b, hintKey);
+        Hint.SetShortcut(b, shortcut);
         b.Click += (_, _) => click();
         return b;
     }

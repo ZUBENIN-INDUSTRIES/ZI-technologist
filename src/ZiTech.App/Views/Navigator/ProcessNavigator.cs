@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Wpf.Ui.Controls;
+using ZiTech.App.UI.Hints;
 using ZiTech.App.Shell;
 using ZiTech.App.UI.Effects;
 using ZiTech.App.ViewModels;
@@ -183,8 +184,8 @@ public sealed class ProcessNavigator : Grid, IDisposable
             Padding = new Thickness(8, 2, 8, 2),
             FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "Вид дерева: по порядку операций или с группировкой операций по ресурсам (оборудованию, инструменту)",
         };
+        Hint.SetKey(_modeButton, "tree.mode");
         System.Windows.Automation.AutomationProperties.SetName(_modeButton, "Вид дерева");
         _modeButton.Click += (_, _) => OpenModeMenu();
         DockPanel.SetDock(_modeButton, Dock.Right);
@@ -195,12 +196,12 @@ public sealed class ProcessNavigator : Grid, IDisposable
         // ── Панель кнопок ──
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 4) };
         SetRow(bar, 1);
-        _addButton = ToolButton(SymbolRegular.Add24, "Добавить ▾ (Ins — операция/переход по месту)", OpenAddMenu);
-        _upButton = ToolButton(SymbolRegular.ArrowUp24, "Переместить выше (Ctrl+↑)", () => { if (Actions.SelectedResource is not null) Actions.MoveResource(-1); else Actions.Move(-1); });
-        _downButton = ToolButton(SymbolRegular.ArrowDown24, "Переместить ниже (Ctrl+↓)", () => { if (Actions.SelectedResource is not null) Actions.MoveResource(+1); else Actions.Move(+1); });
-        _deleteButton = ToolButton(SymbolRegular.Delete24, "Удалить (Ctrl+Del)", () => { if (Actions.SelectedResource is not null) Actions.DeleteResource(); else Actions.Delete(); });
-        var expand = ToolButton(SymbolRegular.ChevronDoubleDown20, "Развернуть всё (цифровая «*» — поддерево)", () => SetExpanded(_tree.Items, true));
-        var collapse = ToolButton(SymbolRegular.ChevronDoubleUp20, "Свернуть всё", () => SetExpanded(_tree.Items, false));
+        _addButton = ToolButton(SymbolRegular.Add24, "tree.add", "Ins", OpenAddMenu);
+        _upButton = ToolButton(SymbolRegular.ArrowUp24, "tree.up", "Ctrl+↑", () => { if (Actions.SelectedResource is not null) Actions.MoveResource(-1); else Actions.Move(-1); });
+        _downButton = ToolButton(SymbolRegular.ArrowDown24, "tree.down", "Ctrl+↓", () => { if (Actions.SelectedResource is not null) Actions.MoveResource(+1); else Actions.Move(+1); });
+        _deleteButton = ToolButton(SymbolRegular.Delete24, "tree.delete", "Ctrl+Del", () => { if (Actions.SelectedResource is not null) Actions.DeleteResource(); else Actions.Delete(); });
+        var expand = ToolButton(SymbolRegular.ChevronDoubleDown20, "tree.expandAll", null, () => SetExpanded(_tree.Items, true));
+        var collapse = ToolButton(SymbolRegular.ChevronDoubleUp20, "tree.collapseAll", null, () => SetExpanded(_tree.Items, false));
         foreach (var b in new[] { _addButton, _upButton, _downButton, _deleteButton, expand, collapse }) bar.Children.Add(b);
         Children.Add(bar);
 
@@ -271,7 +272,8 @@ public sealed class ProcessNavigator : Grid, IDisposable
             (NavigatorMode.ByTooling, "По инструменту", "Переходы, сгруппированные по оснастке"),
         })
         {
-            var m = new MenuItem { Header = text, IsCheckable = true, IsChecked = _mode == mode, ToolTip = tip };
+            var m = new MenuItem { Header = text, IsCheckable = true, IsChecked = _mode == mode };
+            Hint.SetKey(m, mode switch { NavigatorMode.ByResources => "tree.mode.byResources", NavigatorMode.ByTooling => "tree.mode.byTooling", _ => "tree.mode.byOrder" });
             m.Click += (_, _) => ViewMode = mode;
             menu.Items.Add(m);
         }
@@ -304,17 +306,18 @@ public sealed class ProcessNavigator : Grid, IDisposable
         return t;
     }
 
-    private static Button ToolButton(SymbolRegular icon, string tip, Action click)
+    private static Button ToolButton(SymbolRegular icon, string hintKey, string? shortcut, Action click)
     {
         var b = new Button
         {
             Style = (Style)Application.Current.FindResource("ZsIconButton"),
             Content = new SymbolIcon { Symbol = icon, FontSize = 16 },
-            ToolTip = tip,
             Width = 28,
             Height = 28,
             Margin = new Thickness(0, 0, 2, 0),
         };
+        Hint.SetKey(b, hintKey);
+        Hint.SetShortcut(b, shortcut);
         b.Click += (_, _) => click();
         return b;
     }

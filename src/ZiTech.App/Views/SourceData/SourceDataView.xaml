@@ -8,6 +8,9 @@
              xmlns:hint="clr-namespace:ZiTech.App.UI.Hints"
              Foreground="{DynamicResource Zs.Text}">
     <UserControl.Resources>
+        <Style x:Key="Cell.Shape" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="hint:Hint.Key" Value="blank.shape"/>
+        </Style>
         <Style x:Key="AcCell" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="ac:Autocomplete.Scope" Value="{Binding Scope}"/>
         </Style>
@@ -73,22 +76,22 @@
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                     <TextBlock Text="Материалы и заготовка" Style="{StaticResource ZsSectionLabel}" VerticalAlignment="Center" Margin="2,0,16,0"/>
                     <StackPanel Orientation="Horizontal">
-                        <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,4,0"
-                                Command="{Binding AddCommand}" ToolTip="Добавить строку материала">
+                        <Button hint:Hint.Key="sourceData.add" Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,4,0"
+                                Command="{Binding AddCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Add24" Margin="0,0,6,0"/>
                                 <TextBlock Text="Добавить строку" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,12,0"
-                                Command="{Binding RemoveCommand}" ToolTip="Удалить выбранную строку">
+                        <Button hint:Hint.Key="sourceData.remove" Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,12,0"
+                                Command="{Binding RemoveCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Delete24" Margin="0,0,6,0"/>
                                 <TextBlock Text="Удалить строку" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,4,0"
-                                Command="{Binding CalcCommand}" ToolTip="Пересчитать массу заготовки, норму расхода и КИМ выбранной строки">
+                        <Button hint:Hint.Key="sourceData.calc" Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,4,0"
+                                Command="{Binding CalcCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Calculator24" Margin="0,0,6,0"/>
                                 <TextBlock Text="Рассчитать заготовку" VerticalAlignment="Center"/>
@@ -96,14 +99,14 @@
                         </Button>
                         <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,4,0"
                                 Command="{Binding SuggestSizeCommand}" hint:Hint.Key="sourceData.suggestSize"
-                                ToolTip="Поставить размер из ряда стандарта, ближайший к детали с припуском">
+                                >
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Ruler24" Margin="0,0,6,0"/>
                                 <TextBlock Text="Подобрать размер" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0"
-                                Command="{Binding PickCommand}" ToolTip="Заполнить из справочника материалов (F2)"
+                        <Button hint:Hint.Key="sourceData.pick" Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0"
+                                Command="{Binding PickCommand}"
                                 Visibility="{Binding HasCatalog, Converter={x:Static ed:BoolToVisible.Instance}}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="BookOpen24" Margin="0,0,6,0"/>
@@ -131,7 +134,8 @@
                             <DataGridTextColumn Header="КД" Binding="{Binding Kd, UpdateSourceTrigger=LostFocus}" Width="60" EditingElementStyle="{StaticResource Cell.Kd}"/>
                             <DataGridTextColumn Header="ЕН" Binding="{Binding Unit, UpdateSourceTrigger=LostFocus}" Width="60" EditingElementStyle="{StaticResource Cell.Unit}"/>
                             <DataGridComboBoxColumn Header="Заготовка" SelectedItemBinding="{Binding Shape, UpdateSourceTrigger=PropertyChanged}"
-                                                    ItemsSource="{x:Static local:SourceDataView.ShapeOptions}" Width="170"/>
+                                                    ItemsSource="{x:Static local:SourceDataView.ShapeOptions}" Width="170"
+                                                    ElementStyle="{StaticResource Cell.Shape}" EditingElementStyle="{StaticResource Cell.Shape}"/>
                             <DataGridTextColumn Header="Код заготовки" Binding="{Binding BlankCode, UpdateSourceTrigger=LostFocus}" Width="110" EditingElementStyle="{StaticResource Cell.BlankCode}"/>
                             <DataGridTextColumn Header="Стандарт сортамента" Binding="{Binding BlankStandard, UpdateSourceTrigger=LostFocus}" Width="140" EditingElementStyle="{StaticResource Cell.BlankStandard}"/>
                             <DataGridTemplateColumn Header="Размер заготовки" Width="130">
@@ -197,7 +201,7 @@
                         <TextBlock Grid.Row="1" Text="Объём ДСЕ, м³"/>
                         <TextBox ac:Autocomplete.Field="part.volume" hint:Hint.Key="part.volume" Grid.Row="1" Grid.Column="1" Text="{Binding Volume, UpdateSourceTrigger=LostFocus}"/>
                         <TextBlock Grid.Row="1" Grid.Column="2" Text="Масса, кг"/>
-                        <TextBox ac:Autocomplete.Field="part.mass" hint:Hint.Key="part.mass" Grid.Row="1" Grid.Column="3" Text="{Binding Mass, UpdateSourceTrigger=LostFocus}" ToolTip="Масса детали — по ней считается КИМ материалов"/>
+                        <TextBox ac:Autocomplete.Field="part.mass" hint:Hint.Key="part.mass" Grid.Row="1" Grid.Column="3" Text="{Binding Mass, UpdateSourceTrigger=LostFocus}"/>
                         <TextBlock Grid.Row="2" Text="Длина, мм"/>
                         <TextBox ac:Autocomplete.Field="part.length" hint:Hint.Key="part.length" Grid.Row="2" Grid.Column="1" Text="{Binding Length, UpdateSourceTrigger=LostFocus}"/>
                         <StackPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal">

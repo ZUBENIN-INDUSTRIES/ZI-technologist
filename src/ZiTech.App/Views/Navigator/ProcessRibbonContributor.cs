@@ -1,6 +1,8 @@
 using System.Windows;
 using Wpf.Ui.Controls;
 using ZiTech.App.Shell;
+using ZiTech.Catalogs;
+using ZiTech.Core.Model;
 using ZiTech.Core.Ops;
 
 namespace ZiTech.App.Views.Navigator;
@@ -10,9 +12,41 @@ namespace ZiTech.App.Views.Navigator;
 /// буфер обмена, перенумеровать) и «Сервис → Автонумерация». Действуют на выбранный узел активного документа.
 /// Клавиши Ins, Ctrl+Del, Ctrl+C/X/V, Ctrl+↑/↓ работают в навигаторе (в полях ввода они остаются клавишами текста).
 /// </summary>
-public sealed class ProcessRibbonContributor(IShell shell, NodeClipboard clipboard) : IRibbonContributor
+public sealed class ProcessRibbonContributor(IShell shell, NodeClipboard clipboard,
+    INextOperationAdvisor? advisor = null, IStandardCatalog? standard = null) : IRibbonContributor
 {
-    private ProcessActions? Actions => shell.ActiveDocument is { } d ? new ProcessActions(d, shell.Dialogs, clipboard) : null;
+    private ProcessActions? Actions => shell.ActiveDocument is { } d ? new ProcessActions(d, shell.Dialogs, clipboard, advisor, standard) : null;
+
+    // Операция, после которой ищем совет: выбранная или та, в которую входит выбранный переход (как в ProcessActions.SuggestedAfter).
+    private static string OwnerName(ProcessActions a) => a.Selected switch
+    {
+        Operation o => o.Name,
+        { } n when a.Document.Process.Locate(n.Id) is { Parent: Operation parent } => parent.Name,
+        { } n when ZiTech.App.Shell.ObjectPath.OwnerOf(a.Document.Process, n) is Operation owner => owner.Name,
+        _ => "",
+    };
+
+    /// <summary>
+    /// Меню «▾» у «Добавить операцию»: строится при каждом открытии — сначала то, что обычно идёт после текущей операции
+    /// («обычно после …», как в дереве), затем обычная новая операция.
+    /// </summary>
+    private IReadOnlyList<RibbonItem> AddOperationMenu()
+    {
+        var list = new List<RibbonItem>();
+        if (Actions is not { } a) return list;
+        var current = OwnerName(a);
+        foreach (var hint in a.SuggestedAfter())
+        {
+            var h = hint;
+            list.Add(new RibbonItem(RibbonTabs.Process, "Добавить", $"{h.Name} — обычно после «{current}»", SymbolRegular.Lightbulb24,
+                new ShellCommand(() => Actions?.AddSuggested(h), () => Actions?.CanAdd(NodeKind.Operation) == true))
+            { Id = "process.addSuggested", HintKey = "ribbon.process.addSuggested" });
+        }
+        list.Add(new RibbonItem(RibbonTabs.Process, "Добавить", "Новая операция", SymbolRegular.Wrench24,
+            Cmd(x => x.Add(NodeKind.Operation), x => x.CanAdd(NodeKind.Operation)))
+        { Id = "process.addBlankOperation", HintKey = "ribbon.process.addBlankOperation" });
+        return list;
+    }
 
     private ShellCommand Cmd(Action<ProcessActions> run, Func<ProcessActions, bool> can) =>
         new(() => { if (Actions is { } a) run(a); }, () => Actions is { } a && can(a));
@@ -22,7 +56,7 @@ public sealed class ProcessRibbonContributor(IShell shell, NodeClipboard clipboa
         const string tab = RibbonTabs.Process;
         yield return new RibbonItem(tab, "Добавить", "Операция", SymbolRegular.Wrench24,
             Cmd(a => a.Add(NodeKind.Operation), a => a.CanAdd(NodeKind.Operation)))
-        { Id = "process.addOperation", Order = 0, ToolTip = "Добавить операцию после выбранной (Ins в навигаторе)" };
+        { Id = "process.addOperation", Order = 0, DynamicMenu = AddOperationMenu, ToolTip = "Добавить операцию после выбранной (Ins в навигаторе)" };
         yield return new RibbonItem(tab, "Добавить", "Переход", SymbolRegular.TextBulletListLtr24,
             Cmd(a => a.Add(NodeKind.Step), a => a.CanAdd(NodeKind.Step)))
         { Id = "process.addStep", Order = 1, ToolTip = "Добавить переход в выбранную операцию или после выбранного перехода" };
@@ -72,7 +106,7 @@ public sealed class ProcessRibbonContributor(IShell shell, NodeClipboard clipboa
         { Id = "context.operation.addStep", Order = 0, ToolTip = "Добавить переход в конец выбранной операции" };
         yield return new RibbonItem(op, "Создать", "Операция ниже", SymbolRegular.Wrench24,
             Cmd(a => a.Add(NodeKind.Operation), a => a.CanAdd(NodeKind.Operation)))
-        { Id = "context.operation.addOperation", Order = 1, ToolTip = "Добавить новую операцию сразу после выбранной" };
+        { Id = "context.operation.addOperation", Order = 1, DynamicMenu = AddOperationMenu, ToolTip = "Добавить новую операцию сразу после выбранной" };
         yield return new RibbonItem(op, "Создать", "Вставить выше", SymbolRegular.ArrowUp24, Cmd(a => a.InsertAbove(), a => a.CanInsertAbove))
         { Id = "context.operation.insertAbove", Order = 2, Large = false, ToolTip = "Вставить новую операцию перед выбранной" };
         yield return new RibbonItem(op, "Порядок", "Выше", SymbolRegular.ArrowUp24, Cmd(a => a.Move(-1), a => a.CanMove(-1)))

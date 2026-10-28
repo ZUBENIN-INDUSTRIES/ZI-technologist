@@ -102,6 +102,12 @@ public sealed record RibbonItem(string Tab, string Group, string Label, SymbolRe
     /// <summary>Пункты выпадающего меню «▾» рядом с кнопкой (например «Сохранить как»). Их Tab/Group не используются.</summary>
     public IReadOnlyList<RibbonItem>? MenuItems { get; init; }
 
+    /// <summary>
+    /// Меню «▾», которое строится при каждом открытии (например, «Добавить операцию» начинается с того, что обычно идёт следом).
+    /// Если задано, заменяет <see cref="MenuItems"/>.
+    /// </summary>
+    public Func<IReadOnlyList<RibbonItem>>? DynamicMenu { get; init; }
+
     /// <summary>Подсказка вместе с клавишей: «Сохранить (Ctrl+S)».</summary>
     public string FullToolTip
     {

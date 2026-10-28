@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using ZiTech.App.UI.Hints;
 using ZiTech.App.Shell;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Dialogs;
@@ -53,7 +54,7 @@ public sealed class NodeTextView : UserControl, IDisposable
             NumberBox = new TextBox { Width = 100 };
             NumberBox.SetBinding(TextBox.TextProperty, new Binding(nameof(StepNumberViewModel.Number)));
             NumberBox.SetBinding(TextBox.IsReadOnlyProperty, new Binding(nameof(EditorViewModelBase.IsReadOnly)));
-            NumberBox.SetBinding(ToolTipProperty, new Binding(nameof(StepNumberViewModel.NumberHint)));
+            Hint.SetKey(NumberBox, "step.number");
             header.Children.Add(label);
             header.Children.Add(NumberBox);
             grid.Children.Add(header);

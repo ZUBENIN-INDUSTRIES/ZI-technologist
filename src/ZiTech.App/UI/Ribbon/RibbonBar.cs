@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using Wpf.Ui.Controls;
 using ZiTech.App.Shell;
 using ZiTech.App.UI.Effects;
+using ZiTech.App.UI.Hints;
 using Button = System.Windows.Controls.Button;
 using MenuItem = System.Windows.Controls.MenuItem;
 using TextBlock = System.Windows.Controls.TextBlock;
@@ -87,6 +88,14 @@ public sealed class RibbonBar : Grid
         if (appeared is not null) appeared.Header.IsChecked = true;
     }
 
+    private static readonly Dictionary<string, string> TabHintKeys = new()
+    {
+        [RibbonTabs.File] = "ribbon.tab.file", [RibbonTabs.Home] = "ribbon.tab.home", [RibbonTabs.Process] = "ribbon.tab.process",
+        [RibbonTabs.Insert] = "ribbon.tab.insert", [RibbonTabs.Catalogs] = "ribbon.tab.catalogs", [RibbonTabs.Calculations] = "ribbon.tab.calc",
+        [RibbonTabs.Documents] = "ribbon.tab.documents", [RibbonTabs.Kompas] = "ribbon.tab.kompas", [RibbonTabs.Service] = "ribbon.tab.service",
+        [RibbonTabs.Help] = "ribbon.tab.help",
+    };
+
     private void AddPage(string title, IReadOnlyList<RibbonGroupModel> groups, RibbonContextTab? context)
     {
         var header = new RadioButton
@@ -97,7 +106,7 @@ public sealed class RibbonBar : Grid
             Tag = title,
         };
         AutomationProperties.SetName(header, title);
-        if (context is not null) header.ToolTip = $"Команды выбранного объекта: {title.ToLowerInvariant()}";
+        Hint.SetKey(header, context is not null ? "ribbon.tab.context" : TabHintKeys.GetValueOrDefault(title, "ribbon.tab"));
         var page = new Page(header, BuildPage(groups), title, context);
         header.Checked += (_, _) =>
         {
@@ -205,18 +214,18 @@ public sealed class RibbonBar : Grid
         {
             Content = content,
             Command = item.Command,
-            ToolTip = item.FullToolTip,
             Style = style,
             MinHeight = large ? 60 : 20,
             Padding = large ? new Thickness(8, 4, 8, 4) : new Thickness(6, 1, 8, 1),
             MinWidth = large ? 64 : 0,
             VerticalAlignment = large ? VerticalAlignment.Top : VerticalAlignment.Center,
             HorizontalContentAlignment = large ? HorizontalAlignment.Center : HorizontalAlignment.Left,
-            Tag = item.HintKey,
         };
+        Hint.SetKey(button, item.HintKey);
+        Hint.SetShortcut(button, item.GestureText);
         AutomationProperties.SetName(button, item.Label);
         if (!large) button.HorizontalAlignment = HorizontalAlignment.Left;
-        if (item.MenuItems is not { Count: > 0 } menuItems) return button;
+        if (item.MenuItems is not { Count: > 0 } && item.DynamicMenu is null) return button;
 
         // Кнопка с меню «▾»: основное действие + стрелка со списком
         var arrow = new Button
@@ -226,21 +235,28 @@ public sealed class RibbonBar : Grid
             MinWidth = 0,
             Padding = new Thickness(2, 4, 2, 4),
             VerticalAlignment = large ? VerticalAlignment.Top : VerticalAlignment.Center,
-            ToolTip = $"Ещё: {item.Label.TrimEnd('…')} — варианты команды",
         };
+        Hint.SetKey(arrow, "ribbon.more");
         AutomationProperties.SetName(arrow, item.Label + ": ещё");
-        var menu = new ContextMenu { PlacementTarget = arrow, Placement = PlacementMode.Bottom };
-        foreach (var m in menuItems)
-            menu.Items.Add(new MenuItem
+        arrow.Click += (_, _) =>
+        {
+            // Меню собирается при открытии: «Добавить операцию» начинается с советов по текущей операции.
+            var menu = new ContextMenu { PlacementTarget = arrow, Placement = PlacementMode.Bottom };
+            foreach (var m in item.DynamicMenu?.Invoke() ?? item.MenuItems ?? [])
             {
-                Header = m.Label,
-                Command = m.Command,
-                InputGestureText = m.GestureText ?? "",
-                ToolTip = m.ToolTip,
-                Icon = new SymbolIcon { Symbol = m.Icon, FontSize = 16 },
-                Tag = m.HintKey,
-            });
-        arrow.Click += (_, _) => menu.IsOpen = true;
+                var entry = new MenuItem
+                {
+                    Header = m.Label,
+                    Command = m.Command,
+                    InputGestureText = m.GestureText ?? "",
+                    Icon = new SymbolIcon { Symbol = m.Icon, FontSize = 16 },
+                };
+                Hint.SetKey(entry, m.HintKey);
+                Hint.SetShortcut(entry, m.GestureText);
+                menu.Items.Add(entry);
+            }
+            menu.IsOpen = true;
+        };
         var split = new StackPanel { Orientation = Orientation.Horizontal };
         split.Children.Add(button);
         split.Children.Add(arrow);

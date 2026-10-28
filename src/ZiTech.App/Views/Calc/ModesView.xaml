@@ -1,4 +1,5 @@
-<UserControl x:Class="ZiTech.App.Views.Calc.ModesView"
+<UserControl
+        xmlns:hint="clr-namespace:ZiTech.App.UI.Hints" x:Class="ZiTech.App.Views.Calc.ModesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -19,9 +20,8 @@
                         <ColumnDefinition Width="110"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="Режим" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <ComboBox Grid.Column="1" ItemsSource="{Binding KindsView}" DisplayMemberPath="Title"
-                              SelectedValuePath="Id" SelectedValue="{Binding KindId}" IsEnabled="{Binding IsEditable}"
-                              ToolTip="Выберите режимы для перехода">
+                    <ComboBox hint:Hint.Key="modes.kind" Grid.Column="1" ItemsSource="{Binding KindsView}" DisplayMemberPath="Title"
+                              SelectedValuePath="Id" SelectedValue="{Binding KindId}" IsEnabled="{Binding IsEditable}">
                         <ComboBox.GroupStyle>
                             <GroupStyle>
                                 <GroupStyle.HeaderTemplate>
@@ -33,10 +33,10 @@
                         </ComboBox.GroupStyle>
                     </ComboBox>
                     <TextBlock Grid.Column="2" Text="То, мин" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="24,0,8,0"/>
-                    <TextBox Grid.Column="3" ac:Autocomplete.Field="modes.to" Text="{Binding ToText, UpdateSourceTrigger=LostFocus}" ToolTip="{Binding ToHint}"
+                    <TextBox hint:Hint.Key="modes.to" Grid.Column="3" ac:Autocomplete.Field="modes.to" Text="{Binding ToText, UpdateSourceTrigger=LostFocus}"
                              IsReadOnly="{Binding IsEditable, Converter={x:Static ed:InvertBool.Instance}}"/>
                     <TextBlock Grid.Column="4" Text="Тв, мин" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="16,0,8,0"/>
-                    <TextBox Grid.Column="5" ac:Autocomplete.Field="modes.tv" Text="{Binding TvText, UpdateSourceTrigger=LostFocus}"
+                    <TextBox hint:Hint.Key="modes.tv" Grid.Column="5" ac:Autocomplete.Field="modes.tv" Text="{Binding TvText, UpdateSourceTrigger=LostFocus}"
                              IsReadOnly="{Binding IsEditable, Converter={x:Static ed:InvertBool.Instance}}"/>
                 </Grid>
             </Border>
@@ -56,16 +56,15 @@
                                         <ColumnDefinition Width="80"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
-                                    <TextBox Grid.Column="1" ac:Autocomplete.Field="{Binding Key, StringFormat=modes.param.{0}}" Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
+                                    <TextBox hint:Hint.Key="{Binding Key, StringFormat=modes.param.{0}}" Grid.Column="1" ac:Autocomplete.Field="{Binding Key, StringFormat=modes.param.{0}}" Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
                                              IsReadOnly="{Binding IsEditable, Converter={x:Static ed:InvertBool.Instance}}"/>
                                     <TextBlock Grid.Column="2" Text="{Binding Unit}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="10,0,0,0"/>
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Button Content="Выполнить расчёт режимов обработки" Command="{Binding RecalcCommand}"
-                            HorizontalAlignment="Left" Margin="0,10,0,0" Padding="14,6"
-                            ToolTip="Пересчитать n, V, Sм и То по введённым параметрам"/>
+                    <Button hint:Hint.Key="modes.recalc" Content="Выполнить расчёт режимов обработки" Command="{Binding RecalcCommand}"
+                            HorizontalAlignment="Left" Margin="0,10,0,0" Padding="14,6"/>
                 </StackPanel>
             </Border>
 
@@ -77,10 +76,10 @@
                     Visibility="{Binding HasKind, Converter={x:Static ed:BoolToVisible.Instance}}">
                 <StackPanel>
                     <TextBlock Text="Строка режима" Style="{StaticResource ZsSectionLabel}" Margin="0,0,0,8"/>
-                    <TextBox ac:Autocomplete.Field="modes.line" Text="{Binding ModeLine, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap"
+                    <TextBox hint:Hint.Key="modes.line" ac:Autocomplete.Field="modes.line" Text="{Binding ModeLine, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap"
                              MinHeight="56" IsReadOnly="{Binding IsLineReadOnly}"/>
-                    <CheckBox Content="Править строку вручную" IsChecked="{Binding ModeLineManual}" IsEnabled="{Binding CanToggleManual}"
-                              Margin="0,8,0,0" ToolTip="Включено — строка не пересобирается при расчёте"/>
+                    <CheckBox hint:Hint.Key="modes.manual" Content="Править строку вручную" IsChecked="{Binding ModeLineManual}" IsEnabled="{Binding CanToggleManual}"
+                              Margin="0,8,0,0"/>
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using Wpf.Ui.Controls;
+using ZiTech.App.UI.Hints;
 using ZiTech.App.Shell;
 using ZiTech.App.UI.Effects;
 using ZiTech.App.ViewModels;
@@ -188,11 +189,11 @@ public sealed class DocumentView : Grid, IDisposable
         {
             Style = (Style)Application.Current.FindResource("ZsIconButton"),
             Content = new SymbolIcon { Symbol = SymbolRegular.Dismiss16, FontSize = 14 },
-            ToolTip = "Свернуть панель (вернуть — кнопкой в строке состояния)",
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, 4, 0, 0),
         };
+        Hint.SetKey(close, "panel.collapse");
         AutomationProperties.SetName(close, "Свернуть панель");
         close.Click += (_, _) => collapse();
         grid.Children.Add(close);
@@ -273,9 +274,9 @@ public sealed class DocumentView : Grid, IDisposable
                 MinWidth = 0,
                 MinHeight = 0,
                 Padding = new Thickness(4, 1, 4, 1),
-                ToolTip = last ? "Выбранный объект" : $"Перейти: {seg.Label}",
                 Tag = seg.Target,
             };
+            Hint.SetKey(link, last ? "path.current" : "path.segment");
             AutomationProperties.SetName(link, seg.Label);
             var target = seg.Target;
             link.Click += (_, _) => _doc.SelectedObject = target;

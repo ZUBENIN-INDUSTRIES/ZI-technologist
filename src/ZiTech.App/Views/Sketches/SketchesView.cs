@@ -1,3 +1,4 @@
+using ZiTech.App.UI.Hints;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -47,9 +48,11 @@ public sealed class SketchesView : UserControl
 
     public SketchesViewModel ViewModel => _vm;
 
-    private static Button Btn(string text, string commandPath, string? tip = null)
+    private static Button Btn(string text, string commandPath, string hintKey, string? shortcut = null)
     {
-        var b = new Button { Content = text, Margin = new Thickness(0, 0, 8, 6), Padding = new Thickness(12, 5, 12, 5), ToolTip = tip };
+        var b = new Button { Content = text, Margin = new Thickness(0, 0, 8, 6), Padding = new Thickness(12, 5, 12, 5) };
+        Hint.SetKey(b, hintKey);
+        Hint.SetShortcut(b, shortcut);
         b.SetBinding(ButtonBase.CommandProperty, new Binding(commandPath));
         return b;
     }
@@ -57,25 +60,25 @@ public sealed class SketchesView : UserControl
     private UIElement BuildToolbar()
     {
         var bar = new WrapPanel();
-        bar.Children.Add(Btn("Из файла…", nameof(SketchesViewModel.AddFileCommand), "Добавить PNG, JPG или BMP"));
-        bar.Children.Add(Btn("Из буфера", nameof(SketchesViewModel.AddClipboardCommand), "Вставить картинку из буфера обмена"));
+        bar.Children.Add(Btn("Из файла…", nameof(SketchesViewModel.AddFileCommand), "sketches.addFile"));
+        bar.Children.Add(Btn("Из буфера", nameof(SketchesViewModel.AddClipboardCommand), "sketches.addClipboard"));
 
-        var other = new Button { Content = "Из операции ▾", Margin = new Thickness(0, 0, 8, 6), Padding = new Thickness(12, 5, 12, 5), ToolTip = "Скопировать эскиз другой операции ТП" };
+        var other = new Button { Content = "Из операции ▾", Margin = new Thickness(0, 0, 8, 6), Padding = new Thickness(12, 5, 12, 5) };
+        Hint.SetKey(other, "sketches.fromOperation");
         other.Click += (_, _) => ShowOtherMenu(other);
         bar.Children.Add(other);
 
-        var kompas = Btn("Из КОМПАС…", nameof(SketchesViewModel.AddKompasCommand));
-        kompas.SetBinding(ToolTipProperty, new Binding(nameof(SketchesViewModel.KompasToolTip)));
+        var kompas = Btn("Из КОМПАС…", nameof(SketchesViewModel.AddKompasCommand), "sketches.fromKompas");
         bar.Children.Add(kompas);
 
         var sep = new Border { Width = 1, Margin = new Thickness(4, 2, 12, 8) };
         sep.SetResourceReference(Border.BackgroundProperty, "Zs.Border");
         bar.Children.Add(sep);
-        bar.Children.Add(Btn("Редактировать", nameof(SketchesViewModel.EditCommand), "Открыть во внешней программе; после сохранения эскиз обновится"));
-        bar.Children.Add(Btn("Сохранить как…", nameof(SketchesViewModel.SaveAsCommand)));
-        bar.Children.Add(Btn("Вверх", nameof(SketchesViewModel.MoveUpCommand)));
-        bar.Children.Add(Btn("Вниз", nameof(SketchesViewModel.MoveDownCommand)));
-        bar.Children.Add(Btn("Удалить", nameof(SketchesViewModel.RemoveCommand)));
+        bar.Children.Add(Btn("Редактировать", nameof(SketchesViewModel.EditCommand), "sketches.edit"));
+        bar.Children.Add(Btn("Сохранить как…", nameof(SketchesViewModel.SaveAsCommand), "sketches.saveAs"));
+        bar.Children.Add(Btn("Вверх", nameof(SketchesViewModel.MoveUpCommand), "sketches.up"));
+        bar.Children.Add(Btn("Вниз", nameof(SketchesViewModel.MoveDownCommand), "sketches.down"));
+        bar.Children.Add(Btn("Удалить", nameof(SketchesViewModel.RemoveCommand), "sketches.remove"));
         return bar;
     }
 
@@ -129,7 +132,8 @@ public sealed class SketchesView : UserControl
         if (TryFindResource("MutedText") is Style muted) label.Style = muted;
         top.Children.Add(label);
 
-        var title = new TextBox { ToolTip = "Название листа в списке и в карте эскизов" };
+        var title = new TextBox();
+        Hint.SetKey(title, "sketches.title");
         title.SetBinding(TextBox.TextProperty, new Binding(nameof(SketchesViewModel.SelectedTitle)) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.LostFocus });
         title.SetBinding(IsEnabledProperty, new Binding(nameof(SketchesViewModel.HasSelection)));
         title.SetBinding(TextBoxBase.IsReadOnlyProperty, new Binding(nameof(SketchesViewModel.IsReadOnly)));
@@ -137,13 +141,13 @@ public sealed class SketchesView : UserControl
         top.Children.Add(title);
 
         var zoom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        zoom.Children.Add(Btn("−", nameof(SketchesViewModel.ZoomOutCommand), "Уменьшить (Ctrl+колесо)"));
+        zoom.Children.Add(Btn("−", nameof(SketchesViewModel.ZoomOutCommand), "sketches.zoomOut", "Ctrl+колесо"));
         var zt = new TextBlock { MinWidth = 78, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 6) };
         zt.SetBinding(TextBlock.TextProperty, new Binding(nameof(SketchesViewModel.ZoomText)));
         zoom.Children.Add(zt);
-        zoom.Children.Add(Btn("+", nameof(SketchesViewModel.ZoomInCommand), "Увеличить (Ctrl+колесо)"));
-        zoom.Children.Add(Btn("100%", nameof(SketchesViewModel.ZoomActualCommand)));
-        zoom.Children.Add(Btn("По размеру", nameof(SketchesViewModel.FitCommand)));
+        zoom.Children.Add(Btn("+", nameof(SketchesViewModel.ZoomInCommand), "sketches.zoomIn", "Ctrl+колесо"));
+        zoom.Children.Add(Btn("100%", nameof(SketchesViewModel.ZoomActualCommand), "sketches.zoomActual"));
+        zoom.Children.Add(Btn("По размеру", nameof(SketchesViewModel.FitCommand), "sketches.fit"));
         Grid.SetColumn(zoom, 3);
         top.Children.Add(zoom);
         right.Children.Add(top);

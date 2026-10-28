@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Wpf.Ui.Controls;
+using ZiTech.App.UI.Hints;
 using ZiTech.App.Shell;
 using ZiTech.Catalogs;
 using ZiTech.Core.Validation;
@@ -79,8 +80,7 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
         var dismiss = new FrameworkElementFactory(typeof(System.Windows.Controls.Button));
         dismiss.SetValue(ContentControl.ContentProperty, "Не советовать");
         dismiss.SetValue(FrameworkElement.NameProperty, "DismissAdvice");
-        dismiss.SetValue(FrameworkElement.ToolTipProperty, "Скрыть этот совет в данном ТП");
-        dismiss.SetValue(System.Windows.Automation.AutomationProperties.AutomationIdProperty, "check.advice.dismiss");
+        dismiss.SetValue(Hint.KeyProperty, "check.advice.dismiss");
         dismiss.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 0, 0, 0));
         dismiss.SetValue(DockPanel.DockProperty, Dock.Right);
         row.AppendChild(dismiss);
@@ -88,8 +88,7 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
         var add = new FrameworkElementFactory(typeof(System.Windows.Controls.Button));
         add.SetValue(ContentControl.ContentProperty, "Добавить");
         add.SetValue(FrameworkElement.NameProperty, "AddAdvice");
-        add.SetValue(FrameworkElement.ToolTipProperty, "Вставить эту операцию сразу после операции, к которой относится совет");
-        add.SetValue(System.Windows.Automation.AutomationProperties.AutomationIdProperty, "check.advice.add");
+        add.SetValue(Hint.KeyProperty, "check.advice.add");
         add.SetValue(DockPanel.DockProperty, Dock.Right);
         row.AppendChild(add);
 

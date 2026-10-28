@@ -1,4 +1,5 @@
-<ui:FluentWindow x:Class="ZiTech.App.Views.Documents.GenerateWindow"
+<ui:FluentWindow
+        xmlns:hint="clr-namespace:ZiTech.App.UI.Hints" x:Class="ZiTech.App.Views.Documents.GenerateWindow"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -35,10 +36,10 @@
         <ProgressBar x:Name="Bar" Grid.Row="2" Margin="20,0,20,6" Height="6" IsIndeterminate="True"/>
         <TextBlock x:Name="StatusText" Grid.Row="3" Margin="20,0,20,10" Style="{StaticResource MutedText}" Text="Формирование…"/>
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="20,0,20,18">
-            <Button x:Name="OpenButton" Content="Открыть" MinWidth="96" Height="34" IsEnabled="False" Click="OnOpen" Style="{StaticResource ZsPrimaryButton}"/>
-            <Button x:Name="PrintButton" Content="Печать" MinWidth="96" Height="34" Margin="8,0,0,0" IsEnabled="False" Click="OnPrint"/>
-            <Button x:Name="FolderButton" Content="Папка" MinWidth="96" Height="34" Margin="8,0,0,0" IsEnabled="False" Click="OnFolder"/>
-            <Button x:Name="CancelButton" Content="Отмена" MinWidth="96" Height="34" Margin="8,0,0,0" Click="OnCancel"/>
+            <Button hint:Hint.Key="generate.open" x:Name="OpenButton" Content="Открыть" MinWidth="96" Height="34" IsEnabled="False" Click="OnOpen" Style="{StaticResource ZsPrimaryButton}"/>
+            <Button hint:Hint.Key="generate.print" x:Name="PrintButton" Content="Печать" MinWidth="96" Height="34" Margin="8,0,0,0" IsEnabled="False" Click="OnPrint"/>
+            <Button hint:Hint.Key="generate.folder" x:Name="FolderButton" Content="Папка" MinWidth="96" Height="34" Margin="8,0,0,0" IsEnabled="False" Click="OnFolder"/>
+            <Button hint:Hint.Key="generate.cancel" x:Name="CancelButton" Content="Отмена" MinWidth="96" Height="34" Margin="8,0,0,0" Click="OnCancel"/>
         </StackPanel>
     </Grid>
 </ui:FluentWindow>

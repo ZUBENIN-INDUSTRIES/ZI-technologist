@@ -1,0 +1,114 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using Microsoft.Extensions.DependencyInjection;
+using ZiTech.App.Shell;
+using ZiTech.App.UI.Hints;
+using ZiTech.App.ViewModels;
+using ZiTech.App.Views.Document;
+using ZiTech.Core.Model;
+
+namespace ZiTech.App.Tests.Hints;
+
+/// <summary>Подсказки есть у всех кнопок и полей главного окна, всех вкладок редакторов и панелей (R02, R03, G03).</summary>
+[Collection(WpfCollection.Name)]
+public sealed class HintCoverageTests(WpfApp wpf) : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "zitech-hcov-" + Guid.NewGuid().ToString("N"));
+    public void Dispose() { try { Directory.Delete(_dir, true); } catch (IOException) { } }
+
+    private sealed class QuietDialogs : IDialogService
+    {
+        public SaveChoice AskSave(string documentTitle) => SaveChoice.Discard;
+        public bool Confirm(string text, string title = "") => true;
+        public void Info(string text, string title = "") { }
+        public void Error(string text, string title = "") { }
+        public string? OpenFile(string filter, string? initialFolder = null) => null;
+        public string? SaveFile(string filter, string defaultName, string? initialFolder = null) => null;
+    }
+
+    [Fact]
+    public void Main_window_tabs_panels_and_every_selected_object_have_hints_on_all_buttons_and_fields()
+    {
+        Directory.CreateDirectory(_dir);
+        var missing = new SortedSet<string>(StringComparer.Ordinal);
+        wpf.Run(() =>
+        {
+            var services = new ServiceCollection();
+            App.ConfigureServices(services, Path.Combine(_dir, "settings.json"));
+            services.AddSingleton<IDialogService, QuietDialogs>();
+            using var sp = services.BuildServiceProvider();
+            var window = sp.GetRequiredService<MainWindow>();
+            window.Left = -20000;
+            window.Width = 1500;
+            window.Height = 900;
+            window.ShowActivated = false;
+            window.Show();
+            try
+            {
+                var vm = sp.GetRequiredService<MainViewModel>();
+                window.UpdateLayout();
+                foreach (var m in HintAudit.Missing(window)) missing.Add("[дом] " + m);   // стартовая страница, лента, боковая панель, строка состояния
+                var doc = vm.NewDocument();
+                var step = new Step { Number = "1" };
+                var machine = new Equipment { Name = "Станок", Model = "16К20" };
+                var worker = new Worker { Profession = "Токарь", ProfessionCode = "19149" };
+                var op = new Operation { Number = "005", Name = "Токарная", Children = { step } };
+                op.Equipment.Add(machine);
+                op.Workers.Add(worker);
+                var toolings = Enum.GetValues<ToolingKind>().Select(k => new Tooling { Kind = k, Name = "Оснастка " + k }).ToList();
+                op.Tooling.AddRange(toolings);
+                var material = new MaterialRow { Name = "Сталь", Grade = "45", BlankSize = "50", BlankLength = 100 };
+                doc.Process.Source.Materials.Add(material);
+                doc.Execute(ZiTech.Core.Ops.ResourceOps.Add(doc.Process.Children, (ProcessNode)op));
+                window.UpdateLayout();
+                WpfApp.PumpUntil(() => HintAudit.Walk(window).OfType<DocumentView>().Any(), TimeSpan.FromSeconds(5));
+
+                var targets = new List<(string Name, object Target)>
+                {
+                    ("ТП", doc.Process), ("операция", op), ("переход", step), ("станок", machine), ("рабочий", worker), ("материал", material),
+                };
+                targets.AddRange(toolings.Select(t => ($"оснастка {t.Kind}", (object)t)));
+                foreach (var (name, target) in targets)
+                {
+                    doc.SelectedObject = target;
+                    window.UpdateLayout();
+                    WpfApp.PumpUntil(() => false, TimeSpan.FromMilliseconds(60));
+                    var found = new SortedSet<string>(StringComparer.Ordinal);
+                    HintAudit.VisitTabs(window, found);
+                    foreach (var m in found) missing.Add($"[{name}] {m}");
+                }
+
+                // служебные вкладки: настройки, справочники, поиск и замена (окно не модальное), нумерация
+                var registry = sp.GetRequiredService<RibbonRegistry>();
+                foreach (var id in new[] { "service.settings", "catalogs.open" })
+                {
+                    Assert.True(registry.Execute(id), id);
+                    window.UpdateLayout();
+                    WpfApp.PumpUntil(() => false, TimeSpan.FromMilliseconds(150));
+                    var expected = id == "service.settings" ? "settings.save" : "catalogs.addItem";
+                    Assert.Contains(HintAudit.Walk(window), o => Hint.GetKey(o) == expected);   // вкладка открылась и обойдена
+                    var found = new SortedSet<string>(StringComparer.Ordinal);
+                    HintAudit.VisitTabs(window, found);
+                    foreach (var m in found) missing.Add($"[{id}] {m}");
+                }
+                // диалог нумерации: открывается отдельным окном
+                var numbering = new ZiTech.App.Views.Navigator.NumberingDialog(new NumberingSettings());
+                numbering.Left = -20000;
+                numbering.ShowActivated = false;
+                numbering.Show();
+                try
+                {
+                    numbering.UpdateLayout();
+                    Assert.Contains(HintAudit.Walk(numbering), o => Hint.GetKey(o) == "numbering.opStart");
+                    foreach (var m in HintAudit.Missing(numbering)) missing.Add("[нумерация] " + m);
+                }
+                finally { numbering.Close(); }
+            }
+            finally { window.Close(); }
+        });
+        if (Environment.GetEnvironmentVariable("HINT_DUMP") is { Length: > 0 } dump) File.WriteAllLines(dump, missing);
+        Assert.True(missing.Count == 0, Environment.NewLine + string.Join(Environment.NewLine, missing.Take(150)) + Environment.NewLine + $"всего: {missing.Count}");
+    }
+}

@@ -1,4 +1,5 @@
-<UserControl x:Class="ZiTech.App.Views.Editors.ResourceListView"
+<UserControl
+        xmlns:hint="clr-namespace:ZiTech.App.UI.Hints" x:Class="ZiTech.App.Views.Editors.ResourceListView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -20,24 +21,23 @@
 
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
-            <Button x:Name="AddButton" Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,4,0"
-                    ToolTip="Добавить ресурс" Click="OnAddClick" IsEnabled="{Binding CanEdit}">
+            <Button hint:Hint.Key="resources.add" x:Name="AddButton" Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,4,0" Click="OnAddClick" IsEnabled="{Binding CanEdit}">
                 <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="Add24" FontSize="16"/>
                     <TextBlock Text="Добавить" Margin="6,0,2,0" VerticalAlignment="Center"/>
                     <ui:SymbolIcon Symbol="ChevronDown12" FontSize="12"/>
                 </StackPanel>
             </Button>
-            <Button Style="{StaticResource ZsIconButton}" Width="28" Height="28" Margin="0,0,2,0" ToolTip="Удалить ресурс" Command="{Binding RemoveCommand}">
+            <Button hint:Hint.Key="resources.remove" Style="{StaticResource ZsIconButton}" Width="28" Height="28" Margin="0,0,2,0" Command="{Binding RemoveCommand}">
                 <ui:SymbolIcon Symbol="Delete24" FontSize="16"/>
             </Button>
-            <Button Style="{StaticResource ZsIconButton}" Width="28" Height="28" Margin="0,0,2,0" ToolTip="Переместить выше" Command="{Binding MoveUpCommand}">
+            <Button hint:Hint.Key="resources.up" Style="{StaticResource ZsIconButton}" Width="28" Height="28" Margin="0,0,2,0" Command="{Binding MoveUpCommand}">
                 <ui:SymbolIcon Symbol="ArrowUp24" FontSize="16"/>
             </Button>
-            <Button Style="{StaticResource ZsIconButton}" Width="28" Height="28" Margin="0,0,8,0" ToolTip="Переместить ниже" Command="{Binding MoveDownCommand}">
+            <Button hint:Hint.Key="resources.down" Style="{StaticResource ZsIconButton}" Width="28" Height="28" Margin="0,0,8,0" Command="{Binding MoveDownCommand}">
                 <ui:SymbolIcon Symbol="ArrowDown24" FontSize="16"/>
             </Button>
-            <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" ToolTip="Заполнить ресурс из справочника (F2)"
+            <Button hint:Hint.Key="resources.fill" Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0"
                     Command="{Binding PickCommand}" Visibility="{Binding HasCatalog, Converter={x:Static ed:BoolToVisible.Instance}}">
                 <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="BookDatabase24" FontSize="16"/>

@@ -1,4 +1,5 @@
-<ui:FluentWindow x:Class="ZiTech.App.Views.Documents.TemplatePickerWindow"
+<ui:FluentWindow
+        xmlns:hint="clr-namespace:ZiTech.App.UI.Hints" x:Class="ZiTech.App.Views.Documents.TemplatePickerWindow"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -22,8 +23,8 @@
         </ui:TitleBar>
         <ListBox x:Name="List" Grid.Row="1" Margin="20,8,20,8" DisplayMemberPath="Title" MouseDoubleClick="OnDoubleClick"/>
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="20,0,20,18">
-            <Button Content="Отмена" MinWidth="96" Height="34" IsCancel="True"/>
-            <Button Content="ОК" MinWidth="96" Height="34" Margin="8,0,0,0" IsDefault="True"
+            <Button hint:Hint.Key="dialog.cancel" Content="Отмена" MinWidth="96" Height="34" IsCancel="True"/>
+            <Button hint:Hint.Key="dialog.ok" Content="ОК" MinWidth="96" Height="34" Margin="8,0,0,0" IsDefault="True"
                     Style="{StaticResource ZsPrimaryButton}" Click="OnOk"/>
         </StackPanel>
     </Grid>

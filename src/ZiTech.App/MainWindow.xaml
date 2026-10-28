@@ -1,4 +1,5 @@
-<ui:FluentWindow x:Class="ZiTech.App.MainWindow"
+<ui:FluentWindow
+        xmlns:hint="clr-namespace:ZiTech.App.UI.Hints" x:Class="ZiTech.App.MainWindow"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -55,7 +56,7 @@
                         <StackPanel Orientation="Horizontal" Margin="0,0,6,0">
                             <ui:SymbolIcon Symbol="Home24" FontSize="16" Margin="0,0,8,0"/>
                             <TextBlock Text="{Binding Header}" VerticalAlignment="Center"/>
-                            <Button Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click" ToolTip="Закрыть стартовую страницу">
+                            <Button hint:Hint.Key="tab.closeHome" Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click">
                                 <ui:SymbolIcon Symbol="Dismiss16" FontSize="12"/>
                             </Button>
                         </StackPanel>
@@ -64,7 +65,7 @@
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon x:Name="Icon" Symbol="DocumentBulletList24" FontSize="16" Margin="0,0,8,0"/>
                             <TextBlock Text="{Binding Header}" FontWeight="SemiBold" VerticalAlignment="Center" MaxWidth="260" TextTrimming="CharacterEllipsis"/>
-                            <Button Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click" ToolTip="Закрыть ТП (Ctrl+F4); изменённый — с вопросом">
+                            <Button hint:Hint.Key="tab.closeDocument" Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click">
                                 <ui:SymbolIcon Symbol="Dismiss16" FontSize="12"/>
                             </Button>
                         </StackPanel>
@@ -78,21 +79,19 @@
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Settings24" FontSize="16" Margin="0,0,8,0"/>
                             <TextBlock Text="{Binding Header}" VerticalAlignment="Center"/>
-                            <Button Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click" ToolTip="Закрыть вкладку">
+                            <Button hint:Hint.Key="tab.closeTool" Style="{StaticResource ZsIconButton}" Margin="8,0,0,0" Click="CloseTab_Click">
                                 <ui:SymbolIcon Symbol="Dismiss16" FontSize="12"/>
                             </Button>
                         </StackPanel>
                     </DataTemplate>
                 </ListBox.Resources>
             </ListBox>
-            <Button Grid.Column="1" Style="{StaticResource ZsIconButton}" Width="30" Height="30" Click="Plus_Click"
-                    ToolTip="Открыть стартовую страницу: создать ТП, открыть последние" VerticalAlignment="Center" Margin="4,0,12,0">
+            <Button hint:Hint.Key="tab.new" Grid.Column="1" Style="{StaticResource ZsIconButton}" Width="30" Height="30" Click="Plus_Click" VerticalAlignment="Center" Margin="4,0,12,0">
                 <ui:SymbolIcon Symbol="Add24" FontSize="16"/>
             </Button>
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="Компоновка:" FontSize="12" Foreground="{DynamicResource Zs.Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                <Button x:Name="LayoutButton" Padding="10,3" FontSize="12" Click="LayoutButton_Click" Margin="0,0,8,0"
-                        ToolTip="Расположение панелей: «Стандартная», «Широкий редактор» (дерево узкое, нижняя панель свёрнута), «Проверка» (нижняя панель развёрнута). Запоминается."/>
+                <Button hint:Hint.Key="layout.preset" x:Name="LayoutButton" Padding="10,3" FontSize="12" Click="LayoutButton_Click" Margin="0,0,8,0"/>
                 <ContentControl x:Name="SearchHost" Focusable="False"/>
             </StackPanel>
         </Grid>
@@ -120,10 +119,10 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel x:Name="StatusItems" Orientation="Horizontal"/>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <ToggleButton Style="{StaticResource ZsStatusToggle}" IsChecked="{Binding BottomPanelVisible}" ToolTip="Показать или скрыть нижнюю панель: проверка ТП, сообщения, связь с КОМПАС">
+                    <ToggleButton hint:Hint.Key="status.bottomPanel" Style="{StaticResource ZsStatusToggle}" IsChecked="{Binding BottomPanelVisible}">
                         <ui:SymbolIcon Symbol="PanelBottom20" FontSize="16"/>
                     </ToggleButton>
-                    <ToggleButton x:Name="RightToggle" Style="{StaticResource ZsStatusToggle}" IsChecked="{Binding RightPanelVisible}" ToolTip="Показать или скрыть правую панель (дополнительный предпросмотр)">
+                    <ToggleButton hint:Hint.Key="status.rightPanel" x:Name="RightToggle" Style="{StaticResource ZsStatusToggle}" IsChecked="{Binding RightPanelVisible}">
                         <ui:SymbolIcon Symbol="PanelRight24" FontSize="16"/>
                     </ToggleButton>
                 </StackPanel>

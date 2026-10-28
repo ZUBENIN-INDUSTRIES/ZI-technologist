@@ -1,4 +1,5 @@
-<UserControl x:Class="ZiTech.App.Views.Home.HomeView"
+<UserControl
+        xmlns:hint="clr-namespace:ZiTech.App.UI.Hints" x:Class="ZiTech.App.Views.Home.HomeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -19,14 +20,13 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
-                    <Button Style="{StaticResource ZsPrimaryButton}" Click="New_Click" ToolTip="Создать новый технологический процесс (Ctrl+N)">
+                    <Button hint:Hint.Key="home.new" Style="{StaticResource ZsPrimaryButton}" Click="New_Click">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="DocumentAdd24" FontSize="16" Margin="0,0,8,0"/>
                             <TextBlock Text="Создать"/>
                         </StackPanel>
                     </Button>
-                    <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Content="Открыть" Margin="8,0,0,0" Height="38" Click="Open_Click"
-                               ToolTip="Открыть ТП (Ctrl+O)"/>
+                    <ui:Button hint:Hint.Key="home.open" Icon="{ui:SymbolIcon FolderOpen24}" Content="Открыть" Margin="8,0,0,0" Height="38" Click="Open_Click"/>
                 </StackPanel>
                 <TextBlock Grid.Row="1" Text="Последние технологические процессы" Style="{StaticResource ZsSectionLabel}" FontSize="14" Margin="0,0,0,12"/>
                 <TextBlock Grid.Row="2" Text="Здесь появятся ТП, которые вы откроете или сохраните." Style="{StaticResource MutedText}"
@@ -38,8 +38,8 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource ZsTile}" Width="200" Height="132" Margin="0,0,10,10" Padding="14,12"
-                                        Tag="{Binding Path}" Click="Tile_Click" ToolTip="{Binding Path}">
+                                <Button hint:Hint.Key="home.recent" Style="{StaticResource ZsTile}" Width="200" Height="132" Margin="0,0,10,10" Padding="14,12"
+                                        Tag="{Binding Path}" Click="Tile_Click">
                                     <Button.ContextMenu>
                                         <ContextMenu>
                                             <MenuItem Header="Убрать из списка" Tag="{Binding Path}" Click="Forget_Click"/>
@@ -75,8 +75,8 @@
                     <ItemsControl ItemsSource="{Binding Folders}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource ZsRibbonButton}" Tag="{Binding Path}" Click="Folder_Click" Margin="0,0,0,4"
-                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ToolTip="Открыть файл из этой папки">
+                                <Button hint:Hint.Key="home.openFolder" Style="{StaticResource ZsRibbonButton}" Tag="{Binding Path}" Click="Folder_Click" Margin="0,0,0,4"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>

@@ -1,4 +1,5 @@
-<UserControl x:Class="ZiTech.App.Views.SourceData.AttachmentsView"
+<UserControl
+        xmlns:hint="clr-namespace:ZiTech.App.UI.Hints" x:Class="ZiTech.App.Views.SourceData.AttachmentsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -13,15 +14,15 @@
         </Grid.ColumnDefinitions>
         <DockPanel>
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
-                <Button Style="{StaticResource ZsIconButton}" Width="28" Height="28" Margin="0,0,2,0" ToolTip="Добавить файл с диска"
+                <Button hint:Hint.Key="attachments.add" Style="{StaticResource ZsIconButton}" Width="28" Height="28" Margin="0,0,2,0"
                         Command="{Binding AddCommand}">
                     <ui:SymbolIcon Symbol="Add24"/>
                 </Button>
-                <Button Style="{StaticResource ZsIconButton}" Width="28" Height="28" Margin="0,0,8,0" ToolTip="Удалить выбранный файл"
+                <Button hint:Hint.Key="attachments.remove" Style="{StaticResource ZsIconButton}" Width="28" Height="28" Margin="0,0,8,0"
                         Command="{Binding RemoveCommand}">
                     <ui:SymbolIcon Symbol="Delete24"/>
                 </Button>
-                <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" ToolTip="Открыть файл программой по умолчанию (например КОМПАС-3D)"
+                <Button hint:Hint.Key="attachments.open" Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0"
                         Command="{Binding OpenCommand}">
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Symbol="Open24" Margin="0,0,6,0"/>

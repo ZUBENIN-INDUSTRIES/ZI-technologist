@@ -1,3 +1,5 @@
+using System.Windows.Automation;
+using ZiTech.App.UI.Hints;
 using System.Windows;
 using System.Windows.Controls;
 using Wpf.Ui.Controls;
@@ -57,11 +59,12 @@ public sealed class ApplicabilityPage : UserControl
             var header = new Button
             {
                 Content = new TextBlock { Text = card.Title, TextWrapping = TextWrapping.Wrap, MaxWidth = 130, TextAlignment = TextAlignment.Center },
-                ToolTip = "Поставить или снять все операции для этой карты",
                 Margin = new Thickness(3, 0, 3, 6),
                 IsEnabled = _vm.CanEdit(card.Id),
                 VerticalAlignment = VerticalAlignment.Stretch,
             };
+            Hint.SetKey(header, "applicability.card");
+            AutomationProperties.SetName(header, card.Title);
             var id = card.Id;
             header.Click += (_, _) => _vm.ToggleColumn(id);
             Grid.SetColumn(header, c + 1);
@@ -88,6 +91,8 @@ public sealed class ApplicabilityPage : UserControl
                     Margin = new Thickness(0, 2, 0, 2),
                     MinWidth = 0,
                 };
+                Hint.SetKey(box, "applicability.cell");
+                AutomationProperties.SetName(box, $"{op.Label}: {cards[c].Title}");
                 box.Click += (_, _) => _vm.Set(cardId, opId, box.IsChecked == true);
                 Grid.SetRow(box, r + 1);
                 Grid.SetColumn(box, c + 1);

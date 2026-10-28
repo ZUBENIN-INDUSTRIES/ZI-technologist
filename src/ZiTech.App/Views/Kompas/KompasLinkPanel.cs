@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Shapes;
+using ZiTech.App.UI.Hints;
 using ZiTech.App.Shell;
 using ZiTech.App.ViewModels;
 using ZiTech.Kompas;
@@ -37,8 +38,8 @@ internal sealed class KompasLinkPanelProvider(IKompasBridge bridge, KompasContro
             Content = "Подключить",
             Margin = new Thickness(16, 0, 0, 0),
             Padding = new Thickness(12, 3, 12, 3),
-            ToolTip = "Подключиться к запущенному КОМПАС-3D или запустить его",
         };
+        Hint.SetKey(connect, "kompas.link.connect");
         connect.Click += (_, _) => kompas.ConnectAsync().Forget(shell);
         head.Children.Add(dot);
         head.Children.Add(status);

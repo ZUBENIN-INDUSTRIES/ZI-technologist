@@ -8,6 +8,7 @@ using System.Windows.Input;
 using Wpf.Ui.Controls;
 using ZiTech.App.Shell;
 using ZiTech.App.UI.Effects;
+using ZiTech.App.UI.Hints;
 using ZiTech.App.UI.Ribbon;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Document;
@@ -196,13 +197,13 @@ public partial class MainWindow : FluentWindow
                 Header = ShellLayout.Title(preset),
                 IsCheckable = true,
                 IsChecked = preset == _layout.Preset,
-                ToolTip = preset switch
-                {
-                    LayoutPreset.WideEditor => "Дерево ТП узкое, нижняя панель свёрнута — больше места редактору",
-                    LayoutPreset.Review => "Нижняя панель «Проверка ТП» развёрнута",
-                    _ => "Дерево ТП, редактор и нижняя панель обычного размера",
-                },
             };
+            Hint.SetKey(item, preset switch
+            {
+                LayoutPreset.WideEditor => "layout.wideEditor",
+                LayoutPreset.Review => "layout.review",
+                _ => "layout.standard",
+            });
             item.Click += (_, _) => { _layout.Apply(preset); UpdateLayoutButton(); };
             menu.Items.Add(item);
         }
@@ -222,9 +223,10 @@ public partial class MainWindow : FluentWindow
                 Height = 34,
                 Margin = new Thickness(0, 0, 0, 4),
                 Content = new SymbolIcon { Symbol = item.Icon, FontSize = 18 },
-                ToolTip = item.Title,
                 HorizontalAlignment = HorizontalAlignment.Center,
             };
+            if (UiHints.Get(item.Id) is not null) Hint.SetKey(button, item.Id);
+            else button.ToolTip = item.Title;   // раздел стороннего модуля без текста в hints.ru.json
             System.Windows.Automation.AutomationProperties.SetName(button, item.Title);
             System.Windows.Automation.AutomationProperties.SetAutomationId(button, item.Id);
             var provider = item;
