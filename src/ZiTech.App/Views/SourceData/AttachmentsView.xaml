@@ -39,7 +39,7 @@
             <Grid>
                 <Image Source="{Binding Preview}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
                        Visibility="{Binding HasPreview, Converter={x:Static ed:BoolToVisible.Instance}}"/>
-                <ui:SymbolIcon Symbol="Image24" FontSize="48" Foreground="{DynamicResource Zs.TextDisabled}"
+                <ui:SymbolIcon Symbol="Image24" FontSize="48" Foreground="{DynamicResource Zs.Muted}"
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                Visibility="{Binding HasPreview, Converter={x:Static local:NotVisible.Instance}}"/>
             </Grid>

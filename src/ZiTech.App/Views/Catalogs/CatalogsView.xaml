@@ -101,7 +101,7 @@
                     </DataGrid>
                     <StackPanel Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="BookOpen24" FontSize="40" Foreground="{DynamicResource Zs.TextDisabled}" Margin="0,0,0,10"/>
+                        <ui:SymbolIcon Symbol="BookOpen24" FontSize="40" Foreground="{DynamicResource Zs.Muted}" Margin="0,0,0,10"/>
                         <TextBlock Text="{Binding EmptyText}" Style="{StaticResource MutedText}" TextAlignment="Center" MaxWidth="320"/>
                     </StackPanel>
                 </Grid>

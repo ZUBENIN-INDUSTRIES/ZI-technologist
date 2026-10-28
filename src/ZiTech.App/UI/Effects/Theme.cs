@@ -1,9 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Wpf.Ui.Appearance;
+using IconElement = Wpf.Ui.Controls.IconElement;
 using Wpf.Ui.Markup;
 
 namespace ZiTech.App.UI.Effects;
@@ -191,6 +193,7 @@ public static class Theme
         if (!_fontSizeSet) r[FontSizeKey] = FontSize;
         FollowFontSizeInStyles(app);
         HookWindows();
+        FollowForegroundInIcons(r);
 
         Changed?.Invoke(null, EventArgs.Empty);
     }
@@ -215,6 +218,59 @@ public static class Theme
         _windowHook = true;
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
             new RoutedEventHandler((s, _) => { if (s is Window w) FollowFontSize(w); }));
+    }
+
+    /// <summary>
+    /// Иконки WPF-UI (<see cref="IconElement"/>) рисуют глиф вложенным <c>TextBlock</c>, а он не всегда получает
+    /// унаследованный цвет иконки: если цвет кнопки после создания иконки не менялся, глиф остаётся чёрным
+    /// по умолчанию — «чёрное на чёрном» в тёмной теме. Неявный стиль иконок (один раз) привязывает глиф
+    /// каждой загруженной иконки к её цвету. Классовый обработчик <c>Loaded</c> не годится: WPF рассылает
+    /// <c>Loaded</c> только элементам с обработчиком на экземпляре или в стиле.
+    /// </summary>
+    private static void FollowForegroundInIcons(ResourceDictionary r)
+    {
+        foreach (var type in new[] { typeof(Wpf.Ui.Controls.SymbolIcon), typeof(Wpf.Ui.Controls.FontIcon) })
+        {
+            var existing = r.Contains(type) ? r[type] as Style : null;
+            if (Chain(existing).Any(s => s.Setters.OfType<EventSetter>().Any(e => e.Event == FrameworkElement.LoadedEvent))) continue;
+            var style = new Style(type, existing);
+            style.Setters.Add(new EventSetter(FrameworkElement.LoadedEvent,
+                new RoutedEventHandler((s, _) => { if (s is IconElement icon) FollowIconForeground(icon); })));
+            r[type] = style;
+        }
+    }
+
+    /// <summary>Привязать глиф иконки к её <see cref="IconElement.Foreground"/> (повторный вызов ничего не меняет).</summary>
+    private static void FollowIconForeground(IconElement icon)
+    {
+        var glyph = Glyph(icon);
+        if (glyph is null)
+        {
+            // Глиф создаётся при первой раскладке — дождаться её.
+            icon.Dispatcher.BeginInvoke(() => { if (Glyph(icon) is { } later) Bind(icon, later); },
+                System.Windows.Threading.DispatcherPriority.Loaded);
+            return;
+        }
+        Bind(icon, glyph);
+
+        static void Bind(IconElement icon, System.Windows.Controls.TextBlock glyph)
+        {
+            if (BindingOperations.GetBinding(glyph, System.Windows.Controls.TextBlock.ForegroundProperty)?.Source == icon) return;
+            glyph.SetBinding(System.Windows.Controls.TextBlock.ForegroundProperty,
+                new Binding(nameof(IconElement.Foreground)) { Source = icon, Mode = BindingMode.OneWay });
+        }
+    }
+
+    private static System.Windows.Controls.TextBlock? Glyph(DependencyObject d)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++)
+        {
+            var c = VisualTreeHelper.GetChild(d, i);
+            if (c is System.Windows.Controls.TextBlock tb) return tb;
+            if (c is IconElement) continue;
+            if (Glyph(c) is { } found) return found;
+        }
+        return null;
     }
 
     private static void FollowFontSize(Window w)
