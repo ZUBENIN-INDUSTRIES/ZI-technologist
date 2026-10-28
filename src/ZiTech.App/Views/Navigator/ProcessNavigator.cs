@@ -141,7 +141,7 @@ internal sealed class NavTreeItem : TreeViewItem
 }
 
 /// <summary>
-/// Навигатор ТП: переключатель вида («Структура / По оборудованию / По инструменту»), панель кнопок по типу узла,
+/// Навигатор ТП: панель кнопок по типу узла,
 /// дерево с иконками, контекстным меню, клавишами (Ins, Ctrl+Del, Ctrl+C/X/V, Ctrl+↑/↓, цифровая «*») и
 /// перетаскиванием (Ctrl — копия). После правки дерево обновляется на месте: раскрытие и прокрутка сохраняются.
 /// Выбор узла пишет в <see cref="DocumentViewModel.SelectedObject"/>.
@@ -153,8 +153,8 @@ public sealed class ProcessNavigator : Grid, IDisposable
     private readonly IDialogService _dialogs;
     private readonly NodeClipboard _clipboard;
     private readonly TreeView _tree = new();
-    private readonly Button _modeButton;
-    private NavigatorMode _mode = NavigatorMode.ByOrder;
+    private readonly HashSet<string> _expandedGroups = new(StringComparer.Ordinal);
+    private readonly FrameworkElement _empty;
     private readonly Dictionary<string, NavTreeItem> _items = new(StringComparer.Ordinal);
     private readonly Button _addButton, _upButton, _downButton, _deleteButton;
     private bool _rebuildPending, _syncing;
@@ -175,21 +175,9 @@ public sealed class ProcessNavigator : Grid, IDisposable
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // ── Заголовок «Дерево ТП» и «Вид: … ▾» ──
+        // ── Заголовок «Дерево ТП» ──
         var head = new DockPanel { Height = 36, Margin = new Thickness(0, 0, 0, 0) };
         var title = new TextBlock { Text = "Дерево ТП", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
-        _modeButton = new Button
-        {
-            Content = ModeTitle(_mode),
-            Padding = new Thickness(8, 2, 8, 2),
-            FontSize = 12,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Hint.SetKey(_modeButton, "tree.mode");
-        System.Windows.Automation.AutomationProperties.SetName(_modeButton, "Вид дерева");
-        _modeButton.Click += (_, _) => OpenModeMenu();
-        DockPanel.SetDock(_modeButton, Dock.Right);
-        head.Children.Add(_modeButton);
         head.Children.Add(title);
         Children.Add(head);
 
@@ -217,6 +205,11 @@ public sealed class ProcessNavigator : Grid, IDisposable
         _tree.AllowDrop = true;
         SetRow(_tree, 2);
         Children.Add(_tree);
+        _empty = EmptyState();
+        SetRow(_empty, 2);
+        Children.Add(_empty);
+        _tree.AddHandler(TreeViewItem.ExpandedEvent, new RoutedEventHandler((_, e) => TrackGroup(e.OriginalSource, true)));
+        _tree.AddHandler(TreeViewItem.CollapsedEvent, new RoutedEventHandler((_, e) => TrackGroup(e.OriginalSource, false)));
         _tree.SelectedItemChanged += OnTreeSelectionChanged;
         _tree.PreviewMouseRightButtonDown += OnRightButtonDown;
         _tree.ContextMenuOpening += OnContextMenuOpening;
@@ -237,48 +230,39 @@ public sealed class ProcessNavigator : Grid, IDisposable
 
     private ProcessActions Actions => new(_doc, _dialogs, _clipboard, _advisor, _standard);
 
+    private void TrackGroup(object source, bool expanded)
+    {
+        if (source is not NavTreeItem { Kind: NavItemKind.Group } g) return;
+        if (expanded) _expandedGroups.Add(g.Key); else _expandedGroups.Remove(g.Key);
+    }
+
+    /// <summary>Пустой ТП: «Операций пока нет» и кнопка «+ Операция» под корнем дерева.</summary>
+    private FrameworkElement EmptyState()
+    {
+        var text = new TextBlock { Text = "Операций пока нет.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        text.SetResourceReference(TextBlock.ForegroundProperty, "Zs.TextSecondary");
+        var add = new Button
+        {
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children =
+                {
+                    new SymbolIcon { Symbol = SymbolRegular.Add16, FontSize = 14, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = "Операция", VerticalAlignment = VerticalAlignment.Center },
+                },
+            },
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Padding = new Thickness(12, 4, 12, 4),
+        };
+        Hint.SetKey(add, "navigator.empty.addOperation");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(add, "navigator.empty.addOperation");
+        add.Click += (_, _) => Actions.Add(NodeKind.Operation);
+        return new StackPanel { Margin = new Thickness(24, 40, 8, 0), VerticalAlignment = VerticalAlignment.Top, Children = { text, add } };
+    }
+
     /// <summary>Элементы дерева (для проверок).</summary>
     internal IEnumerable<NavTreeItem> Items() => _items.Values;
-
-    private NavigatorMode Mode => _mode;
-
-    /// <summary>Вид дерева («порядок операций», «по ресурсам», «по инструменту»).</summary>
-    public NavigatorMode ViewMode
-    {
-        get => _mode;
-        set
-        {
-            if (_mode == value) return;
-            _mode = value;
-            _modeButton.Content = ModeTitle(value);
-            RebuildNow();
-        }
-    }
-
-    private static string ModeTitle(NavigatorMode m) => m switch
-    {
-        NavigatorMode.ByResources => "Вид: по ресурсам ▾",
-        NavigatorMode.ByTooling => "Вид: по инструменту ▾",
-        _ => "Вид: порядок операций ▾",
-    };
-
-    private void OpenModeMenu()
-    {
-        var menu = new ContextMenu { PlacementTarget = _modeButton, Placement = PlacementMode.Bottom };
-        foreach (var (mode, text, tip) in new[]
-        {
-            (NavigatorMode.ByOrder, "Порядок операций", "Операции и переходы по порядку, ресурсы — под операцией"),
-            (NavigatorMode.ByResources, "По ресурсам (оборудованию)", "Операции, сгруппированные по оборудованию"),
-            (NavigatorMode.ByTooling, "По инструменту", "Переходы, сгруппированные по оснастке"),
-        })
-        {
-            var m = new MenuItem { Header = text, IsCheckable = true, IsChecked = _mode == mode };
-            Hint.SetKey(m, mode switch { NavigatorMode.ByResources => "tree.mode.byResources", NavigatorMode.ByTooling => "tree.mode.byTooling", _ => "tree.mode.byOrder" });
-            m.Click += (_, _) => ViewMode = mode;
-            menu.Items.Add(m);
-        }
-        menu.IsOpen = true;
-    }
 
     /// <summary>Легенда под деревом: «добавлено / готово / неполно / ошибка».</summary>
     private static FrameworkElement Legend()
@@ -339,7 +323,7 @@ public sealed class ProcessNavigator : Grid, IDisposable
         try
         {
             var marks = new NavigatorMarks(NodeStatuses.From(_doc.Process, ProcessValidator.Validate(_doc.Process)), SessionMarks.For(_doc).IsNew);
-            var model = NavigatorTree.Build(_doc.Process, _doc.Title, Mode, marks);
+            var model = NavigatorTree.Build(_doc.Process, _doc.Title, marks);
             var used = new HashSet<string>(StringComparer.Ordinal);
             var desired = new List<(ItemsControl Parent, List<NavTreeItem> Children)>();
             var root = Materialize(model, used, desired);
@@ -359,10 +343,11 @@ public sealed class ProcessNavigator : Grid, IDisposable
             foreach (var key in _items.Keys.Where(k => !used.Contains(k)).ToList()) _items.Remove(key);
             // Выбранный ресурс удалён (или отменено его добавление) — вернуться к корню.
             if (_doc.SelectedObject is Equipment or Worker or Tooling or MaterialRow
-                && Mode == NavigatorMode.ByOrder && !_items.Values.Any(i => ReferenceEquals(i.Target, _doc.SelectedObject)))
+                && !_items.Values.Any(i => ReferenceEquals(i.Target, _doc.SelectedObject)))
                 _doc.SelectedObject = _doc.Process;
             SyncSelection();
             UpdateButtons();
+            _empty.Visibility = _doc.Process.Operations().Any() ? Visibility.Collapsed : Visibility.Visible;
         }
         finally { _syncing = false; }
     }
@@ -371,7 +356,11 @@ public sealed class ProcessNavigator : Grid, IDisposable
     {
         used.Add(item.Key);
         if (_items.TryGetValue(item.Key, out var tvi)) tvi.Update(item);
-        else _items[item.Key] = tvi = new NavTreeItem(item);
+        else
+        {
+            _items[item.Key] = tvi = new NavTreeItem(item);
+            if (item.Kind == NavItemKind.Group && _expandedGroups.Contains(item.Key)) tvi.IsExpanded = true;
+        }
         desired.Add((tvi, item.Children.Select(c => Materialize(c, used, desired)).ToList()));
         return tvi;
     }
@@ -389,7 +378,7 @@ public sealed class ProcessNavigator : Grid, IDisposable
     {
         var target = _doc.SelectedObject;
         if (_tree.SelectedItem is NavTreeItem { Target: { } cur } && ReferenceEquals(cur, target)) return;
-        var item = _items.Values.FirstOrDefault(i => ReferenceEquals(i.Target, target) && i.Kind is not (NavItemKind.Resources or NavItemKind.SourceData));
+        var item = _items.Values.FirstOrDefault(i => ReferenceEquals(i.Target, target) && i.Kind is not (NavItemKind.Resources or NavItemKind.SourceData or NavItemKind.Group));
         if (item is null) return;
         for (var p = item.Parent as NavTreeItem; p is not null; p = p.Parent as NavTreeItem) p.IsExpanded = true;
         item.IsSelected = true;
@@ -549,6 +538,7 @@ public sealed class ProcessNavigator : Grid, IDisposable
         e.Handled = e.Key switch
         {
             Key.Insert when !ctrl => Run(a.AddByContext),
+            Key.Delete when _tree.SelectedItem is NavTreeItem { Kind: NavItemKind.Group } => true,   // группа — не объект: Del не удаляет операцию
             Key.Delete when a.SelectedResource is not null => Run(a.DeleteResource),
             Key.Delete => Run(a.Delete),
             Key.C when ctrl => Run(a.Copy),
@@ -573,8 +563,8 @@ public sealed class ProcessNavigator : Grid, IDisposable
 
     private void OnTreeMouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _dragItem is not { Target: ProcessNode node } || Mode != NavigatorMode.Structure
-            || _dragItem.Kind is NavItemKind.Resources or NavItemKind.Equipment or NavItemKind.Worker or NavItemKind.Tooling or NavItemKind.Material or NavItemKind.SourceData || _doc.IsReadOnly)
+        if (e.LeftButton != MouseButtonState.Pressed || _dragItem is not { Target: ProcessNode node } 
+            || _dragItem.Kind is NavItemKind.Group or NavItemKind.Resources or NavItemKind.Equipment or NavItemKind.Worker or NavItemKind.Tooling or NavItemKind.Material or NavItemKind.SourceData || _doc.IsReadOnly)
             return;
         var pos = e.GetPosition(_tree);
         if (Math.Abs(pos.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance

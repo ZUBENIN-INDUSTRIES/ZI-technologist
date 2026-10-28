@@ -4,16 +4,6 @@ using ZiTech.Core.Text;
 
 namespace ZiTech.App.Views.Navigator;
 
-/// <summary>Вид навигатора (переключатель над деревом).</summary>
-public enum NavigatorMode
-{
-    Structure, ByEquipment, ByTooling,
-    /// <summary>«Вид: порядок операций» — то же, что <see cref="Structure"/>.</summary>
-    ByOrder = Structure,
-    /// <summary>«Вид: по ресурсам» — операции, сгруппированные по оборудованию.</summary>
-    ByResources = ByEquipment,
-}
-
 /// <summary>Готовность узла по проверке ТП (значок справа в строке дерева).</summary>
 public enum NodeStatus { None, Ok, Incomplete, Error }
 
@@ -91,11 +81,11 @@ public enum NavItemKind { Root, Instruction, Operation, Step, Comment, Resources
 
 /// <summary>
 /// Элемент дерева навигатора без WPF: ключ (для сохранения раскрытия и выделения), подпись и объект,
-/// который выбирается в редакторе (<see cref="TechProcess"/> или <see cref="ProcessNode"/>; у групп — null).
+/// который выбирается в редакторе (<see cref="TechProcess"/> или <see cref="ProcessNode"/>; у группы «Ресурсы» — операция).
 /// </summary>
 public sealed record NavItem(string Key, NavItemKind Kind, string Label, object? Target, IReadOnlyList<NavItem> Children)
 {
-    /// <summary>Раскрыт при первом показе (ресурсы операции — свёрнуты).</summary>
+    /// <summary>Раскрыт при первом показе (группа «Ресурсы» — свёрнута).</summary>
     public bool ExpandedByDefault { get; init; } = true;
 
     /// <summary>Значок готовности (операции и переходы).</summary>
@@ -110,14 +100,11 @@ public static class NavigatorTree
 {
     private const int ShortLength = 60;
 
-    public static NavItem Build(TechProcess p, string rootTitle, NavigatorMode mode, NavigatorMarks? marks = null) => mode switch
-    {
-        NavigatorMode.ByEquipment => new NavItem("root", NavItemKind.Root, rootTitle, p,
-            ProcessGrouping.ByEquipment(p).Select(g => Group(g, n => Label(n), marks)).ToList()),
-        NavigatorMode.ByTooling => new NavItem("root", NavItemKind.Root, rootTitle, p,
-            ProcessGrouping.ByTooling(p).Select(g => Group(g, n => QualifiedLabel(p, n), marks)).ToList()),
-        _ => StructureRoot(p, rootTitle, marks),
-    };
+    /// <summary>Дерево по порядку операций; ресурсы операции — в свёрнутой группе «Ресурсы · N» перед переходами.</summary>
+    public static NavItem Build(TechProcess p, string rootTitle, NavigatorMarks? marks = null) => StructureRoot(p, rootTitle, marks);
+
+    /// <summary>Ключ группы ресурсов операции.</summary>
+    public static string ResourcesKey(Operation op) => "resources:" + op.Id;
 
     /// <summary>Подпись узла: «005 Токарная», «1. Точить поверхность…», текст комментария или ТИ.</summary>
     public static string Label(ProcessNode n) => n switch
@@ -130,14 +117,6 @@ public static class NavigatorTree
         TechInstruction ti => Short(ti.Text) is { Length: > 0 } t ? t : "Технологическая инструкция",
         _ => n.GetType().Name,
     };
-
-    /// <summary>Подпись перехода с номером операции («005 / 1. Точить…») — для вида «По инструменту».</summary>
-    public static string QualifiedLabel(TechProcess p, ProcessNode n)
-    {
-        if (n is Step && p.Locate(n.Id) is { Parent: Operation op } && op.Number.Trim().Length > 0)
-            return $"{op.Number.Trim()} / {Label(n)}";
-        return Label(n);
-    }
 
     private static NavItem StructureRoot(TechProcess p, string rootTitle, NavigatorMarks? marks)
     {
@@ -157,9 +136,12 @@ public static class NavigatorTree
         var children = new List<NavItem>();
         if (n is Operation op)
         {
-            children.AddRange(op.Equipment.Select(e => Resource(e, e.Id, NavItemKind.Equipment, marks)));
-            children.AddRange(op.Workers.Select(w => Resource(w, w.Id, NavItemKind.Worker, marks)));
-            children.AddRange(op.Tooling.Select(t => Resource(t, t.Id, NavItemKind.Tooling, marks)));
+            var resources = new List<NavItem>();
+            resources.AddRange(op.Equipment.Select(e => Resource(e, e.Id, NavItemKind.Equipment, marks)));
+            resources.AddRange(op.Workers.Select(w => Resource(w, w.Id, NavItemKind.Worker, marks)));
+            resources.AddRange(op.Tooling.Select(t => Resource(t, t.Id, NavItemKind.Tooling, marks)));
+            if (resources.Count > 0)
+                children.Add(new NavItem(ResourcesKey(op), NavItemKind.Group, $"Ресурсы · {resources.Count}", op, resources) { ExpandedByDefault = false });
         }
         if (n is Step st)
             children.AddRange(st.Tooling.Select(t => Resource(t, t.Id, NavItemKind.Tooling, marks)));
@@ -198,14 +180,6 @@ public static class NavigatorTree
 
     private static NavItem Resource(object item, Guid id, NavItemKind kind, NavigatorMarks? marks) =>
         new("item:" + id, kind, ResourceLabel(item), item, []) { IsNew = marks?.IsNew(id) ?? false };
-
-    private static NavItem Group(NodeGroup g, Func<ProcessNode, string> label, NavigatorMarks? marks) =>
-        new("group:" + g.Title, NavItemKind.Group, $"{g.Title} ({g.Nodes.Count})", null,
-            g.Nodes.Select(n => new NavItem($"{g.Title}|{n.Id}", n is Step ? NavItemKind.Step : NavItemKind.Operation, label(n), n, [])
-            {
-                Status = marks?.Status.GetValueOrDefault(n.Id, NodeStatus.None) ?? NodeStatus.None,
-                IsNew = marks?.IsNew(n.Id) ?? false,
-            }).ToList());
 
     private static string Join(string a, string b) => a.Trim().Length > 0 ? $"{a.Trim()} {b}" : b;
 

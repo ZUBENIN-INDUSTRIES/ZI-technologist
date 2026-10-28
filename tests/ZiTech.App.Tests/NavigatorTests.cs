@@ -54,17 +54,23 @@ public sealed class NavigatorTests : IDisposable
         var op = new Operation { Number = "005", Name = "Токарная", Equipment = { machine }, Workers = { worker }, Children = { step } };
         p.Children.AddRange([new TechInstruction { Text = new RichText("ИОТ-1") }, op]);
 
-        var root = NavigatorTree.Build(p, "АБВГ.01", NavigatorMode.ByOrder);
+        var root = NavigatorTree.Build(p, "АБВГ.01");
         Assert.Equal("АБВГ.01", root.Label);
         Assert.Equal([NavItemKind.Instruction, NavItemKind.Operation], root.Children.Select(c => c.Kind));
         var opItem = root.Children[1];
         Assert.Equal("005 Токарная", opItem.Label);
-        Assert.Equal([NavItemKind.Equipment, NavItemKind.Worker, NavItemKind.Step], opItem.Children.Select(c => c.Kind));
-        Assert.Same(machine, opItem.Children[0].Target);                 // выбор узла ресурса — сам ресурс
-        Assert.Same(worker, opItem.Children[1].Target);
-        Assert.Equal("Станок 16К20", opItem.Children[0].Label);
-        Assert.Equal("Токарь, 4 р.", opItem.Children[1].Label);
-        var stepItem = opItem.Children[2];
+        Assert.Equal([NavItemKind.Group, NavItemKind.Step], opItem.Children.Select(c => c.Kind));
+        var group = opItem.Children[0];
+        Assert.Equal("resources:" + op.Id, group.Key);
+        Assert.Equal("Ресурсы · 2", group.Label);
+        Assert.False(group.ExpandedByDefault);
+        Assert.Same(op, group.Target);                                   // выбор группы — операция
+        Assert.Equal([NavItemKind.Equipment, NavItemKind.Worker], group.Children.Select(c => c.Kind));
+        Assert.Same(machine, group.Children[0].Target);                  // выбор узла ресурса — сам ресурс
+        Assert.Same(worker, group.Children[1].Target);
+        Assert.Equal("Станок 16К20", group.Children[0].Label);
+        Assert.Equal("Токарь, 4 р.", group.Children[1].Label);
+        var stepItem = opItem.Children[1];
         Assert.StartsWith("1. Точить поверхность ", stepItem.Label);
         Assert.EndsWith("…", stepItem.Label);
         var toolItem = Assert.Single(stepItem.Children);
@@ -78,7 +84,7 @@ public sealed class NavigatorTests : IDisposable
         var p = TechProcess.CreateNew();
         var row = new MaterialRow { Name = "Сталь 40Х", Standard = "ГОСТ 4543-2016" };
         p.Source.Materials.Add(row);
-        var root = NavigatorTree.Build(p, "ТП", NavigatorMode.ByOrder);
+        var root = NavigatorTree.Build(p, "ТП");
         var source = root.Children[0];
         Assert.Equal(NavItemKind.SourceData, source.Kind);
         Assert.Equal("Исходные данные", source.Label);
@@ -86,18 +92,6 @@ public sealed class NavigatorTests : IDisposable
         Assert.Equal(NavItemKind.Material, mat.Kind);
         Assert.Same(row, mat.Target);
         Assert.Equal("Сталь 40Х ГОСТ 4543-2016", mat.Label);
-    }
-
-    [Fact]
-    public void By_resources_view_groups_operations_by_equipment()
-    {
-        var p = TechProcess.CreateNew();
-        p.Children.Add(new Operation { Number = "005", Name = "Токарная", Equipment = { new Equipment { Name = "Станок", Model = "16К20" } } });
-        p.Children.Add(new Operation { Number = "010", Name = "Токарная", Equipment = { new Equipment { Name = "Станок", Model = "16К20" } } });
-        var byRes = NavigatorTree.Build(p, "ТП", NavigatorMode.ByResources);
-        var group = Assert.Single(byRes.Children);
-        Assert.Equal("Станок 16К20 (2)", group.Label);
-        Assert.Equal(["005 Токарная", "010 Токарная"], group.Children.Select(c => c.Label));
     }
 
     [Fact]
@@ -126,7 +120,7 @@ public sealed class NavigatorTests : IDisposable
         Assert.Equal(NodeStatus.Ok, status[good.Id]);                     // «информация» не портит готовность
         Assert.Equal(NodeStatus.Ok, status[ok.Id]);
 
-        var root = NavigatorTree.Build(p, "ТП", NavigatorMode.ByOrder, new NavigatorMarks(status, _ => false));
+        var root = NavigatorTree.Build(p, "ТП", new NavigatorMarks(status, _ => false));
         Assert.Equal(NodeStatus.Error, root.Children[0].Status);
         Assert.Equal(NodeStatus.Incomplete, root.Children[0].Children[0].Status);
         Assert.Equal(NodeStatus.None, root.Status);
@@ -151,10 +145,27 @@ public sealed class NavigatorTests : IDisposable
         Assert.True(marks.IsNew(machine.Id));
         Assert.Equal(2, marks.AddedCount(doc.Process));
 
-        var root = NavigatorTree.Build(doc.Process, "ТП", NavigatorMode.ByOrder, new NavigatorMarks(new Dictionary<Guid, NodeStatus>(), marks.IsNew));
+        var root = NavigatorTree.Build(doc.Process, "ТП", new NavigatorMarks(new Dictionary<Guid, NodeStatus>(), marks.IsNew));
         Assert.False(root.Children[0].IsNew);
         Assert.True(root.Children[1].IsNew);
-        Assert.True(root.Children[1].Children[0].IsNew);
+        Assert.True(root.Children[1].Children[0].Children[0].IsNew);     // станок внутри группы «Ресурсы»
+    }
+
+    [Fact]
+    public void Operation_without_resources_has_no_resources_group_and_counts_all_three_kinds()
+    {
+        var p = TechProcess.CreateNew();
+        p.Children.Add(new Operation { Number = "005", Name = "Пустая", Children = { new Step { Number = "1" } } });
+        p.Children.Add(new Operation
+        {
+            Number = "010", Name = "Полная",
+            Equipment = { new Equipment { Name = "Станок" } },
+            Workers = { new Worker { Profession = "Токарь" }, new Worker { Profession = "Наладчик" } },
+            Tooling = { new Tooling { Name = "Тиски" } },
+        });
+        var root = NavigatorTree.Build(p, "ТП");
+        Assert.Equal([NavItemKind.Step], root.Children[0].Children.Select(c => c.Kind));
+        Assert.Equal("Ресурсы · 4", root.Children[1].Children[0].Label);
     }
 
     [Fact]
