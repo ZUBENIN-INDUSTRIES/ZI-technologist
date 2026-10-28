@@ -1,3 +1,4 @@
+using ZiTech.Core.Calc;
 using ZiTech.Core.Model;
 using ZiTech.Core.Text;
 using ZiTech.Documents.Layout;
@@ -67,7 +68,7 @@ internal sealed class OperationCardForm : GostForm
             w.Field(g.Field("material"), CardData.MaterialText(m));
             w.Field(g.Field("hardness"), m.Hardness);
             w.Field(g.Field("ev"), m.Unit);
-            w.Field(g.Field("profile"), CardData.Join(m.BlankCode, m.BlankSize));
+            w.Field(g.Field("profile"), BlankAdvisor.BlankLine(m));
             w.Field(g.Field("mz"), CardText.Num(m.BlankMass));
         }
         w.Field(g.Field("md"), CardText.Num(p.Source.Part.Mass));

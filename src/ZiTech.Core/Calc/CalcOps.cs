@@ -17,7 +17,7 @@ public static class CalcOps
     {
         var edited = Copy(row);
         change(edited);
-        BlankCalculator.Compute(edited, part);
+        Recalculate(row, part, edited, part);
         var parts = Diff(row, edited);
         return parts.Length == 0 ? null : ProcessOps.Composite("Материал", parts);
     }
@@ -34,7 +34,7 @@ public static class CalcOps
         foreach (var row in p.Source.Materials)
         {
             var edited = Copy(row);
-            BlankCalculator.Compute(edited, part);
+            Recalculate(row, p.Source.Part, edited, part);
             parts.AddRange(Diff(row, edited));
         }
         return ProcessOps.Composite("Сведения о ДСЕ", parts.ToArray());
@@ -47,6 +47,26 @@ public static class CalcOps
     /// <summary>Норма: пусто или 0 возвращает расчёт.</summary>
     public static IEditCommand SetNorm(TimeNorm norm, string property, double? value) =>
         ProcessOps.SetProperty(norm, property, value is null or 0 ? null : value);
+
+    /// <summary>
+    /// Пересчёт правленой копии: длина заготовки (если не ручная) по размерам детали, затем масса, норма и КИМ.
+    /// Длина, введённая раньше флага (не равная расчётной), считается ручной и не перетирается.
+    /// </summary>
+    private static void Recalculate(MaterialRow original, PartInfo originalPart, MaterialRow edited, PartInfo part)
+    {
+        if (edited.BlankLengthManual == original.BlankLengthManual)
+        {
+            if (edited.BlankLength != original.BlankLength) edited.BlankLengthManual = edited.BlankLength is not null;
+            else if (!original.BlankLengthManual && original.BlankLength is not null && BlankAdvisor.IsRolled(original.Shape)
+                     && original.BlankLength != AutoLength(original, originalPart))
+                edited.BlankLengthManual = true;
+        }
+        if (!edited.BlankLengthManual && BlankAdvisor.IsRolled(edited.Shape)) edited.BlankLength = AutoLength(edited, part);
+        BlankCalculator.Compute(edited, part);
+    }
+
+    private static double? AutoLength(MaterialRow row, PartInfo part) =>
+        BlankAdvisor.IsRolled(row.Shape) ? BlankAdvisor.SuggestLength(part, BlankAdvisor.AllowanceFor(row.Shape, part)) : null;
 
     private static IEditCommand[] Diff<T>(T target, T edited) where T : class =>
         typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)

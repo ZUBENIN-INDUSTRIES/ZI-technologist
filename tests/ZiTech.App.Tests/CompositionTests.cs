@@ -29,7 +29,6 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<IShell>(new FakeShellStub());
         services.AddSingleton<ICatalogPicker>(new FakeCatalogPicker(null));
-        services.AddSingleton<ICatalogSuggest>(new ListSuggest());
         services.AddAttributes();
         ZiTech.App.Views.Navigator.NavigatorModule.AddNavigator(services);
         services.AddCalcUi();
@@ -165,16 +164,5 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
         yield return root;
         for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
             foreach (var d in Descendants(System.Windows.Media.VisualTreeHelper.GetChild(root, i))) yield return d;
-    }
-
-    private sealed class ListSuggest : ICatalogSuggest
-    {
-        public IReadOnlyList<string> Suggest(CatalogKind kind, string text, IEnumerable<string>? fromProcess = null, int limit = 10) =>
-            kind == CatalogKind.Equipment ? ["Станок из справочника"] : ["Инструмент из справочника"];
-
-        public IDisposable Attach(System.Windows.Controls.TextBox box, CatalogKind kind, Func<IEnumerable<string>>? fromProcess = null,
-            Action<CatalogItem>? picked = null) => new Nop();
-
-        private sealed class Nop : IDisposable { public void Dispose() { } }
     }
 }

@@ -117,15 +117,13 @@ public sealed class CatalogsUiTests : IDisposable
     }
 
     [Fact]
-    public void Picker_and_suggest_services_are_registered_and_suggest_uses_catalog_and_process_values()
+    public void Picker_service_is_registered()
     {
         var services = new ServiceCollection();
         App.ConfigureServices(services, Path.Combine(_dir, "settings.json"));
         services.AddSingleton<ICatalogStore>(_store);   // не трогать настоящий %AppData%
         using var sp = services.BuildServiceProvider();
         Assert.NotNull(sp.GetRequiredService<ICatalogPicker>());
-        var suggest = sp.GetRequiredService<ICatalogSuggest>();
-        Assert.Equal(["Сталь 20"], suggest.Suggest(CatalogKind.Material, "ст", ["Сталь 20"]));
     }
 
     [Fact]

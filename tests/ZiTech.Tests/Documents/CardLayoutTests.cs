@@ -86,6 +86,18 @@ public sealed class CardLayoutTests
     }
 
     [Fact]
+    public void OperationCard_blank_profile_is_the_assembled_blank_line()
+    {
+        var (p, _) = DocTestData.Process(1, 1, sketches: false);
+        var m = p.Source.Materials[0];
+        m.Shape = BlankShape.Round;
+        m.BlankSize = "50";
+        m.BlankStandard = "ГОСТ 2590-2006";
+        var ok = FormCatalog.Get(FormIds.OperationCard).Layout(p, DocTestData.Card(p, FormIds.OperationCard), DocTestData.Context()).Single();
+        Assert.Contains(ok.Items.OfType<PText>().Select(t => t.Text), t => t == "Круг 50 ГОСТ 2590-2006");
+    }
+
+    [Fact]
     public void AllForms_FrameCentered_WithMarginsOf3mm_CaptionAtRightAboveFrame()
     {
         var (p, a) = DocTestData.Process(2, 15);

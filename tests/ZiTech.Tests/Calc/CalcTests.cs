@@ -210,6 +210,29 @@ public class BlankCalculatorTests
     }
 
     [Fact]
+    public void Square_strip_and_pipe_masses()
+    {
+        var sq = new MaterialRow { Shape = BlankShape.Square, BlankSize = "20", BlankLength = 1000, Density = 7850 };
+        BlankCalculator.Compute(sq, new PartInfo());
+        Assert.Equal(0.02 * 0.02 * 1.0 * 7850, sq.BlankMass!.Value, 4);          // 3,14 кг
+
+        var strip = new MaterialRow { Shape = BlankShape.Strip, BlankSize = "10×40", BlankLength = 500, Density = 7850 };
+        BlankCalculator.Compute(strip, new PartInfo());
+        Assert.Equal(0.010 * 0.040 * 0.5 * 7850, strip.BlankMass!.Value, 4);      // 1,57 кг
+
+        // труба 60×5: площадь π/4·(60² − 50²) мм²
+        var pipe = new MaterialRow { Shape = BlankShape.Pipe, BlankSize = "60×5", BlankLength = 1000, Density = 7850 };
+        BlankCalculator.Compute(pipe, new PartInfo());
+        var expected = Math.PI / 4 * (0.060 * 0.060 - 0.050 * 0.050) * 1.0 * 7850;
+        Assert.Equal(expected, pipe.BlankMass!.Value, 4);
+
+        // стенка отдельным полем
+        var pipe2 = new MaterialRow { Shape = BlankShape.Pipe, BlankSize = "60", PipeWall = 5, BlankLength = 1000, Density = 7850 };
+        BlankCalculator.Compute(pipe2, new PartInfo());
+        Assert.Equal(expected, pipe2.BlankMass!.Value, 4);
+    }
+
+    [Fact]
     public void Kim_is_part_mass_times_norm_unit_over_rate_for_unit_100()
     {
         // D01: ЕН = 100 деталей; норма = 10 кг × 100 = 1000 кг; КИМ = 4 кг × 100 / 1000 кг = 0,4.

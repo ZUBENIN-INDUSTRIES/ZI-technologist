@@ -25,6 +25,81 @@ public class CalcOpsTests
         Assert.Null(row.Kim);
     }
 
+    private static (TechProcess P, MaterialRow Row, EditHistory H) AutoRow()
+    {
+        var p = TechProcess.CreateNew();
+        p.Source.Part.Height = 30;
+        p.Source.Part.Length = 100;
+        p.Source.Part.Mass = 0.5;
+        var row = new MaterialRow { Shape = BlankShape.Round, BlankSize = "33", Density = 7850 };
+        p.Source.Materials.Add(row);
+        return (p, row, new EditHistory(p));
+    }
+
+    [Fact]
+    public void Length_is_set_automatically_and_mass_norm_kim_follow_in_one_undo_step()
+    {
+        var (p, row, h) = AutoRow();
+
+        h.Execute(CalcOps.EditMaterial(row, p.Source.Part, r => r.BlankSize = "34")!);
+
+        // 100 + 2·2 + 3 = 107 мм; круг Ø34
+        Assert.Equal(107, row.BlankLength);
+        Assert.False(row.BlankLengthManual);
+        var mass = Math.PI * 0.017 * 0.017 * 0.107 * 7850;
+        Assert.Equal(mass, row.BlankMass!.Value, 4);
+        Assert.Equal(mass, row.Rate!.Value, 4);
+        Assert.Equal(0.5 / mass, row.Kim!.Value, 4);
+        h.Undo();
+        Assert.Equal(("33", (double?)null, (double?)null), (row.BlankSize, row.BlankLength, row.BlankMass));
+    }
+
+    [Fact]
+    public void Manual_length_sets_the_flag_survives_part_edit_and_clearing_it_restores_auto()
+    {
+        var (p, row, h) = AutoRow();
+        h.Execute(CalcOps.EditMaterial(row, p.Source.Part, r => r.BlankLength = 200)!);
+        Assert.True(row.BlankLengthManual);
+
+        h.Execute(CalcOps.EditPart(p, part => part.Length = 150)!);
+        Assert.Equal(200, row.BlankLength);
+
+        h.Execute(CalcOps.EditMaterial(row, p.Source.Part, r => r.BlankLength = null)!);
+        Assert.False(row.BlankLengthManual);
+        Assert.Equal(157, row.BlankLength);   // 150 + 4 + 3
+    }
+
+    [Fact]
+    public void Part_dimension_edit_recalculates_auto_length_and_kim()
+    {
+        var (p, row, h) = AutoRow();
+        h.Execute(CalcOps.EditMaterial(row, p.Source.Part, _ => { })!);
+        Assert.Equal(107, row.BlankLength);
+
+        h.Execute(CalcOps.EditPart(p, part => part.Length = 200)!);
+
+        Assert.Equal(207, row.BlankLength);
+        Assert.Equal(0.5 / (Math.PI * 0.0165 * 0.0165 * 0.207 * 7850), row.Kim!.Value, 4);
+        h.Undo();
+        Assert.Equal(107, row.BlankLength);
+    }
+
+    [Fact]
+    public void Length_typed_before_the_flag_existed_is_not_overwritten()
+    {
+        var p = TechProcess.CreateNew();
+        p.Source.Part.Height = 30;
+        p.Source.Part.Length = 100;
+        var row = new MaterialRow { Shape = BlankShape.Round, BlankSize = "33", BlankLength = 500, Density = 7850 };
+        p.Source.Materials.Add(row);
+
+        var h = new EditHistory(p);
+        h.Execute(CalcOps.EditMaterial(row, p.Source.Part, r => r.Name = "Сталь 45")!);
+
+        Assert.Equal(500, row.BlankLength);
+        Assert.True(row.BlankLengthManual);
+    }
+
     [Fact]
     public void Editing_part_mass_updates_kim_of_every_material()
     {

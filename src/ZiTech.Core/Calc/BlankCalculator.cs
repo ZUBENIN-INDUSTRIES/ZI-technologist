@@ -6,7 +6,7 @@ namespace ZiTech.Core.Calc;
 
 /// <summary>
 /// Расчёт заготовки. Масса проката по размерам: круг — π·D²/4·L, шестигранник — (√3/2)·S²·L,
-/// лист — T·B·L (размер «T×B», длина — отдельным полем); поковка и отливка — масса вручную.
+/// квадрат — a²·L, лист и полоса — T·B·L (размер «T×B», длина — отдельным полем), труба — π/4·(D²−(D−2s)²)·L; поковка и отливка — масса вручную.
 /// Плотность, кг/м³ (по умолчанию сталь, 7850). Норма = масса заготовки × ЕН, КИМ = масса детали × ЕН / норма (D01).
 /// Размеры — в мм, длина заготовки — в мм.
 /// </summary>
@@ -43,11 +43,22 @@ public static class BlankCalculator
         {
             BlankShape.Round when nums.Count >= 1 && nums[0] > 0 => Math.PI * nums[0] * nums[0] / 4,
             BlankShape.Hexagon when nums.Count >= 1 && nums[0] > 0 => Math.Sqrt(3) / 2 * nums[0] * nums[0],
-            BlankShape.Sheet when nums.Count >= 2 && nums[0] > 0 && nums[1] > 0 => nums[0] * nums[1],
+            BlankShape.Square when nums.Count >= 1 && nums[0] > 0 => nums[0] * nums[0],
+            BlankShape.Sheet or BlankShape.Strip when nums.Count >= 2 && nums[0] > 0 && nums[1] > 0 => nums[0] * nums[1],
+            BlankShape.Pipe => PipeArea(r, nums),
             _ => null,
         };
         if (areaMm2 is not { } a) return null;
         return a * length.Value * 1e-9 * density;
+    }
+
+    /// <summary>Сечение трубы π/4·(D² − (D − 2s)²); стенка — вторым числом размера «D×s» или <see cref="MaterialRow.PipeWall"/>.</summary>
+    private static double? PipeArea(MaterialRow r, List<double> nums)
+    {
+        if (nums.Count < 1 || nums[0] <= 0) return null;
+        var wall = nums.Count >= 2 ? nums[1] : r.PipeWall ?? 0;
+        var d = nums[0];
+        return wall > 0 && wall * 2 < d ? Math.PI / 4 * (d * d - (d - 2 * wall) * (d - 2 * wall)) : null;
     }
 
     /// <summary>

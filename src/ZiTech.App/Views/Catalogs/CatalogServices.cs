@@ -22,20 +22,6 @@ public interface ICatalogPicker
     CatalogItem? AddFrom(CatalogKind kind, IReadOnlyDictionary<string, string> fields);
 }
 
-/// <summary>Автодополнение полей ресурсов: из справочника и из значений, уже встречающихся в ТП.</summary>
-public interface ICatalogSuggest
-{
-    /// <summary>Подсказки по введённому тексту: совпадающие по началу первыми, без дублей.</summary>
-    IReadOnlyList<string> Suggest(CatalogKind kind, string text, IEnumerable<string>? fromProcess = null, int limit = 10);
-
-    /// <summary>
-    /// Подключить к полю ввода выпадающие подсказки и выбор по F2. <paramref name="fromProcess"/> — значения из ТП
-    /// (вызывается при каждом наборе); <paramref name="picked"/> — запись выбрана в окне F2 (поле Text уже заполнено её наименованием).
-    /// Возвращает отключатель.
-    /// </summary>
-    IDisposable Attach(TextBox box, CatalogKind kind, Func<IEnumerable<string>>? fromProcess = null, Action<CatalogItem>? picked = null);
-}
-
 internal sealed class CatalogPicker(ICatalogStore store, IServiceProvider services) : ICatalogPicker
 {
     public CatalogItem? Pick(CatalogKind kind, string? initialSearch = null) =>
@@ -67,13 +53,4 @@ internal sealed class CatalogPicker(ICatalogStore store, IServiceProvider servic
         shell?.Log($"«{name}» добавлено в справочник «{CatalogSchema.Title(kind)}».");
         return saved;
     }
-}
-
-internal sealed class CatalogSuggest(ICatalogStore store, ICatalogPicker picker) : ICatalogSuggest
-{
-    public IReadOnlyList<string> Suggest(CatalogKind kind, string text, IEnumerable<string>? fromProcess = null, int limit = 10) =>
-        CatalogSuggestions.Suggest(store, kind, text, fromProcess, limit);
-
-    public IDisposable Attach(TextBox box, CatalogKind kind, Func<IEnumerable<string>>? fromProcess = null, Action<CatalogItem>? picked = null) =>
-        new SuggestPopup(box, kind, this, picker, fromProcess, picked);
 }

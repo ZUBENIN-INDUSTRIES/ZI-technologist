@@ -8,7 +8,7 @@ using ZiTech.Catalogs;
 // Пространство имён ZiTech.App — чтобы App.ConfigureServices вызывал AddCatalogsUi() без правки блока using.
 namespace ZiTech.App;
 
-/// <summary>UI справочников: окно, сервисы выбора и автодополнения, кнопка ленты.</summary>
+/// <summary>UI справочников: окно, сервис выбора, кнопка ленты; заполнители и атрибуты материала («Исходные данные»).</summary>
 public static class CatalogsUiModule
 {
     public const string TabId = "catalogs";
@@ -16,7 +16,7 @@ public static class CatalogsUiModule
     public static IServiceCollection AddCatalogsUi(this IServiceCollection services)
     {
         services.AddSingleton<ICatalogPicker, CatalogPicker>();
-        services.AddSingleton<ICatalogSuggest, CatalogSuggest>();
+        services.AddSourceDataSupport();
         services.AddSingleton<IRibbonContributor, CatalogsRibbon>();
         return services;
     }

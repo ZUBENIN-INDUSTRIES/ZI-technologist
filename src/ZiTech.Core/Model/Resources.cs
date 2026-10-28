@@ -124,6 +124,12 @@ public enum BlankShape
     Forging,
     /// <summary>Отливка (масса вручную).</summary>
     Casting,
+    /// <summary>Прокат квадратный.</summary>
+    Square,
+    /// <summary>Полоса («толщина×ширина»).</summary>
+    Strip,
+    /// <summary>Труба (наружный диаметр, стенка — <see cref="MaterialRow.PipeWall"/> или «D×s» в размере).</summary>
+    Pipe,
 }
 
 public sealed class MaterialRow
@@ -143,6 +149,12 @@ public sealed class MaterialRow
     public double? Kim { get; set; }
     public double? Density { get; set; }
     public BlankShape Shape { get; set; }
+    /// <summary>Стандарт сортамента заготовки («ГОСТ 2590-2006»); пусто — не выбран.</summary>
+    public string? BlankStandard { get; set; }
+    /// <summary>Длина заготовки введена вручную — расчёт её не перетирает.</summary>
+    public bool BlankLengthManual { get; set; }
+    /// <summary>Толщина стенки трубы, мм (если не задана в размере «D×s»).</summary>
+    public double? PipeWall { get; set; }
 }
 
 /// <summary>ДСЕ — деталь.</summary>

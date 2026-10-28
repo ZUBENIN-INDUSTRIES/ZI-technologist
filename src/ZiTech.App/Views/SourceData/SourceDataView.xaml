@@ -4,7 +4,62 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:ed="clr-namespace:ZiTech.App.Views.Editors"
              xmlns:local="clr-namespace:ZiTech.App.Views.SourceData"
+             xmlns:ac="clr-namespace:ZiTech.App.UI.Autocomplete"
+             xmlns:hint="clr-namespace:ZiTech.App.UI.Hints"
              Foreground="{DynamicResource Zs.Text}">
+    <UserControl.Resources>
+        <Style x:Key="AcCell" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="ac:Autocomplete.Scope" Value="{Binding Scope}"/>
+        </Style>
+        <Style x:Key="Cell.Name" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="material.name"/>
+            <Setter Property="hint:Hint.Key" Value="material.name"/>
+        </Style>
+        <Style x:Key="Cell.Grade" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="material.grade"/>
+            <Setter Property="hint:Hint.Key" Value="material.grade"/>
+        </Style>
+        <Style x:Key="Cell.Standard" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="material.standard"/>
+            <Setter Property="hint:Hint.Key" Value="material.standard"/>
+        </Style>
+        <Style x:Key="Cell.Hardness" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="material.hardness"/>
+            <Setter Property="hint:Hint.Key" Value="material.hardness"/>
+        </Style>
+        <Style x:Key="Cell.Kd" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="material.kd"/>
+            <Setter Property="hint:Hint.Key" Value="material.kd"/>
+        </Style>
+        <Style x:Key="Cell.Unit" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="material.unit"/>
+            <Setter Property="hint:Hint.Key" Value="material.unit"/>
+        </Style>
+        <Style x:Key="Cell.BlankCode" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="blank.code"/>
+            <Setter Property="hint:Hint.Key" Value="blank.code"/>
+        </Style>
+        <Style x:Key="Cell.BlankStandard" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="blank.standard"/>
+            <Setter Property="hint:Hint.Key" Value="blank.standard"/>
+        </Style>
+        <Style x:Key="Cell.PipeWall" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="blank.pipeWall"/>
+            <Setter Property="hint:Hint.Key" Value="blank.pipeWall"/>
+        </Style>
+        <Style x:Key="Cell.BlankLength" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="blank.length"/>
+            <Setter Property="hint:Hint.Key" Value="blank.length"/>
+        </Style>
+        <Style x:Key="Cell.Density" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="material.density"/>
+            <Setter Property="hint:Hint.Key" Value="material.density"/>
+        </Style>
+        <Style x:Key="Cell.BlankMass" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
+            <Setter Property="ac:Autocomplete.Field" Value="blank.mass"/>
+            <Setter Property="hint:Hint.Key" Value="blank.mass"/>
+        </Style>
+    </UserControl.Resources>
     <Grid Margin="0,4,0,0">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" MinHeight="120"/>
@@ -39,6 +94,14 @@
                                 <TextBlock Text="Рассчитать заготовку" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
+                        <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0" Margin="0,0,4,0"
+                                Command="{Binding SuggestSizeCommand}" hint:Hint.Key="sourceData.suggestSize"
+                                ToolTip="Поставить размер из ряда стандарта, ближайший к детали с припуском">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Ruler24" Margin="0,0,6,0"/>
+                                <TextBlock Text="Подобрать размер" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                         <Button Style="{StaticResource ZsIconButton}" Width="Auto" Height="28" Padding="6,0"
                                 Command="{Binding PickCommand}" ToolTip="Заполнить из справочника материалов (F2)"
                                 Visibility="{Binding HasCatalog, Converter={x:Static ed:BoolToVisible.Instance}}">
@@ -50,30 +113,44 @@
                     </StackPanel>
                 </DockPanel>
                 <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource MutedText}" Margin="2,6,0,0" TextWrapping="Wrap"
-                           Text="Размер заготовки: круг — диаметр, шестигранник — размер под ключ, лист — «толщина×ширина»; длина — в мм, плотность — в кг/м³ (пусто — сталь, 7850). Норма = масса × ЕН, КИМ = масса детали / норма."/>
+                           Text="Размер заготовки: круг — диаметр, шестигранник — размер под ключ, квадрат — сторона, лист и полоса — «толщина×ширина», труба — «D×s»; длина — в мм, плотность — в кг/м³ (пусто — сталь, 7850). Размеры детали — на вкладке «ДСЕ»: по ним программа предлагает размер из ряда стандарта, а длина заготовки считается сама (введённая вручную не меняется; очистите поле — вернётся расчёт). Норма = масса × ЕН, КИМ = масса детали × ЕН / норма."/>
                 <Grid>
                     <DataGrid x:Name="Grid" ItemsSource="{Binding Materials}" SelectedItem="{Binding Selected, Mode=TwoWay}"
                               AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single"
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                              PreparingCellForEdit="OnPreparingCell" CellEditEnding="OnCellEditEnding"
+                             
                               IsReadOnly="{Binding CanEdit, Converter={x:Static ed:InvertBool.Instance}}">
                         <DataGrid.InputBindings>
                             <KeyBinding Key="F2" Command="{Binding PickCommand}"/>
                         </DataGrid.InputBindings>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Основной материал" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="200"/>
-                            <DataGridTextColumn Header="Марка" Binding="{Binding Grade, UpdateSourceTrigger=LostFocus}" Width="110"/>
-                            <DataGridTextColumn Header="ГОСТ" Binding="{Binding Standard, UpdateSourceTrigger=LostFocus}" Width="120"/>
-                            <DataGridTextColumn Header="Твёрдость" Binding="{Binding Hardness, UpdateSourceTrigger=LostFocus}" Width="90"/>
-                            <DataGridTextColumn Header="КД" Binding="{Binding Kd, UpdateSourceTrigger=LostFocus}" Width="60"/>
-                            <DataGridTextColumn Header="ЕН" Binding="{Binding Unit, UpdateSourceTrigger=LostFocus}" Width="60"/>
+                            <DataGridTextColumn Header="Основной материал" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="200" EditingElementStyle="{StaticResource Cell.Name}"/>
+                            <DataGridTextColumn Header="Марка" Binding="{Binding Grade, UpdateSourceTrigger=LostFocus}" Width="110" EditingElementStyle="{StaticResource Cell.Grade}"/>
+                            <DataGridTextColumn Header="ГОСТ" Binding="{Binding Standard, UpdateSourceTrigger=LostFocus}" Width="120" EditingElementStyle="{StaticResource Cell.Standard}"/>
+                            <DataGridTextColumn Header="Твёрдость" Binding="{Binding Hardness, UpdateSourceTrigger=LostFocus}" Width="90" EditingElementStyle="{StaticResource Cell.Hardness}"/>
+                            <DataGridTextColumn Header="КД" Binding="{Binding Kd, UpdateSourceTrigger=LostFocus}" Width="60" EditingElementStyle="{StaticResource Cell.Kd}"/>
+                            <DataGridTextColumn Header="ЕН" Binding="{Binding Unit, UpdateSourceTrigger=LostFocus}" Width="60" EditingElementStyle="{StaticResource Cell.Unit}"/>
                             <DataGridComboBoxColumn Header="Заготовка" SelectedItemBinding="{Binding Shape, UpdateSourceTrigger=PropertyChanged}"
                                                     ItemsSource="{x:Static local:SourceDataView.ShapeOptions}" Width="170"/>
-                            <DataGridTextColumn Header="Код заготовки" Binding="{Binding BlankCode, UpdateSourceTrigger=LostFocus}" Width="110"/>
-                            <DataGridTextColumn Header="Размер заготовки" Binding="{Binding BlankSize, UpdateSourceTrigger=LostFocus}" Width="120"/>
-                            <DataGridTextColumn Header="Длина, мм" Binding="{Binding BlankLength, UpdateSourceTrigger=LostFocus}" Width="90"/>
-                            <DataGridTextColumn Header="Плотность, кг/м³" Binding="{Binding Density, UpdateSourceTrigger=LostFocus}" Width="120"/>
-                            <DataGridTextColumn Header="Масса заготовки, кг" Binding="{Binding BlankMass, UpdateSourceTrigger=LostFocus}" Width="140"/>
+                            <DataGridTextColumn Header="Код заготовки" Binding="{Binding BlankCode, UpdateSourceTrigger=LostFocus}" Width="110" EditingElementStyle="{StaticResource Cell.BlankCode}"/>
+                            <DataGridTextColumn Header="Стандарт сортамента" Binding="{Binding BlankStandard, UpdateSourceTrigger=LostFocus}" Width="140" EditingElementStyle="{StaticResource Cell.BlankStandard}"/>
+                            <DataGridTemplateColumn Header="Размер заготовки" Width="130">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding BlankSize}" Padding="6,4" ToolTip="{Binding BlankLine}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                                <DataGridTemplateColumn.CellEditingTemplate>
+                                    <DataTemplate>
+                                        <ComboBox IsEditable="True" ItemsSource="{Binding SizeOptions}" Text="{Binding BlankSize, UpdateSourceTrigger=LostFocus}"
+                                                  ac:Autocomplete.Field="blank.size" ac:Autocomplete.Scope="{Binding Scope}" hint:Hint.Key="blank.size"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellEditingTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Стенка, мм" Binding="{Binding PipeWall, UpdateSourceTrigger=LostFocus}" Width="80" EditingElementStyle="{StaticResource Cell.PipeWall}"/>
+                            <DataGridTextColumn Header="Длина, мм" Binding="{Binding BlankLength, UpdateSourceTrigger=LostFocus}" Width="90" EditingElementStyle="{StaticResource Cell.BlankLength}"/>
+                            <DataGridTextColumn Header="Плотность, кг/м³" Binding="{Binding Density, UpdateSourceTrigger=LostFocus}" Width="120" EditingElementStyle="{StaticResource Cell.Density}"/>
+                            <DataGridTextColumn Header="Масса заготовки, кг" Binding="{Binding BlankMass, UpdateSourceTrigger=LostFocus}" Width="140" EditingElementStyle="{StaticResource Cell.BlankMass}"/>
                             <DataGridTextColumn Header="Норма" Binding="{Binding Rate, Mode=OneWay}" IsReadOnly="True" Width="80"/>
                             <DataGridTextColumn Header="КИМ" Binding="{Binding Kim, Mode=OneWay}" IsReadOnly="True" Width="80"/>
                         </DataGrid.Columns>
@@ -90,7 +167,7 @@
         <TabControl Grid.Row="2" Style="{StaticResource ZsPanelTabs}">
             <TabItem Header="ДСЕ">
                 <Border Style="{StaticResource ZsGroup}" Padding="16,12" Margin="0,8,0,0" DataContext="{Binding Part}">
-                    <Grid>
+                    <Grid ac:Autocomplete.Scope="{Binding Scope}">
                         <Grid.Resources>
                             <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
                                 <Setter Property="VerticalAlignment" Value="Center"/>
@@ -114,20 +191,20 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <TextBlock Text="Наименование"/>
-                        <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBox ac:Autocomplete.Field="part.name" hint:Hint.Key="part.name" Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
                         <TextBlock Grid.Column="2" Text="Обозначение"/>
-                        <TextBox Grid.Column="3" Text="{Binding Designation, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBox ac:Autocomplete.Field="part.designation" hint:Hint.Key="part.designation" Grid.Column="3" Text="{Binding Designation, UpdateSourceTrigger=LostFocus}"/>
                         <TextBlock Grid.Row="1" Text="Объём ДСЕ, м³"/>
-                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Volume, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBox ac:Autocomplete.Field="part.volume" hint:Hint.Key="part.volume" Grid.Row="1" Grid.Column="1" Text="{Binding Volume, UpdateSourceTrigger=LostFocus}"/>
                         <TextBlock Grid.Row="1" Grid.Column="2" Text="Масса, кг"/>
-                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Mass, UpdateSourceTrigger=LostFocus}" ToolTip="Масса детали — по ней считается КИМ материалов"/>
+                        <TextBox ac:Autocomplete.Field="part.mass" hint:Hint.Key="part.mass" Grid.Row="1" Grid.Column="3" Text="{Binding Mass, UpdateSourceTrigger=LostFocus}" ToolTip="Масса детали — по ней считается КИМ материалов"/>
                         <TextBlock Grid.Row="2" Text="Длина, мм"/>
-                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Length, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBox ac:Autocomplete.Field="part.length" hint:Hint.Key="part.length" Grid.Row="2" Grid.Column="1" Text="{Binding Length, UpdateSourceTrigger=LostFocus}"/>
                         <StackPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal">
                             <TextBlock Text="Высота (диаметр), мм"/>
-                            <TextBox Width="110" Text="{Binding Height, UpdateSourceTrigger=LostFocus}"/>
+                            <TextBox ac:Autocomplete.Field="part.height" hint:Hint.Key="part.height" Width="110" Text="{Binding Height, UpdateSourceTrigger=LostFocus}"/>
                             <TextBlock Text="Ширина, мм" Margin="8,0,12,0"/>
-                            <TextBox Width="110" Text="{Binding Width, UpdateSourceTrigger=LostFocus}"/>
+                            <TextBox ac:Autocomplete.Field="part.width" hint:Hint.Key="part.width" Width="110" Text="{Binding Width, UpdateSourceTrigger=LostFocus}"/>
                         </StackPanel>
                     </Grid>
                 </Border>

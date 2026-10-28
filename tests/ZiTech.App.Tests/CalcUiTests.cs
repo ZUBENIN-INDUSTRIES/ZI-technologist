@@ -328,7 +328,6 @@ public sealed class CalcUiTests(WpfApp wpf) : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<IShell>(new FakeShellStub());
         services.AddSingleton<ICatalogPicker>(new FakeCatalogPicker(null));
-        services.AddSingleton<ICatalogSuggest>(new NoSuggest());
         services.AddCalcUi();
         using var sp = services.BuildServiceProvider();
         var tabs = sp.GetServices<IEditorTabProvider>().ToList();
@@ -353,7 +352,6 @@ public sealed class CalcUiTests(WpfApp wpf) : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<IShell>(new FakeShellStub());
         services.AddSingleton<ICatalogPicker>(new FakeCatalogPicker(null));
-        services.AddSingleton<ICatalogSuggest>(new NoSuggest());
         services.AddCalcUi();
         using var sp = services.BuildServiceProvider();
         var tabs = sp.GetServices<IEditorTabProvider>().ToList();
@@ -385,12 +383,5 @@ public sealed class CalcUiTests(WpfApp wpf) : IDisposable
                     host.Close();
                 }
         });
-    }
-
-    private sealed class NoSuggest : ICatalogSuggest
-    {
-        public IReadOnlyList<string> Suggest(CatalogKind kind, string text, IEnumerable<string>? fromProcess = null, int limit = 10) => [];
-        public IDisposable Attach(System.Windows.Controls.TextBox box, CatalogKind kind, Func<IEnumerable<string>>? fromProcess = null, Action<CatalogItem>? picked = null) => new Nop();
-        private sealed class Nop : IDisposable { public void Dispose() { } }
     }
 }

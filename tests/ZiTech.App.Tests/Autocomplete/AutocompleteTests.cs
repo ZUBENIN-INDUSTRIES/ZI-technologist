@@ -212,7 +212,7 @@ public sealed class AutocompleteFieldTests : IDisposable
             }
             finally { window.Close(); }
         });
-        Assert.Equal(("45", "ГОСТ 1050-2013", 7.826), (row.Grade, row.Standard, row.Density));
+        Assert.Equal(("45", "ГОСТ 1050-2013", 7826.0), (row.Grade, row.Standard, row.Density));
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ZiTech.App.Shell;
+using ZiTech.App.UI.Autocomplete;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Catalogs;
 using ZiTech.App.Views.Editors;
@@ -22,7 +23,10 @@ public sealed record BlankShapeOption(BlankShape Shape, string Title)
         new(BlankShape.None, "—"),
         new(BlankShape.Round, "Прокат круглый"),
         new(BlankShape.Hexagon, "Прокат шестигранный"),
+        new(BlankShape.Square, "Прокат квадратный"),
         new(BlankShape.Sheet, "Лист"),
+        new(BlankShape.Strip, "Полоса"),
+        new(BlankShape.Pipe, "Труба"),
         new(BlankShape.Forging, "Поковка"),
         new(BlankShape.Casting, "Отливка"),
     ];
@@ -43,6 +47,22 @@ public sealed class MaterialItemViewModel(SourceDataViewModel owner, MaterialRow
     public string Unit { get => row.Unit; set => Edit(r => r.Unit = (value ?? "").Trim()); }
     public string BlankCode { get => row.BlankCode; set => Edit(r => r.BlankCode = (value ?? "").Trim()); }
     public string BlankSize { get => row.BlankSize; set => Edit(r => r.BlankSize = (value ?? "").Trim()); }
+    /// <summary>Стандарт сортамента заготовки («ГОСТ 2590-2006»).</summary>
+    public string BlankStandard { get => row.BlankStandard ?? ""; set => Edit(r => r.BlankStandard = (value ?? "").Trim() is { Length: > 0 } t ? t : null); }
+    /// <summary>Толщина стенки трубы, мм.</summary>
+    public string PipeWall { get => Numbers.Format(row.PipeWall); set => EditNumber(value, (r, v) => r.PipeWall = v); }
+    /// <summary>Длина введена вручную — расчёт её не трогает (пустое поле возвращает расчёт).</summary>
+    public bool BlankLengthManual => row.BlankLengthManual;
+    /// <summary>Строка заготовки для карт: «Круг 50 ГОСТ 2590-2006».</summary>
+    public string BlankLine => BlankAdvisor.BlankLine(row);
+    /// <summary>Ряд размеров стандарта для вида и стандарта строки; предложенный по размерам детали — первым.</summary>
+    public IReadOnlyList<string> SizeOptions => Series.Options;
+    /// <summary>Размер, предложенный по детали с припуском (null — нечего предложить).</summary>
+    public string? SuggestedSize => Series.Suggested;
+    internal BlankSeries Series => _series ??= owner.SeriesFor(row);
+    private BlankSeries? _series;
+    /// <summary>Где вводят: документ и строка — для автодополнения полей ячеек.</summary>
+    public AutocompleteScope Scope => new(owner.Document, row);
     public string BlankLength { get => Numbers.Format(row.BlankLength); set => EditNumber(value, (r, v) => r.BlankLength = v); }
     public string BlankMass { get => Numbers.Format(row.BlankMass); set => EditNumber(value, (r, v) => r.BlankMass = v); }
     /// <summary>Плотность, кг/м³; введённое меньше 100 — г/см³ (как при подстановке из справочника).</summary>
@@ -55,12 +75,16 @@ public sealed class MaterialItemViewModel(SourceDataViewModel owner, MaterialRow
     public BlankShapeOption Shape
     {
         get => BlankShapeOption.All.First(o => o.Shape == row.Shape);
-        set { if (value is not null) Edit(r => r.Shape = value.Shape); }
+        set { if (value is not null) Edit(r => { r.Shape = value.Shape; owner.DefaultStandard(r); }); }
     }
 
     public IReadOnlyList<BlankShapeOption> Shapes => BlankShapeOption.All;
 
-    public void Refresh() => OnPropertyChanged(string.Empty);
+    public void Refresh()
+    {
+        _series = null;
+        OnPropertyChanged(string.Empty);
+    }
 
     private void Edit(Action<MaterialRow> change) => owner.EditMaterial(this, change);
 
@@ -78,12 +102,15 @@ public sealed class MaterialItemViewModel(SourceDataViewModel owner, MaterialRow
 public sealed class SourceDataViewModel : EditorViewModelBase
 {
     private readonly ICatalogPicker? _catalogs;
+    private readonly IStandardCatalog? _standard;
     private MaterialItemViewModel? _selected;
 
     public SourceDataViewModel(DocumentViewModel doc, ICatalogPicker? catalogs, IShell? shell,
-        Func<string?>? pickDrawing = null, Func<string?>? pickModel = null, Action<string>? openExternal = null) : base(doc)
+        Func<string?>? pickDrawing = null, Func<string?>? pickModel = null, Action<string>? openExternal = null,
+        IStandardCatalog? standard = null) : base(doc)
     {
         _catalogs = catalogs;
+        _standard = standard;
         Drawings = new AttachmentsViewModel(doc, () => doc.Process.Source.Drawings, "чертёж",
             "Чертежи и изображения|*.cdw;*.dwg;*.dxf;*.pdf;*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff|Все файлы (*.*)|*.*", shell, pickDrawing, openExternal);
         Models = new AttachmentsViewModel(doc, () => doc.Process.Source.Models, "3D-модель",
@@ -92,6 +119,7 @@ public sealed class SourceDataViewModel : EditorViewModelBase
         RemoveCommand = new ShellCommand(RemoveMaterial, () => IsEditable && Selected is not null);
         CalcCommand = new ShellCommand(Recalculate, () => IsEditable && Selected is not null);
         PickCommand = new ShellCommand(PickMaterial, () => IsEditable && Selected is not null && _catalogs is not null);
+        SuggestSizeCommand = new ShellCommand(SuggestSize, () => IsEditable && Selected?.SuggestedSize is not null);
         Part = new PartViewModel(this);
         Sync();
     }
@@ -111,8 +139,8 @@ public sealed class SourceDataViewModel : EditorViewModelBase
     public bool IsEmpty => Materials.Count == 0;
     public bool HasCatalog => _catalogs is not null;
 
-    /// <summary>Значения «Основной материал», уже введённые в ТП (автодополнение).</summary>
-    public IEnumerable<string> MaterialNames => Doc.Process.Source.Materials.Select(m => m.Name).Where(n => n.Length > 0);
+    /// <summary>Где вводят сведения о ДСЕ: документ и сама ДСЕ — для автодополнения.</summary>
+    public AutocompleteScope PartScope => new(Doc, Doc.Process.Source.Part);
 
     public ICommand AddCommand { get; }
     public ICommand RemoveCommand { get; }
@@ -120,6 +148,8 @@ public sealed class SourceDataViewModel : EditorViewModelBase
     public ICommand CalcCommand { get; }
     /// <summary>F2 / «Из справочника».</summary>
     public ICommand PickCommand { get; }
+    /// <summary>«Подобрать размер»: поставить размер, предложенный по детали с припуском.</summary>
+    public ICommand SuggestSizeCommand { get; }
 
     internal DocumentViewModel Document => Doc;
 
@@ -151,6 +181,25 @@ public sealed class SourceDataViewModel : EditorViewModelBase
         if (Selected is { } item) EditMaterial(item, _ => { });
     }
 
+    /// <summary>Ряд размеров стандарта для строки (предложенный — первым).</summary>
+    internal BlankSeries SeriesFor(MaterialRow row) => BlankSeries.For(_standard, row, Doc.Process.Source.Part);
+
+    /// <summary>Вид заготовки выбран, стандарт пуст — подставить первый стандарт сортамента этого вида.</summary>
+    internal void DefaultStandard(MaterialRow edited)
+    {
+        if (_standard is null || !string.IsNullOrWhiteSpace(edited.BlankStandard) || !BlankAdvisor.IsRolled(edited.Shape)) return;
+        var first = _standard.Search(CatalogKind.Blank, "", int.MaxValue)
+            .FirstOrDefault(i => string.Equals(i.Fields.GetValueOrDefault("Shape")?.Trim(), edited.Shape.ToString(), StringComparison.OrdinalIgnoreCase));
+        if (first?.Fields.GetValueOrDefault("Standard") is { Length: > 0 } std) edited.BlankStandard = std.Trim();
+    }
+
+    /// <summary>«Подобрать размер»: размер из ряда стандарта по детали с припуском; длина, масса, КИМ пересчитываются.</summary>
+    public void SuggestSize()
+    {
+        if (Selected is not { SuggestedSize: { } size } item) return;
+        EditMaterial(item, r => r.BlankSize = size);
+    }
+
     /// <summary>F2 / «Из справочника»: марка, ГОСТ, плотность и твёрдость из записи справочника материалов.</summary>
     public void PickMaterial()
     {
@@ -162,18 +211,8 @@ public sealed class SourceDataViewModel : EditorViewModelBase
     /// <summary>Перенести запись справочника материалов в строку одной правкой.</summary>
     public void ApplyCatalog(MaterialItemViewModel item, CatalogItem found)
     {
-        string F(string key) => found.Fields.TryGetValue(key, out var v) ? (v ?? "").Trim() : "";
-        var density = double.TryParse(F("Density").Replace(',', '.'), System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture, out var d) && d > 0 ? d : (double?)null;
-        EditMaterial(item, r =>
-        {
-            r.Name = found.Name;
-            r.Grade = F("Grade");
-            r.Standard = F("Standard");
-            r.Hardness = F("Hardness");
-            // В справочнике плотность в г/см³ (7.85), в строке — в кг/м³ (7850).
-            if (density is { } dd) r.Density = BlankCalculator.DensityKgPerM3(dd);
-        });
+        if (MaterialFill.FromMaterial(item.Row, Doc.Process.Source.Part, found, setName: true) is { } command) Doc.Execute(command);
+        else item.Refresh();
     }
 
     protected override void OnModelChanged()
@@ -214,6 +253,8 @@ public sealed class PartViewModel(SourceDataViewModel owner) : ObservableObject
 {
     private PartInfo P => owner.Document.Process.Source.Part;
     public bool IsEditable => owner.CanEdit;
+    /// <summary>Где вводят: документ и ДСЕ — для автодополнения.</summary>
+    public AutocompleteScope Scope => owner.PartScope;
 
     public string Name { get => P.Name; set => Edit(p => p.Name = (value ?? "").Trim()); }
     public string Designation { get => P.Designation; set => Edit(p => p.Designation = (value ?? "").Trim()); }
