@@ -122,7 +122,8 @@ public sealed class MaterialRecalcApplier : ISuggestionApplier
     {
         if (target is not MaterialRow row || s.Item is not { } item) return;
         var command = MaterialFill.FromMaterial(row, doc.Process.Source.Part, item, setName: fieldKey == FieldKeys.MaterialName);
-        if (command is not null) doc.Execute(command);
+        // Строка-заготовка («Материал» нового ТП) добавляется в исходные данные тем же шагом отмены.
+        if (command is not null) PendingResources.Execute(doc, row, command);
     }
 }
 

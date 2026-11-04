@@ -14,6 +14,7 @@ using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Document;
 using ZiTech.App.Views.GlobalSearch;
 using ZiTech.App.Views.Home;
+using ZiTech.App.Views.Workflow;
 using ZiTech.Storage;
 using Button = System.Windows.Controls.Button;
 using TextBlock = System.Windows.Controls.TextBlock;
@@ -37,6 +38,7 @@ public partial class MainWindow : FluentWindow
     private readonly RibbonBar _ribbon;
     private readonly ShellLayout _layout;
     private readonly GlobalSearchBox? _search;
+    private readonly WorkflowBar _workflow;
     private readonly List<(ISidebarItemProvider Item, Button Button)> _sidebar = [];
     private DocumentViewModel? _contextDoc;
 
@@ -93,6 +95,10 @@ public partial class MainWindow : FluentWindow
             new KeyGesture(Key.F4, ModifierKeys.Control)));
 
         BuildStatusBar(statusItems);
+
+        // Подсказочный маршрут над строкой состояния; «Дальше» ищет вкладки и поля в окне активного документа.
+        _workflow = new WorkflowBar(vm, new WorkflowNavigator(_parts.EditorTabs, () => ContentHost.Content as DependencyObject));
+        WorkflowHost.Content = _workflow;
 
         // Поиск по справочникам — справа в строке вкладок ленты; Ctrl+K ставит в него курсор (кнопки на ленте у него нет).
         if (services.GetService(typeof(GlobalSearchModel)) is GlobalSearchModel searchModel)
@@ -167,6 +173,9 @@ public partial class MainWindow : FluentWindow
 
     /// <summary>Лента окна (для проверок).</summary>
     internal RibbonBar Ribbon => _ribbon;
+
+    /// <summary>Полоса «Подсказочный маршрут».</summary>
+    internal WorkflowBar Workflow => _workflow;
 
     /// <summary>Поле поиска Ctrl+K (null — справочники не подключены).</summary>
     internal GlobalSearchBox? SearchBox => _search;

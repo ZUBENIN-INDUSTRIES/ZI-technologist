@@ -160,10 +160,20 @@ internal static class AttributeRows
         count == 1 && prefix is null ? title : $"{prefix ?? title} {index + 1}" + (prefix is null ? "" : $": {title}");
 }
 
-/// <summary>Атрибуты корня ТП: «Информация о ТП» и «Стадия проектирования».</summary>
-public sealed class ProcessAttributeSource : IAttributeSource
+/// <summary>
+/// Атрибуты корня ТП: «Информация о ТП» и «Стадия проектирования». Новый ТП (ни операций, ни материала) начинается с раздела
+/// «Начните с детали»: обозначение, наименование, материал (заготовка строки материала, <see cref="PendingResources"/>) и
+/// «Взять из чертежа КОМПАС» / «Выбрать файл…» — существующие команды КОМПАС из <see cref="RibbonRegistry"/>.
+/// </summary>
+public sealed class ProcessAttributeSource(RibbonRegistry? ribbon = null) : IAttributeSource
 {
+    /// <summary>Ключ раздела-приглашения нового ТП.</summary>
+    public const string StartGroupKey = "start";
+
     public bool AppliesTo(object? target) => target is TechProcess;
+
+    /// <summary>ТП только начат: операций и материала ещё нет — карточка приглашает начать с детали.</summary>
+    public static bool IsNew(TechProcess p) => !p.Operations().Any() && p.Source.Materials.Count == 0;
 
     public IReadOnlyList<AttributeGroup> Build(EditorContext ctx)
     {
@@ -179,21 +189,51 @@ public sealed class ProcessAttributeSource : IAttributeSource
             next[i] = value;
             doc.Execute(ProcessOps.SetProperty(info, nameof(ProcessInfo.Letters), next));
         });
-        return
-        [
-            new("Технологический процесс",
-            [
-                AttributeRows.Text(doc, info, FieldKeys.ProcessProductDesignation, "Обозначение изделия", nameof(ProcessInfo.ProductDesignation), required: true),
-                AttributeRows.Text(doc, info, FieldKeys.ProcessProductName, "Наименование изделия", nameof(ProcessInfo.ProductName), required: true),
-                AttributeRows.Text(doc, info, FieldKeys.ProcessDocumentDesignation, "Обозначение тех. документации", nameof(ProcessInfo.DocumentDesignation), required: true),
-                AttributeRows.Text(doc, info, FieldKeys.ProcessOrganization, "Организация", nameof(ProcessInfo.Organization)),
-                new(FieldKeys.ProcessNote, "Примечание", () => info.Note, v => AttributeRows.Write(doc, info, nameof(ProcessInfo.Note), (v ?? "").TrimEnd())),
-            ]),
-            new("Стадия проектирования", [LetterRow(0), LetterRow(1), LetterRow(2)]),
-        ];
+        var designation = AttributeRows.Text(doc, info, FieldKeys.ProcessProductDesignation, "Обозначение изделия", nameof(ProcessInfo.ProductDesignation), required: true);
+        var name = AttributeRows.Text(doc, info, FieldKeys.ProcessProductName, "Наименование изделия", nameof(ProcessInfo.ProductName), required: true);
+        var rest = new List<AttributeRow>
+        {
+            AttributeRows.Text(doc, info, FieldKeys.ProcessDocumentDesignation, "Обозначение тех. документации", nameof(ProcessInfo.DocumentDesignation), required: true),
+            AttributeRows.Text(doc, info, FieldKeys.ProcessOrganization, "Организация", nameof(ProcessInfo.Organization)),
+            new(FieldKeys.ProcessNote, "Примечание", () => info.Note, v => AttributeRows.Write(doc, info, nameof(ProcessInfo.Note), (v ?? "").TrimEnd())),
+        };
+        var groups = new List<AttributeGroup>();
+        if (IsNew(doc.Process))
+            groups.Add(StartGroup(doc, designation, name));
+        else
+            rest.InsertRange(0, [designation, name]);
+        groups.Add(new("Технологический процесс", rest));
+        groups.Add(new("Стадия проектирования", [LetterRow(0), LetterRow(1), LetterRow(2)]));
+        return groups;
     }
-}
 
+    /// <summary>«Начните с детали»: обозначение и наименование — в основную надпись карт, материал — в расчёт заготовки.</summary>
+    private AttributeGroup StartGroup(DocumentViewModel doc, AttributeRow designation, AttributeRow name)
+    {
+        var materials = doc.Process.Source.Materials;
+        var row = new MaterialRow();
+        PendingResources.Register(row, () => materials.Contains(row) ? null : ResourceOps.Add(materials, row));
+        return new AttributeGroup("Начните с детали",
+        [
+            designation,
+            name,
+            AttributeRows.Text(doc, row, FieldKeys.MaterialGrade, "Материал", nameof(MaterialRow.Grade), catalog: true, required: true),
+        ])
+        {
+            Key = StartGroupKey,
+            Summary = "обозначение, наименование и материал попадут в основную надпись карт и расчёт заготовки",
+            Actions =
+            [
+                new("process.start.kompas", "Взять из чертежа КОМПАС", Command("kompas.takeActive")),
+                new("process.start.file", "Выбрать файл…", Command("kompas.takeFile")),
+            ],
+        };
+    }
+
+    /// <summary>Кнопка раздела — команда ленты по Id; без КОМПАС (команды нет) — недоступна.</summary>
+    private ICommand Command(string ribbonId) =>
+        new ShellCommand(() => ribbon?.Execute(ribbonId), () => ribbon?.Find(ribbonId) is { } item && item.Command.CanExecute(null));
+}
 /// <summary>
 /// Карточка операции: Операция → Оборудование (раздел на каждый станок) → Исполнитель → Оснастка (таблица) → Размещение.
 /// Станок и исполнитель назначаются тут же: у операции без них раздел показывает заготовку (<see cref="PendingResources"/>),

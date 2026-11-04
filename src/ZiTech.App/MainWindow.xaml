@@ -103,7 +103,11 @@
                 <DockPanel x:Name="Sidebar" Margin="0,8,0,8" LastChildFill="False"/>
             </Border>
             <Border Grid.Column="1" BorderBrush="{DynamicResource Zs.Border}" BorderThickness="0,1,0,0">
-                <ContentControl x:Name="ContentHost" Focusable="False"/>
+                <!-- Подсказочный маршрут — внизу, под нижней панелью документа, над строкой состояния (Views/Workflow) -->
+                <DockPanel>
+                    <ContentControl x:Name="WorkflowHost" DockPanel.Dock="Bottom" Focusable="False"/>
+                    <ContentControl x:Name="ContentHost" Focusable="False"/>
+                </DockPanel>
             </Border>
         </Grid>
 
