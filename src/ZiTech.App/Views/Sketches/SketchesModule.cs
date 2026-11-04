@@ -9,7 +9,7 @@ using ZiTech.Kompas;
 // Пространство имён ZiTech.App — чтобы App.ConfigureServices вызывал AddSketches() без правки блока using.
 namespace ZiTech.App;
 
-/// <summary>Эскизы операций: вкладка «Эскизы» у операции, «Эскизы операции» у перехода и панель «Эскиз операции» справа от карточки.</summary>
+/// <summary>Эскизы операций: вкладка «Эскизы» у операции, «Эскизы» (эскизы операции) у перехода и панель «Эскиз операции» справа от карточки.</summary>
 public static class SketchesModule
 {
     public static IServiceCollection AddSketches(this IServiceCollection services)
@@ -37,7 +37,7 @@ internal sealed class OperationSketchesTabProvider(ISketchPlatform platform, IKo
 internal sealed class StepSketchesTabProvider(ISketchPlatform platform, IKompasBridge kompas) : IEditorTabProvider
 {
     public string Id => "step.sketches";
-    public string Title => "Эскизы операции";
+    public string Title => "Эскизы";
     public int Order => 40;
     public bool AppliesTo(object target) => target is Step;
 

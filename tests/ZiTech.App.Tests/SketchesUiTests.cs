@@ -249,7 +249,7 @@ public class SketchesUiTests : IDisposable
         var provider = new StepSketchesTabProviderProbe();
         Assert.True(provider.AppliesToStep(step));
         Assert.Same(_op, provider.OperationOf(_doc.Process, step));
-        Assert.Equal("Эскизы операции", provider.Title);
+        Assert.Equal("Эскизы", provider.Title);
 
         var vm = Vm();
         Assert.False(vm.KompasAvailable);
@@ -265,7 +265,7 @@ public class SketchesUiTests : IDisposable
         using var sp = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
         var tabs = sp.GetServices<IEditorTabProvider>().ToList();
         Assert.Contains(tabs, t => t.Id == "operation.sketches" && t.Title == "Эскизы" && t.AppliesTo(_op));
-        Assert.Contains(tabs, t => t.Id == "step.sketches" && t.Title == "Эскизы операции" && t.AppliesTo(new Step()));
+        Assert.Contains(tabs, t => t.Id == "step.sketches" && t.Title == "Эскизы" && t.AppliesTo(new Step()));
     }
 
     [Fact]

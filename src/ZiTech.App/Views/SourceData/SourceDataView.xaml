@@ -13,6 +13,10 @@
         </Style>
         <Style x:Key="AcCell" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="ac:Autocomplete.Scope" Value="{Binding Scope}"/>
+            <!-- Редактор ячейки — по высоте строки: без минимальной высоты и отступов поля формы (как в «Нормировании»). -->
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="4,0,4,0"/>
         </Style>
         <Style x:Key="Cell.Name" TargetType="TextBox" BasedOn="{StaticResource AcCell}">
             <Setter Property="ac:Autocomplete.Field" Value="material.name"/>

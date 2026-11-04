@@ -436,4 +436,34 @@ public sealed class ControlsTests(WpfApp wpf) : IDisposable
             finally { window.Close(); }
         });
     }
+
+    // ── Таблица материалов «Исходные данные» ──
+
+    [Fact]
+    public void Material_cell_editor_keeps_the_row_height()
+    {
+        using var doc = new DocumentViewModel(TechProcess.CreateNew(), new ZitAssets(), null, null, null);
+        wpf.Run(() =>
+        {
+            using var vm = new ZiTech.App.Views.SourceData.SourceDataViewModel(doc, null, null);
+            vm.AddMaterial();
+            var view = new ZiTech.App.Views.SourceData.SourceDataView { DataContext = vm };
+            var window = Host(view, 1400, 600);
+            try
+            {
+                var grid = Descendants(view).OfType<DataGrid>().First(g => g.Items.Count == 1);
+                var row = Descendants(grid).OfType<DataGridRow>().Single();
+                var before = row.ActualHeight;
+                var column = grid.Columns.First(c => c.Header as string == "Марка");
+                grid.CurrentCell = new DataGridCellInfo(grid.Items[0], column);
+                Assert.True(grid.BeginEdit());
+                window.UpdateLayout();
+                var box = Descendants(row).OfType<TextBox>().Single(b => Hint.GetKey(b) == "material.grade");
+                Assert.Equal(0, box.MinHeight);
+                Assert.True(Math.Abs(row.ActualHeight - before) < 0.5, $"строка выросла при правке: {before} → {row.ActualHeight}");
+                grid.CancelEdit();
+            }
+            finally { window.Close(); }
+        });
+    }
 }

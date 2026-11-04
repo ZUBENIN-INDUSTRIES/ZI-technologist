@@ -332,8 +332,13 @@ public sealed class OperationAttributeSource : IAttributeSource
 
         GroupAction AddKind(string label, ToolingKind kind) =>
             new("operation.tooling.add.item", label, Run(doc, () => ResourceOps.Add(op.Tooling, new Tooling { Kind = kind })));
-        var fromProcess = ProcessObjects.Collect(doc.Process)
-            .Select(o => new GroupAction("operation.tooling.add.item", o.Label, Run(doc, () => AddCopy(op, o.Item))))
+        // «Из ТП» — только оснастка других операций: станок или профессия в списке оснастки — не тот вид ресурса.
+        var fromProcess = doc.Process.Operations().Where(o => !ReferenceEquals(o, op))
+            .SelectMany(o => o.Tooling)
+            .Select(t => (Label: ProcessObjects.Label(t), Item: t))
+            .Where(x => x.Label is not null)
+            .DistinctBy(x => x.Label, StringComparer.Ordinal)
+            .Select(x => new GroupAction("operation.tooling.add.item", x.Label!, Run(doc, () => ResourceOps.Add(op.Tooling, ResourceOps.Copy(x.Item)))))
             .ToList();
         var add = new GroupAction("operation.tooling.add", "Добавить", Run(doc, () => null),
         [
@@ -362,15 +367,6 @@ public sealed class OperationAttributeSource : IAttributeSource
             AttributeRows.Number(doc, t, "tooling.quantity", "Кол.", nameof(Tooling.Quantity), required: true),
         ],
         remove);
-
-    /// <summary>Копия ресурса ТП («Из ТП») — в свой список операции.</summary>
-    private static IEditCommand? AddCopy(Operation op, object item) => item switch
-    {
-        Equipment e => ResourceOps.Add(op.Equipment, ResourceOps.Copy(e)),
-        Worker w => ResourceOps.Add(op.Workers, ResourceOps.Copy(w)),
-        Tooling t => ResourceOps.Add(op.Tooling, ResourceOps.Copy(t)),
-        _ => null,
-    };
 
     private static AttributeGroup PlacementGroup(DocumentViewModel doc, Operation op) => new("Размещение",
     [

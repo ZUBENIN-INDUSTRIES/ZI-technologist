@@ -36,4 +36,29 @@ public sealed class NavigatorTreeViewTests(WpfApp wpf)
         Assert.Same(op, d.SelectedObject);
         });
     }
+
+    [Fact]
+    public void Clipboard_and_move_keys_on_resources_group_do_not_touch_the_operation()
+    {
+        wpf.Run(() =>
+        {
+        using var d = new DocumentViewModel(TechProcess.CreateNew(), new ZitAssets(), null, null, null);
+        var first = new Operation { Number = "005", Name = "Заготовительная" };
+        var op = new Operation { Number = "010", Name = "Токарная", Equipment = { new Equipment { Name = "Станок" } } };
+        d.Execute(ProcessOps.AddOperation(first));
+        d.Execute(ProcessOps.AddOperation(op));
+        using var nav = new ProcessNavigator(d, _dialogs, _clip);
+        nav.Items().Single(i => i.Kind == NavItemKind.Group).IsSelected = true;
+        Assert.Same(op, d.SelectedObject);
+        var undo = d.History.CanUndo;
+
+        foreach (var key in new[] { System.Windows.Input.Key.X, System.Windows.Input.Key.C, System.Windows.Input.Key.Up, System.Windows.Input.Key.Down, System.Windows.Input.Key.Delete })
+            Assert.True(nav.HandleKey(key, ctrl: true), key + " на группе не погашена");
+
+        Assert.Equal([first, op], d.Process.Children.Cast<Operation>());
+        Assert.False(_clip.HasContent, "Ctrl+C/Ctrl+X на группе скопировали операцию");
+        Assert.Equal(2, d.Process.Children.Count);
+        Assert.Equal(undo, d.History.CanUndo);
+        });
+    }
 }

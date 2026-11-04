@@ -157,6 +157,8 @@ public sealed class OperationCardTests(WpfApp wpf) : IDisposable
         op.Equipment.Add(new Equipment { Name = "Станок" });
         op.Workers.Add(new Worker { Profession = "Токарь" });
         op.Tooling.Add(new Tooling { Kind = ToolingKind.Fixture, Name = "Патрон" });
+        var other = new Operation { Name = "Фрезерная", Tooling = { new Tooling { Kind = ToolingKind.Fixture, Name = "Патрон", Designation = "7100-0005" } } };
+        _doc.Execute(ProcessOps.AddOperation(other));
         _doc.Execute(ProcessOps.AddOperation(op));
         var groups = Build(op);
         Assert.Equal(["operation", "equipment", "worker", "tooling", "placement"], groups.Select(g => g.Key));
@@ -172,7 +174,8 @@ public sealed class OperationCardTests(WpfApp wpf) : IDisposable
         Assert.Equal(ToolingKind.CuttingTool, op.Tooling[1].Kind);
         add.Menu!.Single(m => m.Label == "Из ТП").Menu!.First(m => m.Label.Contains("Патрон")).Command.Execute(null);
         Assert.Equal(3, op.Tooling.Count);
-        Assert.NotEqual(op.Tooling[0].Id, op.Tooling[2].Id);                      // копия, а не тот же объект
+        Assert.Equal("7100-0005", op.Tooling[2].Designation);
+        Assert.NotEqual(other.Tooling[0].Id, op.Tooling[2].Id);                   // копия, а не тот же объект
 
         var first = op.Tooling[0];
         var row = groups.Single(g => g.Key == "tooling").Table!.Single();
@@ -182,6 +185,31 @@ public sealed class OperationCardTests(WpfApp wpf) : IDisposable
         Assert.Same(first, op.Tooling[0]);
         _doc.Undo(); _doc.Undo(); _doc.Undo(); _doc.Undo();
         Assert.Equal((1, 1, 1), (op.Equipment.Count, op.Workers.Count, op.Tooling.Count));
+    }
+
+    [Fact]
+    public void From_process_lists_only_tooling_of_other_operations()
+    {
+        var other = new Operation
+        {
+            Name = "Фрезерная",
+            Equipment = { new Equipment { Name = "Вертикально-фрезерный станок", Model = "6Р12" } },
+            Workers = { new Worker { Profession = "Фрезеровщик", ProfessionCode = "19479" } },
+            Tooling = { new Tooling { Kind = ToolingKind.CuttingTool, Name = "Фреза торцовая", Designation = "2214-0001" } },
+        };
+        var op = new Operation { Name = "Токарная", Tooling = { new Tooling { Kind = ToolingKind.Fixture, Name = "Патрон" } } };
+        _doc.Execute(ProcessOps.AddOperation(other));
+        _doc.Execute(ProcessOps.AddOperation(op));
+
+        var add = Build(op).Single(g => g.Key == "tooling").Actions.Single(a => a.Key == "operation.tooling.add");
+        var fromProcess = add.Menu!.Single(m => m.Label == "Из ТП").Menu!;
+        var label = Assert.Single(fromProcess).Label;
+        Assert.Contains("Фреза торцовая", label);
+
+        fromProcess[0].Command.Execute(null);
+        Assert.Equal(["Патрон", "Фреза торцовая"], op.Tooling.Select(t => t.Name));
+        Assert.Empty(op.Equipment);
+        Assert.Empty(op.Workers);
     }
 
     [Fact]

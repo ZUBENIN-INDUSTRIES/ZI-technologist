@@ -57,14 +57,14 @@ public sealed class RibbonCommandsTests(WpfApp wpf) : IDisposable
         Assert.True(items["context.step.modes"].Command.CanExecute(null));
         items["context.step.modes"].Command.Execute(null);
         items["context.operation.norm"].Command.Execute(null);
-        Assert.Equal(["Режимы", "Трудовое нормирование"], selected);
+        Assert.Equal(["Режимы", "Нормирование"], selected);
         Assert.Same(step, _doc.SelectedObject);
 
         _doc.SelectedObject = comment;   // у комментария нет ни режимов, ни нормирования
         Assert.False(items["context.step.modes"].Command.CanExecute(null));
         items["context.operation.norm"].Command.Execute(null);
         Assert.Same(_doc.Process, _doc.SelectedObject);
-        Assert.Equal("Трудовое нормирование", selected[^1]);
+        Assert.Equal("Нормирование", selected[^1]);
     }
 
     [Fact]

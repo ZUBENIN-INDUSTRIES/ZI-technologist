@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 using ZiTech.App.Shell;
 using ZiTech.App.UI.Controls;
@@ -65,7 +64,7 @@ public sealed class WorkflowNavigator(IReadOnlyList<IEditorTabProvider> editorTa
     private bool TryFocus(string? key)
     {
         if (root() is not { } r) return true;
-        var all = Descendants(r).OfType<FrameworkElement>().Where(e => e.IsVisible).ToList();
+        var all = EditorTabSelector.Descendants(r).OfType<FrameworkElement>().Where(e => e.IsVisible).ToList();
         var grids = all.OfType<AttributeGrid>().ToList();
         Control? field = null;
         if (key is not null)
@@ -77,18 +76,5 @@ public sealed class WorkflowNavigator(IReadOnlyList<IEditorTabProvider> editorTa
         if (field.Focusable) field.Focus();
         if (field is TextBox box) box.SelectAll();
         return !field.Focusable || field.IsKeyboardFocused;
-    }
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    {
-        var stack = new Stack<DependencyObject>();
-        stack.Push(root);
-        while (stack.Count > 0)
-        {
-            var d = stack.Pop();
-            yield return d;
-            if (d is not Visual) continue;
-            for (var i = VisualTreeHelper.GetChildrenCount(d) - 1; i >= 0; i--) stack.Push(VisualTreeHelper.GetChild(d, i));
-        }
     }
 }

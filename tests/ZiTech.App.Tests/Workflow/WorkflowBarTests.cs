@@ -185,6 +185,32 @@ public sealed class WorkflowBarTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
+    public void Step_tabs_read_short_titles_and_route_opens_norm_of_the_step()
+    {
+        WithWindow((window, vm, sp) =>
+        {
+            var (p, op) = WithoutProfession();
+            var step = (Step)op.Children[0];
+            var doc = vm.OpenProcess(p, new ZitAssets(), null, markDirty: false);
+            doc.SelectedObject = step;
+            window.UpdateLayout();
+            var view = View(window);
+            List<string> headers = [];
+            Assert.True(WpfApp.PumpUntil(() => (headers = view.EditorTabs.Items.OfType<TabItem>().Select(t => t.Header as string ?? "").ToList()).Contains("Режимы"),
+                TimeSpan.FromSeconds(2)));
+            Assert.Contains("Нормирование", headers);
+            Assert.Contains("Эскизы", headers);
+            Assert.DoesNotContain("Трудовое нормирование", headers);
+            Assert.DoesNotContain("Эскизы операции", headers);
+
+            var navigator = new WorkflowNavigator(sp.GetServices<IEditorTabProvider>().ToList(), () => window);
+            navigator.Navigate(doc, new WorkflowTarget(step.Id, WorkflowGuide.NormTab, null));
+            Assert.True(WpfApp.PumpUntil(() => (view.EditorTabs.SelectedItem as TabItem)?.Header as string == "Нормирование", TimeSpan.FromSeconds(2)),
+                "маршрут не открыл «Нормирование»");
+        });
+    }
+
+    [Fact]
     public void Close_button_hides_the_bar_and_it_stays_hidden_after_restart()
     {
         WithWindow((window, vm, sp) =>

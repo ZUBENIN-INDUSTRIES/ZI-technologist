@@ -117,11 +117,11 @@ public sealed class NormView : UserControl
     }
 }
 
-/// <summary>Вкладка «Трудовое нормирование» на корне ТП, операции и переходе.</summary>
+/// <summary>Вкладка «Нормирование» (трудовое нормирование) на корне ТП, операции и переходе.</summary>
 public sealed class NormTabProvider : IEditorTabProvider
 {
     public string Id => "norm";
-    public string Title => "Трудовое нормирование";
+    public string Title => "Нормирование";
     public int Order => 40;
     public bool AppliesTo(object target) => target is TechProcess or Operation or Step;
 

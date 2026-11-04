@@ -28,7 +28,8 @@ public static class EditorTabSelector
     /// <summary>Тот же поиск в главном окне программы.</summary>
     public static bool SelectInMainWindow(string header) => Select(Application.Current?.MainWindow, header);
 
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    /// <summary>Обход визуального дерева от <paramref name="root"/> (сам корень — первым); общий для поиска вкладок и полей.</summary>
+    internal static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
         var stack = new Stack<DependencyObject>();
         stack.Push(root);

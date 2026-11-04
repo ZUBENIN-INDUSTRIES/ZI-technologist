@@ -532,13 +532,21 @@ public sealed class ProcessNavigator : Grid, IDisposable
 
     private void OnTreeKeyDown(object sender, KeyEventArgs e)
     {
-        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        e.Handled = HandleKey(e.Key, Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
+        if (e.Handled) _tree.Focus();
+    }
+
+    /// <summary>Клавиша дерева: true — обработана (в том числе погашена на узле-группе).</summary>
+    internal bool HandleKey(Key key, bool ctrl)
+    {
         var a = Actions;
         bool Run(Action act) { act(); return true; }
-        e.Handled = e.Key switch
+        return key switch
         {
             Key.Insert when !ctrl => Run(a.AddByContext),
-            Key.Delete when _tree.SelectedItem is NavTreeItem { Kind: NavItemKind.Group } => true,   // группа — не объект: Del не удаляет операцию
+            // Группа «Ресурсы» — не объект: Del, вырезать, копировать и перемещение не действуют на её операцию.
+            Key.Delete when _tree.SelectedItem is NavTreeItem { Kind: NavItemKind.Group } => true,
+            Key.C or Key.X or Key.Up or Key.Down when ctrl && _tree.SelectedItem is NavTreeItem { Kind: NavItemKind.Group } => true,
             Key.Delete when a.SelectedResource is not null => Run(a.DeleteResource),
             Key.Delete => Run(a.Delete),
             Key.C when ctrl => Run(a.Copy),
@@ -549,7 +557,6 @@ public sealed class ProcessNavigator : Grid, IDisposable
             Key.Multiply when _tree.SelectedItem is TreeViewItem t => Run(() => { t.IsExpanded = true; SetExpanded(t.Items, true); }),
             _ => false,
         };
-        if (e.Handled) _tree.Focus();
     }
 
     // ── Перетаскивание ──
