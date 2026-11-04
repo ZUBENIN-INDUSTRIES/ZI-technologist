@@ -125,3 +125,43 @@ public static class WorkflowGuide { public static WorkflowState Evaluate(TechPro
 
 ## Что построили тикеты
 <!-- дописывается после каждого таска: что выставлено наружу -->
+
+### T01 — контролы (выставлено)
+- Стиль `ZsInput` (TextBox) — он же неявный для `TextBox` и `ui:TextBox`: фон `Zs.Input` (= Window), рамка `Zs.Border`, фокус — кольцо 2px `Zs.Accent`; read-only — прозрачное без рамки. ComboBox/AutoSuggestBox — те же цвета стилем из `Theme.Apply`, фокус по шаблону WPF-UI.
+- `ZiTech.App.UI.Controls.Required.IsRequired` (attached bool), `Required.IsMissing` (read-only attached; работает для TextBox/ui:TextBox/ComboBox, НЕ для AutoSuggestBox), `Required.MarkText`, `Required.SmallerFont`. Метка «обязательно» — в своей колонке справа внутри TextBox; у ComboBox — только жёлтая рамка.
+- `PanelTabStrip : Panel` (`Spacing`, `MoreButtonStyle`, `MoreButton`; attached read-only `IsOverflow`, `HoldsSelection`) — внутри `ZsPanelTabs`: одна строка + «Ещё ▾» (`Hint.Key`/AutomationId `tabs.more`). Стили `ZsPanelTabMore`, `ZsDataGridRow`, `ZsDataGridCell`; ресурс `Zs.TabSelected`.
+- Шрифт: ресурсы `ZsHeadingFontSize` (+1), `ZsTitleFontSize` (+3); `Theme.HeadingFontSizeKey/TitleFontSizeKey`; обновляются `Theme.ApplyFontSize`.
+- Неявный стиль TextBox задаёт MinHeight 32 / Padding 10,6 всем TextBox — в редакторах ячеек и плотных местах переопределяй (`MinHeight 0`, свой Padding).
+
+### T03 — дерево (выставлено)
+- `NavigatorTree.Build(TechProcess p, string rootTitle, NavigatorMarks? marks = null)` — без `NavigatorMode` (enum, `ViewMode`, кнопка «Вид» удалены); `NavigatorTree.ResourcesKey(Operation)` = `"resources:" + op.Id`; узел `NavItemKind.Group` «Ресурсы · N», `Target` = операция, `ExpandedByDefault = false`; раскрытие помнит навигатор документа. Del на группе игнорируется, перетаскивание группы выключено.
+- Пустой ТП: «Операций пока нет.» + кнопка `navigator.empty.addOperation` (Hint.Key = AutomationId).
+- `Core/Ops/ProcessGrouping` больше не используется навигатором.
+
+### T06 — экраны (выставлено)
+- `UI.Controls.ColumnsPanel` (`MinColumnWidth`, `Gap`, `Balanced`; `Columns`) — колонки по ширине; `PanelTabStrip.VisibleLimit` (attached int на TabControl, 0 = по ширине); стиль `ZsCard` (раздел-карточка); read-only поле — фон `Zs.Raised`, рамка `Zs.Border`, текст `TextSecondary`.
+- `DocumentView.StepTabOrder` / `OrderFor(target, tabs)` (internal) — пять главных вкладок перехода + «Ещё»; заголовки вкладок «Трудовое нормирование», «Эскизы операции» пока не переименованы.
+- Правая панель предпросмотра ленивая: `PreviewHub.CountFor(doc)` (internal); `TechnologyText.Build` учитывает `CardDef.ExcludedOperations`.
+
+### T04 — карточка операции (выставлено)
+- `AttributeRow.Required` (init); `AttributeGroup {Summary, IsComplete, Actions, Key, Table: IReadOnlyList<AttributeTableRow>?}`; `GroupAction(Key, Label, ICommand Command, IReadOnlyList<GroupAction>? Menu)`; `AttributeTableRow(KindGlyph, KindTitle, Cells, GroupAction? Remove)`; `IAttributeSidePanel {AppliesTo(object), Create(EditorContext)}`.
+- `AttributeGrid {SidePanel, ColumnCount, IsCollapsed(g), Toggle(g), UpdateGroups(groups), WideWidth = 1000}`; фокус в поле свёрнутого раздела раскрывает его; `Editor(key)` — поле для фокуса (маршрут T05).
+- Ключи разделов: `operation`, `equipment`, `worker`, `tooling`, `placement`; вкладка «Карточка» (Id `attributes`).
+- `PendingResources {Register<T>(item, attach), AttachCommand(target), Execute(doc, target, edit)}` — пустая заготовка ресурса, создаётся вместе с первой правкой (один шаг отмены).
+- `OperationSketchPanel` + `OperationSketchPanelProvider` (регистрирует `AddSketches`); ключи `operation.sketch.prev/next/open/add/kompas`.
+- `ProcessValidator.NeedsEquipment(Operation)` — «Контрол…»/«Слесарн…» без станка; разряд не проверяется.
+
+### T02 — лента (выставлено)
+- `RibbonTabs {File, Process, Cards, Kompas, Service}`, `Order` = эти 5. `RibbonItem`: `int? QuickAccess`, `bool IsToggle`, `Func<bool>? IsChecked`, `bool MenuOnly`. `RibbonModel.QuickAccess(contributors)`; `Build/BuildContext` исключают QuickAccess-кнопки. `RibbonBar.TrailingContent`, `RibbonBar.BuildQuickAccess(items)`.
+- Панель быстрого доступа: `file.new`, `file.open`, `file.save` | `edit.undo`, `edit.redo` | `documents.generate.pdf` (AutomationId `qat.<Id>`, Hint.Key `ribbon.<Id>`).
+- `AppSettings.ShowWorkflowGuide` (bool, true); **`MainViewModel.ShowWorkflowGuide`** — сохраняет настройки сразу, `PropertyChanged` (подписывайся здесь); тумблер `view.workflowGuide` в «Сервис → Вид». `MainViewModel.WindowTitleToolTip`.
+- `ShellLayout` — только `NavigatorVisible` + `Changed`; `LayoutPreset` удалён, умолчания — в `WindowLayout`.
+- `CalcOps.RecalculateAll(TechProcess) → (IEditCommand? Command, IReadOnlyList<string> Skipped, IReadOnlyList<string> Warnings)`; `CalcOps.RecalculateStep(TechProcess, Step)`. Кнопка `process.recalcAll`.
+- Боковая панель: Дерево, Исходные данные, Комплект карт (Shell) + Справочники, Настройки (модули). Тест дублей `RibbonLayoutTests.Duplicates` — подпись+значок, команда, клавиша, подпись значка боковой панели.
+- `operation.resources` погашена `RetiredTab`.
+
+### T05 — маршрут (выставлено)
+- `Core.Workflow`: типы как в «Маршрут»; `WorkflowGuide.Evaluate(TechProcess)`, `WorkflowGuide.Title(kind)`, константы вкладок `CardTab/SourceTab/StepTextTab/ModesTab/NormTab/CardSetTab`, `AddOperationButton`. Механообработка — переход с режимом или операция «Токарн/Фрезерн/Сверлильн/Шлифовальн/…».
+- App: `WorkflowBar(MainViewModel, WorkflowNavigator)` (`Next()`, задержка 200 мс; ступени сокращения подписей по ширине), `WorkflowNavigator(tabs, root)` (`Resolve`, `Navigate(doc, target)`), `MainWindow.Workflow` (internal).
+- `ProcessAttributeSource(RibbonRegistry? ribbon = null)`: раздел «Начните с детали» (`StartGroupKey = "start"`, `IsNew(p)` — нет операций и материала); кнопки `process.start.kompas/file` → `kompas.takeActive/takeFile`.
+- `MaterialRecalcApplier` идёт через `PendingResources.Execute` (выбор материала в пустом поле создаёт строку).

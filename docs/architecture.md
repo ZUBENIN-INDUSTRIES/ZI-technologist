@@ -39,14 +39,20 @@ tests/ZiTech.App.Tests  UI-тесты, net8.0-windows
 ## Оболочка и точки расширения (`src/ZiTech.App/Shell/`)
 
 - Интерфейсы — `Providers.cs`, `Ribbon.cs`, `IShell.cs`; регистрация — `ShellModule.AddShell()`.
-- `IRibbonContributor` → `RibbonItem(Tab, Group, Label, Icon, Command)`; вкладки — `RibbonTabs.*`; `Id` кнопки вида `kompas.*`, `insert.*`, `search.*`.
+- `IRibbonContributor` → `RibbonItem(Tab, Group, Label, Icon, Command)`; `Id` кнопки вида `file.*`, `process.*`, `kompas.*`, `search.*`, `service.*`, `view.*`.
+- Лента — 5 вкладок `RibbonTabs.Order`: Файл, Техпроцесс, Карты, КОМПАС, Сервис (ADR 0020). Флаги `RibbonItem`: `QuickAccess` (не null — кнопка только в панели быстрого доступа в заголовке окна, порядок = значение; `RibbonModel.QuickAccess`, `RibbonBar.BuildQuickAccess`, AutomationId `qat.<Id>`), `KeyOnly` (только горячая клавиша, кнопки нет), `IsToggle`/`IsChecked` (тумблер), `MenuOnly`. Одна команда — одно место; `RibbonLayoutTests.Duplicates` ловит повторы. Поиск (Ctrl+K) — справа в строке вкладок (`RibbonBar.TrailingContent`).
+- Боковая панель — единственный вход в Справочники, Настройки и Комплект карт (ADR 0024); вкладок ленты для них нет.
 - `IEditorTabProvider` (`Id`, `Order`, `AppliesTo(target)`, `Create(EditorContext)`) — вкладки редактора выбранного узла. Id: `process.info`, `operation.info`, `step.text`, `step.tooling`, `step.modes`, `step.params`, `step.sketches`, `operation.sketches`, `comment.text`, `instruction.text`, `source.data`, `norm`, `process.cards`.
 - `IBottomPanelProvider` / `IRightPanelProvider` (`PanelContext`): `check.panel`, `documents.preview`; `INavigatorProvider` — побеждает последний зарегистрированный; `IStatusBarItemProvider` (`kompas.status`, `norm.total`).
 - Замена встроенного: провайдер с тем же `Id`, зарегистрированный позже, заменяет прежний (IDisposable освобождается).
 - `IShell`: `ActiveDocument`, `Documents`, `Dialogs`, `OpenFile`/`OpenProcess`/`Save`/`CloseDocument`, `ShowToolTab`, `Log`.
 - Контекстные вкладки ленты: `IRibbonContributor` не нужен — `IRibbonContextContributor.GetContextTabs()` отдаёт `RibbonContextTab(Id, Title, AppliesTo, Order)`; `RibbonItem.Tab` = его `Id` (`context.operation|step|resource|material`).
-- `ISidebarItemProvider` — пункты боковой панели; `IGlobalSearch` — Ctrl+K; `LayoutPreset` — компоновки.
-- `IAttributeSource` (`Views/Attributes`) — `AppliesTo(target)` + `Build(EditorContext)` → группы `AttributeRow`; вкладка `attributes` собирает все подходящие источники.
+- `ISidebarItemProvider` — пункты боковой панели; `IGlobalSearch` — Ctrl+K. Компоновок (`LayoutPreset`) и режимов дерева (`NavigatorMode`) нет (ADR 0025); `ShellLayout` — только видимость навигатора.
+- `IAttributeSource` (`Views/Attributes`) — `AppliesTo(target)` + `Build(EditorContext)` → `AttributeGroup` (разделы: `Key`, `Summary`, `IsComplete`, `Actions`, `Table`) из `AttributeRow` (`Key` = `Hint.Key` = ключ автодополнения, `Required`); вкладка `attributes` собирает все подходящие источники. У операции она называется «Карточка» (ADR 0022): разделы `operation`, `equipment`, `worker`, `tooling`, `placement`; `AttributeGrid` — две колонки при ширине ≥ 1000, свёрнутый раздел — строка-сводка.
+- `IAttributeSidePanel` (`AppliesTo`, `Create`) — панель справа от карточки; для операции `OperationSketchPanel` («Эскиз операции»).
+- `PendingResources` — пустой станок/исполнитель/оснастка создаётся вместе с первой правкой поля одной командой (один шаг отмены). Вкладки «Ресурсы» у операции нет (`RetiredTab`); в дереве ресурсы операции лежат в узле-группе «Ресурсы · N» (`NavigatorTree.ResourcesKey`).
+- Подсказочный маршрут (ADR 0021): `Core/Workflow/WorkflowGuide.Evaluate(TechProcess)` → `WorkflowState` (шаги Part…Cards, статус, `Now`); UI — `Views/Workflow` (`WorkflowBar` над строкой состояния, `WorkflowNavigator` выбирает узел, вкладку и поле); показ — `AppSettings.ShowWorkflowGuide` / `MainViewModel.ShowWorkflowGuide` (Сервис → Вид). Это подсказка, не мастер.
+- Общие контролы — `UI/Controls`: `Required` (рамка и метка «обязательно»), `PanelTabStrip` (вкладки в одну строку + «Ещё ▾»), `ColumnsPanel`; стили `ZsInput`, `ZsCard` (ADR 0023).
 - Подключение модуля: одна строка `services.AddXxx()` в `App.ConfigureServices` после `AddShell()` (в блоке «Модули UI»); модуль живёт в `Views/<Имя>/` и своей `*Module.cs`.
 - Настройки модуля без правки `AppSettings` — `AppSettings.Extra["модуль.ключ"]` (например `documents.formats`, `text.symbolFavorites`).
 

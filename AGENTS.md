@@ -54,6 +54,7 @@
 | один набор тестов | `dotnet test ZiTech.sln --filter FullyQualifiedName~Calc` |
 | запуск | `dotnet run --project src/ZiTech.App` |
 | запуск со своими настройками (не трогает `%AppData%`) | `dotnet run --project src/ZiTech.App -- --settings <путь>` |
+| открыть файл при запуске | `src/ZiTech.App/bin/x64/Debug/net8.0-windows/ZI-technologist.exe --settings <путь> <файл.zit>` |
 | то же из exe | `src/ZiTech.App/bin/x64/Debug/net8.0-windows/ZI-technologist.exe --settings <путь>` |
 | переносная сборка + установщик (нужен Inno Setup 6) | `powershell -File .\publish.ps1 -Installer` → `dist\ZI-technologist\ZI-technologist.exe`, `dist\ZI-technologist-Setup-1.0.0.exe` |
 
@@ -64,7 +65,11 @@
 - `src/ZiTech.Storage` — `.zit` (`ZitFile`, `ZitAssets`), `AppSettings`, автосохранение; `src/ZiTech.Catalogs` — справочники SQLite/XLSX («Мои», пустые) + встроенный слой «Стандартные».
 - Стандартные справочники: данные — `Catalogs/StandardData/<вид>.json` (EmbeddedResource, у набора `source`), код — `Catalogs/Standard/` (`IStandardCatalog`, `CatalogText`), подсказки значений — `Catalogs/Suggest/` (`ISuggestionService`, `FieldKeys`, `NextOperationAdvisor`). Порядок: ТП → Мои → Стандарт.
 - Тема — `App/UI/Effects` (`Theme`, `Palette`, ресурсы `Zs.*`); подсказки при наведении — `App/UI/Hints` (`Hint.Key`, `hints.ru.json`); автодополнение — `App/UI/Autocomplete` (`Autocomplete.Field`, `ISuggestionApplier`).
-- Вкладка «Атрибуты» — `App/Views/Attributes` (`IAttributeSource`, `AttributeGrid`); заготовка и материал — `Core/Calc/BlankAdvisor`; советы «что дальше» — `App/Views/Check` (`AdviceOps`) + `StandardData/NextOperation.json`.
+- Лента — 5 вкладок (`RibbonTabs.Order`: Файл, Техпроцесс, Карты, КОМПАС, Сервис), панель быстрого доступа в заголовке окна (`RibbonItem.QuickAccess/KeyOnly/IsToggle`); `App/Shell/Ribbon.cs`, `Shell/BuiltIn/FileRibbon.cs`; тест `tests/ZiTech.App.Tests/Shell/RibbonLayoutTests.cs`.
+- Боковая панель — единственный вход в Справочники, Настройки и Комплект карт (вкладок ленты для них нет).
+- Общие контролы — `App/UI/Controls` (`Required`, `PanelTabStrip`, `ColumnsPanel`), стили `ZsInput`/`ZsCard`.
+- Карточка (вкладка `attributes`) — `App/Views/Attributes` (`IAttributeSource`, `AttributeGroup` с разделами, `AttributeGrid`, `IAttributeSidePanel`, `PendingResources`); эскиз операции — `Views/Sketches/OperationSketchPanel`; ресурсы операции в дереве — группа «Ресурсы · N» (`Views/Navigator`, `NavigatorTree`). Заготовка и материал — `Core/Calc/BlankAdvisor`; советы «что дальше» — `App/Views/Check` (`AdviceOps`) + `StandardData/NextOperation.json`.
+- Подсказочный маршрут: логика `Core/Workflow` (`WorkflowGuide.Evaluate`), UI `App/Views/Workflow` (`WorkflowBar`, `WorkflowNavigator`), настройка `AppSettings.ShowWorkflowGuide`.
 - `src/ZiTech.Documents` — карты ГОСТ → `Page` → PDF/XLSX; сетки форм — `docs/forms/*.json` (вшиты в сборку).
 - `src/ZiTech.Kompas` — мост КОМПАС-3D; `src/ZiTech.App` — WPF: `Shell/` (точки расширения), `Views/<модуль>/`, `ViewModels/`, `UI/` (тема ZI-scope).
 - `tests/ZiTech.App.Tests` — UI-тесты (`WpfFixture.cs`); почему так решено — `docs/adr/`, термины — `CONTEXT.md`.
@@ -74,7 +79,14 @@
 - Цвета в XAML — только `{DynamicResource Zs.*}`, в коде — `SetResourceReference` / `Theme.Themed`; `Theme.Brush` — снимок (в Popup не годится). Тест `ThemeTests` ищет нарушения по исходникам. Шрифт окон — `{DynamicResource ControlContentThemeFontSize}`.
 - Новая кнопка/поле обязана получить `Hint.Key` и запись в `UI/Hints/hints.ru.json` (ключ поля `<объект>.<свойство>`, кнопки ленты `ribbon.<Id>`), иначе падает тест полноты (`tests/ZiTech.App.Tests/Hints/HintCoverageTests.cs`).
 - Поле с подсказками значений — `Autocomplete.Field="<ключ из FieldKeys>"`; свой попап не делать. Стандартные записи имеют отрицательные `long` Id, `IsStandard`; править их нельзя — только «Копировать в Мои».
-- Поля карточек — строки `IAttributeSource` (`AttributeRow.Key` = `Hint.Key` = ключ автодополнения), а не отдельные редакторы; старые `OperationEditor`/`ProcessEditor`/`SuggestPopup` удалены.
+- Поля карточек — строки `IAttributeSource` (`AttributeRow.Key` = `Hint.Key` = ключ автодополнения), а не отдельные редакторы; старые `OperationEditor`/`ProcessEditor`/`SuggestPopup` удалены. Вкладки «Ресурсы» у операции нет (`RetiredTab`), `LayoutPreset`/«Компоновка» и `NavigatorMode` удалены — не возвращать.
+- Новая кнопка ленты не должна повторять другую: `RibbonLayoutTests.Duplicates` ловит совпадение подписи+значка, команды, клавиши, вкладки редактора и значка боковой панели. Частая команда — `QuickAccess` (только в панели быстрого доступа), клавиша без кнопки — `KeyOnly`.
+- Неявный стиль `TextBox` (`ZsInput`) даёт `MinHeight 32` / `Padding 10,6`: в ячейках таблиц и плотных местах переопределяй. Фон полей — `Zs.Input` (= фон окна). Обязательное поле — `Required.IsRequired`; `IsMissing` не работает для `AutoSuggestBox`.
+- Новый ресурс (станок, исполнитель, оснастка) из пустого поля создавай через `PendingResources`, иначе два шага отмены.
+- Вкладки панелей — только `ZsPanelTabs` (`PanelTabStrip`: одна строка + «Ещё ▾»); фиксированные ширины/`MaxWidth` у контейнеров экранов не ставить — тянутся, `MaxWidth` только у абзацев.
+- Подсказочный маршрут — подсказка, не мастер и не часть дерева; не делать его обязательным.
+- Снимки окна: свою копию с `--settings <файл во временной папке>`, не завершать чужие `ZI-technologist.exe`; в окне «Восстановление» отвечать «Нет». Снимок — `PrintWindow`, не `CopyFromScreen`.
+- `UI/Hints/hints.ru.json` — общий файл: правь точечно (Edit), удалённые кнопки — удаляй их ключи.
 - Новое поле модели — необязательное, с умолчанием (старые `.zit` должны открываться); новый вид справочника — в конец `CatalogKind`/`BlankShape`.
 - Запущенное приложение блокирует `bin/` — закрой его перед сборкой.
 - Каждый класс UI-тестов в `tests/ZiTech.App.Tests` — `[Collection(WpfCollection.Name)]`: `Application` один на процесс.
