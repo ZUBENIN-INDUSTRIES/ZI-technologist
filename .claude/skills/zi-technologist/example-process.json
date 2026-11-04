@@ -1,0 +1,69 @@
+{
+  "info": {
+    "productDesignation": "АБВГ.715311.002",
+    "productName": "Втулка",
+    "documentDesignation": "АБВГ.10101.00002",
+    "organization": "ZI Industries"
+  },
+  "source": {
+    "materials": [
+      { "name": "Круг", "grade": "Сталь 45", "standard": "ГОСТ 1050-2013", "shape": "round", "blankSize": "Ø55×85" }
+    ],
+    "part": { "mass": 0.9 }
+  },
+  "children": [
+    {
+      "$type": "operation",
+      "number": "005",
+      "code": "4280",
+      "name": "Отрезная",
+      "equipment": [ { "code": "87", "name": "Станок ножовочный отрезной", "model": "8725", "maxPowerKw": 2.12 } ],
+      "workers": [ { "professionCode": "17928", "profession": "Резчик на пилах, ножовках и станках", "grade": "2" } ],
+      "children": [
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Отрезать заготовку Ø55 в размер 85±1" } ] } }
+      ],
+      "norm": { "tv": 0.3, "tpz": 5, "batchSize": 50 }
+    },
+    {
+      "$type": "operation",
+      "number": "010",
+      "code": "4110",
+      "name": "Токарная",
+      "equipment": [ { "code": "16", "name": "Токарно-винторезный станок", "model": "16К20", "maxSpindleRpm": 1600, "maxPowerKw": 11 } ],
+      "workers": [ { "professionCode": "19149", "profession": "Токарь", "grade": "3" } ],
+      "tooling": [ { "kind": "fixture", "name": "Патрон 3-кулачковый", "standard": "ГОСТ 2675-80", "quantity": 1 } ],
+      "children": [
+        {
+          "$type": "step",
+          "text": { "segments": [
+            { "$type": "run", "text": "Точить поверхность " },
+            { "$type": "dimension", "nominal": 50, "diameter": true, "deviation": "h9", "grade": 9 },
+            { "$type": "run", "text": " на длину 80" }
+          ] },
+          "tooling": [
+            { "kind": "cuttingTool", "name": "Резец проходной", "designation": "2102-0055", "standard": "ГОСТ 18877-73", "quantity": 1 },
+            { "kind": "measuringTool", "name": "Штангенциркуль ШЦ-I-125-0,1", "standard": "ГОСТ 166-89", "quantity": 1 }
+          ],
+          "mode": { "kind": "turning", "values": {
+            "D": { "value": 55, "unit": "мм" }, "L": { "value": 80, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
+            "t": { "value": 2.5, "unit": "мм" }, "i": { "value": 1, "unit": "" },
+            "So": { "value": 0.3, "unit": "мм/об" }, "V": { "value": 120, "unit": "м/мин" }
+          } }
+        }
+      ],
+      "norm": { "tv": 0.8, "tpz": 12, "batchSize": 50 }
+    },
+    {
+      "$type": "operation",
+      "number": "015",
+      "code": "0200",
+      "name": "Контрольная",
+      "workers": [ { "professionCode": "13063", "profession": "Контролер станочных и слесарных работ", "grade": "4" } ],
+      "children": [
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Контролировать размеры по чертежу" } ] },
+          "tooling": [ { "kind": "measuringTool", "name": "Штангенциркуль ШЦ-I-125-0,1", "standard": "ГОСТ 166-89", "quantity": 1 } ] }
+      ],
+      "norm": { "tv": 0.5, "batchSize": 50 }
+    }
+  ]
+}

@@ -73,6 +73,7 @@
 - `src/ZiTech.Documents` — карты ГОСТ → `Page` → PDF/XLSX; сетки форм — `docs/forms/*.json` (вшиты в сборку).
 - `src/ZiTech.Kompas` — мост КОМПАС-3D; `src/ZiTech.App` — WPF: `Shell/` (точки расширения), `Views/<модуль>/`, `ViewModels/`, `UI/` (тема ZI-scope).
 - `tests/ZiTech.App.Tests` — UI-тесты (`WpfFixture.cs`); почему так решено — `docs/adr/`, термины — `CONTEXT.md`.
+- Агенту написать или проверить ТП — скилл `.claude/skills/zi-technologist/SKILL.md` + помощник `tools/ZitAgent` (`zitagent pack|check|find|unpack|modes`: JSON → `.zit`, проверка правилами программы, коды из стандартных справочников). Меняешь модель или проверку — сверь `format.md` скилла.
 
 ## Подводные камни
 
