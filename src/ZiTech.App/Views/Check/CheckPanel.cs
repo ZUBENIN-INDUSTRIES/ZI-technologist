@@ -34,6 +34,9 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
             ToolTip = "Двойной щелчок — перейти к объекту",
         };
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
+        // Прокрутка по пикселям, а не по строкам: колесо и ползунок доходят до самого низа последнего замечания.
+        ScrollViewer.SetCanContentScroll(list, false);
+        list.ItemContainerStyle = IssueItemStyle();
         list.MouseDoubleClick += (_, e) =>
         {
             if (e.OriginalSource is DependencyObject d && ItemsControl.ContainerFromElement(list, d) is ListBoxItem)
@@ -56,6 +59,16 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
         root.Unloaded += (_, _) => vm.Detach();
         root.Loaded += (_, _) => vm.Attach();
         return root;
+    }
+
+    /// <summary>Строка замечания компактная, как строка совета: отступы 8,4 вместо крупных отступов WPF-UI.</summary>
+    private static Style IssueItemStyle()
+    {
+        var style = new Style(typeof(ListBoxItem), Application.Current.TryFindResource(typeof(ListBoxItem)) as Style);
+        style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(8, 3, 8, 3)));
+        style.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(0)));
+        style.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 0.0));
+        return style;
     }
 
     /// <summary>Высота строки совета — по компактным кнопкам; две строки советов помещаются в панель по умолчанию.</summary>

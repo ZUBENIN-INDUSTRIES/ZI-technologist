@@ -85,7 +85,7 @@ public partial class MainWindow : FluentWindow
         RibbonHost.Content = _ribbon;
         QuickAccessHost.Content = RibbonBar.BuildQuickAccess(quick);
         var groups = tabs.SelectMany(t => t.Groups).Concat(contextModels.SelectMany(t => t.Groups))
-            .Append(new RibbonGroupModel("", quick)).ToList();
+            .Append(new RibbonGroupModel("", quick)).Append(new RibbonGroupModel("", RibbonModel.KeyOnly(contributors))).ToList();
         registry.Register(RibbonModel.AllItems(groups));
         _gestureItems = RibbonModel.WithGestures(groups)
             .GroupBy(i => (i.Gesture!.Key, i.Gesture.Modifiers)).Select(g => g.First()).ToList();

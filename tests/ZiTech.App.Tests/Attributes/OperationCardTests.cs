@@ -93,6 +93,23 @@ public sealed class OperationCardTests(WpfApp wpf) : IDisposable
         new OperationAttributeSource().Build(new EditorContext(_doc, op, new FakeShellStub()));
 
     [Fact]
+    public void Fields_with_catalog_button_keep_the_same_left_text_padding_as_plain_fields()
+    {
+        var op = new Operation { Name = "Токарная", Workers = { new Worker { Profession = "Токарь", ProfessionCode = "19149", Grade = "4" } } };
+        _doc.Execute(ProcessOps.AddOperation(op));
+        InCard(op, 900, vm =>
+        {
+            var plain = vm.Grid.Editor(FieldKeys.WorkerGrade)!;
+            foreach (var key in new[] { FieldKeys.WorkerProfession, FieldKeys.WorkerProfessionCode })
+            {
+                var box = vm.Grid.Editor(key)!;
+                Assert.Equal(plain.Padding.Left, box.Padding.Left);
+                Assert.True(box.Padding.Right >= 24 + 4, key + ": текст не должен заходить под кнопку справочника");
+            }
+        });
+    }
+
+    [Fact]
     public void Tok_in_empty_profession_creates_the_worker_Tokar_19149_in_one_undo_step()
     {
         var op = new Operation { Name = "Фрезерная" };

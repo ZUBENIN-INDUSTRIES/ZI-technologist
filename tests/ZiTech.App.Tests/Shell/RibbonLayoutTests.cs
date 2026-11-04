@@ -33,7 +33,7 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
 
     private sealed record Composition(
         IReadOnlyList<RibbonTabModel> Tabs, IReadOnlyList<RibbonContextTabModel> Context, IReadOnlyList<RibbonItem> QuickAccess,
-        IReadOnlyList<ISidebarItemProvider> Sidebar)
+        IReadOnlyList<ISidebarItemProvider> Sidebar, IReadOnlyList<string> EditorTabs)
     {
         /// <summary>Всё, что видно пользователю: кнопки вкладок, контекстных вкладок, панели быстрого доступа и их меню.</summary>
         public IReadOnlyList<RibbonItem> All =>
@@ -54,7 +54,8 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
             var contributors = sp.GetServices<IRibbonContributor>().ToList();
             var contexts = RibbonModel.ContextTabs(sp.GetServices<IRibbonContextContributor>());
             result = new Composition(RibbonModel.Build(contributors, contexts), RibbonModel.BuildContext(contributors, contexts),
-                RibbonModel.QuickAccess(contributors), ProviderSet.Resolve(sp.GetServices<ISidebarItemProvider>(), p => p.Id, p => p.Order));
+                RibbonModel.QuickAccess(contributors), ProviderSet.Resolve(sp.GetServices<ISidebarItemProvider>(), p => p.Id, p => p.Order),
+                ProviderSet.Resolve(sp.GetServices<IEditorTabProvider>(), p => p.Id, p => p.Order).Select(p => p.Title).Where(t => t.Length > 0).ToList());
         });
         return result!;
     }
@@ -67,13 +68,15 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
         Assert.Equal(RibbonTabs.Order, c.Tabs.Select(t => t.Name));
         Assert.Equal(["file.new", "file.open", "file.save", "edit.undo", "edit.redo", "documents.generate.pdf"], c.QuickAccess.Select(i => i.Id));
         Assert.Equal([Key.N, Key.O, Key.S, Key.Z, Key.Y], c.QuickAccess.Take(5).Select(i => i.Gesture!.Key));
-        Assert.Equal(["Операция", "Переход", "Ресурс", "Материал"], c.Context.Select(t => t.Tab.Title));
+        // «Операция» опустела (эскизы и нормирование — вкладки карточки) и не показывается
+        Assert.Equal(["Переход", "Ресурс", "Материал"], c.Context.Select(t => t.Tab.Title));
     }
 
     /// <summary>
     /// Дубли с точки зрения пользователя: одна и та же кнопка (подпись + значок), одна клавиша или один экземпляр команды
     /// в двух местах ленты / панели быстрого доступа (Id при этом могут быть разными), а также кнопка ленты с подписью
-    /// значка боковой панели («Справочники», «Комплект карт», «Настройки»).
+    /// значка боковой панели («Справочники», «Комплект карт», «Настройки»), и кнопка, повторяющая вкладку редактора
+    /// («Эскизы» = вкладка «Эскизы», «Нормирование операции» = «Нормирование», «Предпросмотр» = «Предпросмотр карт»).
     /// </summary>
     private static IReadOnlyList<string> Duplicates(Composition c)
     {
@@ -83,12 +86,21 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
             all.GroupBy(key, cmp).Where(g => g.Count() > 1).Select(g => string.Join(" = ", g.Select(i => i.Id)));
         var sidebar = c.Sidebar.Select(s => Norm(s.Title)).ToHashSet();
         return Groups(i => (Norm(i.Label), i.Icon))
-            .Concat(Groups(i => i.Command, ReferenceEqualityComparer.Instance))
+            .Concat(Groups<object>(i => i.Command, ReferenceEqualityComparer.Instance))
             .Concat(Groups(i => i.Gesture is { } g ? $"{g.Modifiers}+{g.Key}" : "-" + i.Id))
             // «Материал → Исходные данные» оставлен таблицей spec («Лента: что куда») как переход от строки материала
             .Concat(all.Where(i => sidebar.Contains(Norm(i.Label)) && i.Id != "context.material.source").Select(i => $"{i.Id} = значок боковой панели «{i.Label}»"))
+            // Кнопка с подписью вкладки редактора (или её началом/продолжением) только открывает ту же вкладку;
+            // «Комментарий» (process.addComment) добавляет узел, а не открывает вкладку
+            .Concat(all.Where(i => i.Id != "context.material.source" && !i.Id.Split('.')[^1].StartsWith("add", StringComparison.Ordinal))
+                .SelectMany(i => c.EditorTabs.Where(t => SameTab(Norm(i.Label), Norm(t)))
+                .Select(t => $"{i.Id} = вкладка редактора «{t}»")))
             .Distinct().ToList();
     }
+
+    /// <summary>«Нормирование операции» ~ «Нормирование», «Предпросмотр» ~ «Предпросмотр карт»: совпадение или одно — начало другого по словам.</summary>
+    private static bool SameTab(string label, string tab) =>
+        label == tab || label.StartsWith(tab + " ", StringComparison.Ordinal) || tab.StartsWith(label + " ", StringComparison.Ordinal);
 
     /// <summary>Модуль кладёт на контекстную «Операция» ту же «Переход», что на «Техпроцесс», — с другим Id и своей командой.</summary>
     private sealed class DuplicatingContributor : IRibbonContributor
@@ -99,6 +111,10 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
                 new ShellCommand(() => { })) { Id = "context.operation.addStepAgain" };
             yield return new RibbonItem(RibbonTabs.Service, "Программа", "Справочники", Wpf.Ui.Controls.SymbolRegular.BookOpen24,
                 new ShellCommand(() => { })) { Id = "service.catalogsAgain" };
+            yield return new RibbonItem(RibbonTabs.ContextOperation, "Операция", "Эскизы", Wpf.Ui.Controls.SymbolRegular.Image24,
+                new ShellCommand(() => { })) { Id = "context.operation.sketchesAgain" };
+            yield return new RibbonItem(RibbonTabs.Cards, "Карты", "Предпросмотр", Wpf.Ui.Controls.SymbolRegular.Eye24,
+                new ShellCommand(() => { })) { Id = "documents.previewAgain" };
         }
     }
 
@@ -117,6 +133,8 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
         var found = Duplicates(Compose(s => s.AddSingleton<IRibbonContributor, DuplicatingContributor>()));
         Assert.Contains("process.addStep = context.operation.addStepAgain", found);
         Assert.Contains("service.catalogsAgain = значок боковой панели «Справочники»", found);
+        Assert.Contains("context.operation.sketchesAgain = вкладка редактора «Эскизы»", found);
+        Assert.Contains("documents.previewAgain = вкладка редактора «Предпросмотр карт»", found);
     }
 
     /// <summary>Таблица spec «Лента: что куда»: прежний Id → где он теперь (null — убран как дубль).</summary>
@@ -144,10 +162,11 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
         // Справочники, Расчёты, Документы, КОМПАС, Сервис, Справка
         ["catalogs.open"] = null,                                // значок «Справочники» боковой панели
         ["catalogs.globalSearch"] = null,                       // поле Ctrl+K в строке вкладок
-        ["calc.modes"] = "context.step.modes", ["calc.norm"] = "context.operation.norm", ["calc.blank"] = "calc.blank",
+        ["calc.modes"] = null, ["calc.norm"] = null,   // вкладки редактора «Режимы», «Нормирование»
+        ["calc.blank"] = "calc.blank",
         ["documents.generate"] = "documents.generate", ["documents.generate.pdf"] = "documents.generate.pdf",
         ["documents.generate.xlsx"] = "documents.generate.xlsx", ["documents.generate.both"] = "documents.generate.both",
-        ["documents.preview"] = "documents.preview",
+        ["documents.preview"] = null,                           // вкладка редактора «Предпросмотр карт» (F5 работает)
         ["kompas.connect"] = "kompas.connect", ["kompas.takeActive"] = "kompas.takeActive", ["kompas.takeFile"] = "kompas.takeFile",
         ["kompas.open"] = "kompas.open",
         ["service.numbering"] = "service.numbering", ["service.settings"] = null,  // значок «Настройки» боковой панели
@@ -158,13 +177,13 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
         ["context.operation.addStep"] = "process.addStep", ["context.operation.addOperation"] = "process.addOperation",
         ["context.operation.insertAbove"] = "process.insertAbove", ["context.operation.up"] = "process.up",
         ["context.operation.down"] = "process.down", ["context.operation.delete"] = "process.delete",
-        ["context.operation.norm"] = "context.operation.norm", ["context.operation.sketches"] = "context.operation.sketches",
+        ["context.operation.norm"] = null, ["context.operation.sketches"] = null,   // вкладки «Нормирование», «Эскизы»
         ["context.operation.text"] = null,                      // вкладка редактора «Текст технологии»
         ["context.step.addStep"] = "process.addStep", ["context.step.addComment"] = "process.addComment",
         ["context.step.insertAbove"] = "process.insertAbove", ["context.step.up"] = "process.up", ["context.step.down"] = "process.down",
-        ["context.step.delete"] = "process.delete", ["context.step.modes"] = "context.step.modes",
+        ["context.step.delete"] = "process.delete", ["context.step.modes"] = null,   // вкладка «Режимы»
         ["context.step.text"] = null,                           // вкладка редактора «Текст перехода»
-        ["context.step.preview"] = "documents.preview",
+        ["context.step.preview"] = null,
         ["context.resource.owner"] = "context.resource.owner", ["context.resource.up"] = "process.up",
         ["context.resource.down"] = "process.down", ["context.resource.delete"] = "process.delete",
         ["context.material.source"] = "context.material.source", ["context.material.up"] = "process.up",
@@ -190,16 +209,14 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
         Assert.Equal((RibbonTabs.Process, "Расчёт"), (Find("calc.blank").Tab, Find("calc.blank").Group));
         Assert.Equal((RibbonTabs.Process, "Расчёт"), (Find("process.recalcAll").Tab, Find("process.recalcAll").Group));
         Assert.Equal(RibbonTabs.Service, Find("help.about").Tab);
-        Assert.Equal(RibbonTabs.Cards, Find("documents.preview").Tab);
         Assert.DoesNotContain("documents.cardSet", ids);                  // «Комплект карт» — значок боковой панели
         Assert.DoesNotContain("context.operation.advice", ids);           // советы — в «Операция ▾» и в панели проверки
         var symbols = Find("context.step.symbols");
         Assert.Equal(RibbonTabs.ContextStep, symbols.Tab);
         Assert.Equal(8, symbols.MenuItems!.Count);
         Assert.Equal(["Размер", "Шероховатость", "Допуск формы", "Резьба", "Угол"], symbols.MenuItems.Take(5).Select(i => i.Label));
-        Assert.Equal(["context.operation.sketches", "context.operation.norm"],
-            c.Context.Single(t => t.Tab.Id == RibbonTabs.ContextOperation).Groups.SelectMany(g => g.Items).Select(i => i.Id));
-        Assert.Equal(["context.step.modes", "context.step.calcMode", "context.step.templates", "context.step.symbols"],
+        Assert.DoesNotContain(c.Context, t => t.Tab.Id == RibbonTabs.ContextOperation);
+        Assert.Equal(["context.step.calcMode", "context.step.templates", "context.step.symbols"],
             c.Context.Single(t => t.Tab.Id == RibbonTabs.ContextStep).Groups.SelectMany(g => g.Items).Select(i => i.Id));
         var documents = Find("documents.generate");
         Assert.Equal(["documents.generate.xlsx", "documents.generate.both"], documents.MenuItems!.Select(i => i.Id));

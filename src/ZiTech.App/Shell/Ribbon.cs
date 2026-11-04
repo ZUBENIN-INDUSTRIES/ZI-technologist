@@ -118,6 +118,12 @@ public sealed record RibbonItem(string Tab, string Group, string Label, SymbolRe
     /// <summary>Состояние тумблера; перечитывается после нажатия и при каждой перепроверке команд.</summary>
     public Func<bool>? IsChecked { get; init; }
 
+    /// <summary>
+    /// Кнопки нет нигде (ни на вкладке, ни в панели быстрого доступа) — работает только горячая клавиша <see cref="Gesture"/>.
+    /// Для команд, чьё место уже занято другим элементом окна (F5 — вкладка «Предпросмотр карт»): не дублировать кнопкой.
+    /// </summary>
+    public bool KeyOnly { get; init; }
+
     /// <summary>Вся кнопка открывает меню (<see cref="MenuItems"/>), своего действия у неё нет («Символы ▾»).</summary>
     public bool MenuOnly { get; init; }
 
@@ -162,7 +168,7 @@ public static class RibbonModel
 
         return Merge(contributors)
             .Select((item, seq) => (item, seq))
-            .Where(x => !IsContext(x.item.Tab) && x.item.QuickAccess is null)
+            .Where(x => !IsContext(x.item.Tab) && x.item.QuickAccess is null && !x.item.KeyOnly)
             .GroupBy(x => x.item.Tab)
             .OrderBy(g => TabRank(g.Key)).ThenBy(g => g.Min(x => x.seq))
             .Select(tab => new RibbonTabModel(tab.Key, Groups(tab)))
@@ -173,7 +179,7 @@ public static class RibbonModel
     public static IReadOnlyList<RibbonContextTabModel> BuildContext(IEnumerable<IRibbonContributor> contributors, IEnumerable<RibbonContextTab> contextTabs)
     {
         var tabs = ProviderSet.Resolve(contextTabs, t => t.Id, t => t.Order);
-        var items = Merge(contributors).Select((item, seq) => (item, seq)).Where(x => x.item.QuickAccess is null).ToList();
+        var items = Merge(contributors).Select((item, seq) => (item, seq)).Where(x => x.item.QuickAccess is null && !x.item.KeyOnly).ToList();
         return tabs
             .Select(t => new RibbonContextTabModel(t, Groups(items.Where(x => x.item.Tab == t.Id))))
             .Where(m => m.Groups.Count > 0)
@@ -182,7 +188,11 @@ public static class RibbonModel
 
     /// <summary>Кнопки панели быстрого доступа (<see cref="RibbonItem.QuickAccess"/> не null) по порядку; повтор Id — заменяет.</summary>
     public static IReadOnlyList<RibbonItem> QuickAccess(IEnumerable<IRibbonContributor> contributors) =>
-        Merge(contributors).Where(i => i.QuickAccess is not null).OrderBy(i => i.QuickAccess).ToList();
+        Merge(contributors).Where(i => i.QuickAccess is not null && !i.KeyOnly).OrderBy(i => i.QuickAccess).ToList();
+
+    /// <summary>Команды только с горячей клавишей (<see cref="RibbonItem.KeyOnly"/>); повтор Id — заменяет.</summary>
+    public static IReadOnlyList<RibbonItem> KeyOnly(IEnumerable<IRibbonContributor> contributors) =>
+        Merge(contributors).Where(i => i.KeyOnly && i.Gesture is not null).ToList();
 
     /// <summary>Объявления контекстных вкладок всех вкладчиков.</summary>
     public static IReadOnlyList<RibbonContextTab> ContextTabs(IEnumerable<IRibbonContextContributor> contributors) =>

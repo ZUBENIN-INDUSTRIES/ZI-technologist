@@ -193,7 +193,11 @@ public sealed class ProcessAttributeSource(RibbonRegistry? ribbon = null) : IAtt
         var name = AttributeRows.Text(doc, info, FieldKeys.ProcessProductName, "Наименование изделия", nameof(ProcessInfo.ProductName), required: true);
         var rest = new List<AttributeRow>
         {
-            AttributeRows.Text(doc, info, FieldKeys.ProcessDocumentDesignation, "Обозначение тех. документации", nameof(ProcessInfo.DocumentDesignation), required: true),
+            // «Новая технология» — подпись нового ТП, а не обозначение: поле пустое с пометкой «обязательно», как и в проверке ТП.
+            AttributeRows.Text(doc, info, FieldKeys.ProcessDocumentDesignation, "Обозначение тех. документации", nameof(ProcessInfo.DocumentDesignation), required: true) with
+            {
+                Get = () => info.DocumentDesignation == TechProcess.NewDesignation ? "" : info.DocumentDesignation,
+            },
             AttributeRows.Text(doc, info, FieldKeys.ProcessOrganization, "Организация", nameof(ProcessInfo.Organization)),
             new(FieldKeys.ProcessNote, "Примечание", () => info.Note, v => AttributeRows.Write(doc, info, nameof(ProcessInfo.Note), (v ?? "").TrimEnd())),
         };

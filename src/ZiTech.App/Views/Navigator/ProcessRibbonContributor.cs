@@ -136,17 +136,14 @@ public sealed class ProcessRibbonContributor(IShell shell, NodeClipboard clipboa
         Cmd(a => { if (a.CanMoveResource(delta)) a.MoveResource(delta); else a.Move(delta); }, a => a.CanMoveResource(delta) || a.CanMove(delta));
 
     /// <summary>
-    /// Кнопки контекстных вкладок — только то, чего нет на «Техпроцесс»: «Операция» — эскизы (нормирование и режимы
-    /// кладёт модуль расчётов; советы «что дальше» — в меню «Операция ▾» и в панели проверки), «Ресурс» — к операции, «Материал» — к исходным данным.
+    /// Кнопки контекстных вкладок — только то, чего нет на «Техпроцесс» и во вкладках редактора: «Ресурс» — к операции,
+    /// «Материал» — к исходным данным. У «Операция» своих кнопок нет (эскизы, нормирование — вкладки карточки; советы «что дальше» —
+    /// в меню «Операция ▾» и в панели проверки), поэтому вкладка не показывается.
     /// </summary>
     private IEnumerable<RibbonItem> ContextItems()
     {
         var has = () => shell.ActiveDocument is not null;
 
-        const string op = RibbonTabs.ContextOperation;
-        yield return new RibbonItem(op, "Операция", "Эскизы", SymbolRegular.Image24,
-            new ShellCommand(() => EditorTabSelector.SelectInMainWindow("Эскизы"), has))
-        { Id = "context.operation.sketches", Order = 0, ToolTip = "Открыть эскизы операции" };
         const string res = RibbonTabs.ContextResource;
         yield return new RibbonItem(res, "Ресурс", "К операции", SymbolRegular.ArrowCircleUpLeft24, Cmd(a => a.SelectOwner(), a => a.SelectedResource is not null))
         { Id = "context.resource.owner", Order = 0, ToolTip = "Выбрать операцию (переход), к которой относится ресурс" };

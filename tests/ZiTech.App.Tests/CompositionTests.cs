@@ -77,12 +77,14 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
         try
         {
             IReadOnlyList<RibbonTabModel> ribbon = [];
+            IReadOnlyList<RibbonItem> keys = [];
             wpf.Run(() =>
             {
                 var services = new ServiceCollection();
                 App.ConfigureServices(services, Path.Combine(dir, "settings.json"));
                 using var sp = services.BuildServiceProvider();
                 ribbon = RibbonModel.Build(sp.GetServices<IRibbonContributor>());
+                keys = RibbonModel.KeyOnly(sp.GetServices<IRibbonContributor>());
             });
             Assert.Equal(RibbonTabs.Order, ribbon.Select(t => t.Name));
 
@@ -91,8 +93,9 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
             Item(RibbonTabs.Process, "calc.blank");
             Item(RibbonTabs.Process, "process.recalcAll");
             Item(RibbonTabs.Service, "help.about");
-            var preview = Item(RibbonTabs.Cards, "documents.preview");
-            Assert.Equal(System.Windows.Input.Key.F5, preview.Gesture?.Key);
+            // «Предпросмотр» не повторяет вкладку «Предпросмотр карт»: на ленте нет, F5 — только клавиша
+            Assert.DoesNotContain(ribbon.SelectMany(t => t.Groups).SelectMany(g => g.Items), i => i.Id == "documents.preview");
+            Assert.Equal(System.Windows.Input.Key.F5, keys.Single(i => i.Id == "documents.preview").Gesture?.Key);
             Assert.DoesNotContain(ribbon.SelectMany(t => t.Groups).SelectMany(g => g.Items), i => i.Label.Contains("Timeline"));
         }
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
@@ -117,7 +120,8 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
                 Assert.Contains("documents.preview.tab", tabs);
                 Assert.Equal(["context.operation", "context.step", "context.resource", "context.material"],
                     RibbonModel.ContextTabs(sp.GetServices<IRibbonContextContributor>()).Select(t => t.Id));
-                Assert.Equal(4, RibbonModel.BuildContext(sp.GetServices<IRibbonContributor>(), RibbonModel.ContextTabs(sp.GetServices<IRibbonContextContributor>())).Count);
+                // «Операция» без кнопок не строится
+                Assert.Equal(3, RibbonModel.BuildContext(sp.GetServices<IRibbonContributor>(), RibbonModel.ContextTabs(sp.GetServices<IRibbonContextContributor>())).Count);
                 Assert.Equal(5, sp.GetServices<ISidebarItemProvider>().Select(p => p.Id).Distinct().Count());
                 Assert.NotNull(sp.GetService<IGlobalSearch>());
             });

@@ -30,7 +30,8 @@ public sealed class WorkflowBar : Border
     private readonly MainViewModel _shell;
     private readonly WorkflowNavigator _navigator;
     private readonly StackPanel _steps = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _now = new() { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8, 0, 8, 0) };
+    // Занимает весь остаток строки (выравнивание текста — вправо): обрезка по фактической ширине, а не по ширине прошлого замера.
+    private readonly TextBlock _now = new() { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right, Margin = new Thickness(8, 0, 8, 0) };
     private readonly Run _nowText = new();
     private readonly FrameworkElement _labelBox, _nextBox, _close;
     private readonly List<(WorkflowStepState Step, bool Current, TextBlock Title)> _titles = [];
@@ -38,7 +39,7 @@ public sealed class WorkflowBar : Border
     private readonly HashSet<DocumentViewModel> _greeted = [];
     private DocumentViewModel? _doc;
 
-    /// <summary>Сколько места оставить тексту «Сейчас», прежде чем сокращать подписи шагов.</summary>
+    /// <summary>Сколько места «Сейчас» получает самое меньшее, если и одни значки шагов не помещаются.</summary>
     private const double NowMinWidth = 240;
 
     public WorkflowBar(MainViewModel shell, WorkflowNavigator navigator)
@@ -246,13 +247,30 @@ public sealed class WorkflowBar : Border
     private void FitSteps()
     {
         if (_titles.Count == 0 || ActualWidth <= 0) return;
-        var room = ActualWidth - Padding.Left - Padding.Right - NowMinWidth
+        // «Сейчас: …» важнее подписей шагов: место под него целиком, подписи шагов сокращаются раньше.
+        var room = ActualWidth - Padding.Left - Padding.Right - Math.Max(NowMinWidth, NowWidth())
             - Outer(_labelBox) - Outer(_nextBox) - Outer(_close);
         // Ширина считается по тексту (FormattedText), а не повторным Measure: внутри SizeChanged вложенные элементы
         // ещё не помечены «к пересчёту» и отдали бы прежний размер.
         var mode = 0;
         for (; mode < 3; mode++)
             if (StepsWidth(mode) <= room) break;
+        ApplyMode(mode);
+        // Оценка по тексту не знает округления раскладки при масштабе 125%: после раскладки проверить, что «Сейчас» влезло,
+        // и, если нет, сократить подписи шагов ещё на ступень.
+        if (!_verifyQueued)
+        {
+            _verifyQueued = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, VerifyNow);
+        }
+    }
+
+    private int _mode;
+    private bool _verifyQueued;
+
+    private void ApplyMode(int mode)
+    {
+        _mode = mode;
         foreach (var (step, current, title) in _titles)
         {
             title.Text = mode >= 1 && step.Kind == WorkflowStepKind.Part ? "Деталь" : step.Title;
@@ -261,19 +279,39 @@ public sealed class WorkflowBar : Border
         CompactSteps = _titles.Any(t => t.Title.Visibility == Visibility.Collapsed);
     }
 
+    private void VerifyNow()
+    {
+        _verifyQueued = false;
+        if (_titles.Count == 0 || !IsVisible || _mode >= 3) return;
+        UpdateLayout();
+        var needed = NowWidth() - _now.Margin.Left - _now.Margin.Right - 2;
+        if (_now.ActualWidth + 0.5 >= needed) return;
+        ApplyMode(_mode + 1);
+        _verifyQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, VerifyNow);
+    }
+
+    /// <summary>Ширина «Сейчас: …» целиком с отступами.</summary>
+    private double NowWidth() =>
+        Text("Сейчас: " + _nowText.Text) + _now.Margin.Left + _now.Margin.Right + 2;
+
+    private double Text(string text)
+    {
+        var face = new Typeface(TextElement.GetFontFamily(this), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        return new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, face,
+            TextElement.GetFontSize(this), Brushes.Black, VisualTreeHelper.GetDpi(this).PixelsPerDip).WidthIncludingTrailingWhitespace;
+    }
+
     /// <summary>Ширина шагов в режиме подписи: на шаг — отступы 12, значок 12+4, рамка 2; между шагами — шеврон 14.</summary>
     private double StepsWidth(int mode)
     {
-        var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var size = TextElement.GetFontSize(this);
-        var face = new Typeface(TextElement.GetFontFamily(this), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
         var width = (_titles.Count - 1) * 14.0;
         foreach (var (step, current, _) in _titles)
         {
             width += 30;
             if (mode == 3 || (mode == 2 && !current)) continue;
             var text = mode >= 1 && step.Kind == WorkflowStepKind.Part ? "Деталь" : step.Title;
-            width += new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, face, size, Brushes.Black, dpi).WidthIncludingTrailingWhitespace;
+            width += Text(text);
         }
         return width;
     }

@@ -61,4 +61,44 @@ public sealed class NavigatorTreeViewTests(WpfApp wpf)
         Assert.Equal(undo, d.History.CanUndo);
         });
     }
+
+    private static IEnumerable<System.Windows.DependencyObject> Walk(System.Windows.DependencyObject root)
+    {
+        yield return root;
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+            foreach (var d in Walk(System.Windows.Media.VisualTreeHelper.GetChild(root, i))) yield return d;
+    }
+
+    [Fact]
+    public void Status_marks_of_long_nodes_stay_left_of_the_vertical_scroll_bar()
+    {
+        wpf.Run(() =>
+        {
+            using var d = new DocumentViewModel(TechProcess.CreateNew(), new ZitAssets(), null, null, null);
+            for (var i = 1; i <= 20; i++)
+                d.Execute(ProcessOps.AddOperation(new Operation { Number = (i * 5).ToString("000"), Name = "Токарная с очень длинным названием операции номер " + i }));
+            using var nav = new ProcessNavigator(d, _dialogs, _clip);
+            var host = new System.Windows.Window { Content = nav, Width = 320, Height = 400, Left = -20000, ShowActivated = false };
+            host.Show();
+            try
+            {
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+                host.UpdateLayout();
+                var tree = Walk(nav).OfType<System.Windows.Controls.TreeView>().Single();
+                var bar = Walk(tree).OfType<System.Windows.Controls.Primitives.ScrollBar>()
+                    .Single(b => b.Orientation == System.Windows.Controls.Orientation.Vertical && b.IsVisible);
+                var barLeft = bar.TransformToAncestor(tree).Transform(new System.Windows.Point(0, 0)).X;
+                var marks = Walk(tree).OfType<Wpf.Ui.Controls.SymbolIcon>()
+                    .Where(i => i.IsVisible && i.Symbol is Wpf.Ui.Controls.SymbolRegular.Warning16 or Wpf.Ui.Controls.SymbolRegular.Checkmark16 or Wpf.Ui.Controls.SymbolRegular.ErrorCircle16)
+                    .ToList();
+                Assert.NotEmpty(marks);
+                foreach (var m in marks)
+                {
+                    var right = m.TransformToAncestor(tree).TransformBounds(new System.Windows.Rect(0, 0, m.ActualWidth, m.ActualHeight)).Right;
+                    Assert.True(right <= barLeft, $"значок до {right:0.#}, полоса прокрутки с {barLeft:0.#}");
+                }
+            }
+            finally { host.Close(); }
+        });
+    }
 }

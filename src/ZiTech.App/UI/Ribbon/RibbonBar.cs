@@ -146,7 +146,7 @@ public sealed class RibbonBar : Grid
 
     private static FrameworkElement BuildPage(IReadOnlyList<RibbonGroupModel> groupsModel)
     {
-        var groups = new StackPanel { Orientation = Orientation.Horizontal };
+        var groups = new GroupsPanel();
         for (var i = 0; i < groupsModel.Count; i++)
         {
             if (i > 0)
@@ -155,29 +155,116 @@ public sealed class RibbonBar : Grid
                 divider.SetResourceReference(Border.BackgroundProperty, "Zs.Border");
                 groups.Children.Add(divider);
             }
-            groups.Children.Add(BuildGroup(groupsModel[i]));
+            groups.Children.Add(new GroupView(groupsModel[i]));
         }
-        return new ScrollViewer
-        {
-            Content = groups,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-        };
+        return groups;
     }
 
-    private static FrameworkElement BuildGroup(RibbonGroupModel g)
+    /// <summary>
+    /// Группы вкладки в ряд без прокрутки. Не помещаются — группы ужимаются справа налево: крупные кнопки становятся малыми
+    /// (столбцами по три), затем малые теряют подписи (подпись остаётся в подсказке и имени автоматизации).
+    /// Группа ужимается, только если от этого становится уже; подписи групп всегда на месте.
+    /// </summary>
+    internal sealed class GroupsPanel : Panel
     {
-        var panel = new DockPanel { Margin = new Thickness(2, 0, 2, 0) };
-        var label = new TextBlock { Text = g.Name, Style = (Style)Application.Current.FindResource("ZsRibbonGroupLabel") };
-        label.SetResourceReference(TextBlock.ForegroundProperty, "Zs.Muted");
-        DockPanel.SetDock(label, Dock.Bottom);
-        panel.Children.Add(label);
+        public GroupsPanel() => ClipToBounds = true;
 
+        protected override Size MeasureOverride(Size available)
+        {
+            var groups = InternalChildren.OfType<GroupView>().ToList();
+            var levels = groups.Select(_ => 0).ToArray();
+            if (!double.IsInfinity(available.Width))
+            {
+                var fixedWidth = 0.0;
+                foreach (UIElement c in InternalChildren)
+                {
+                    if (c is GroupView) continue;
+                    c.Measure(new Size(double.PositiveInfinity, available.Height));
+                    fixedWidth += c.DesiredSize.Width;
+                }
+                double Total() => fixedWidth + groups.Select((g, i) => g.WidthAt(levels[i])).Sum();
+                for (var level = 1; level <= GroupView.MaxLevel && Total() > available.Width; level++)
+                    for (var i = groups.Count - 1; i >= 0 && Total() > available.Width; i--)
+                        if (groups[i].WidthAt(level) < groups[i].WidthAt(levels[i])) levels[i] = level;   // «Буфер» в малых шире — не трогаем
+            }
+            for (var i = 0; i < groups.Count; i++) groups[i].Level = levels[i];
+
+            double width = 0, height = 0;
+            foreach (UIElement c in InternalChildren)
+            {
+                c.Measure(new Size(double.PositiveInfinity, available.Height));
+                width += c.DesiredSize.Width;
+                height = Math.Max(height, c.DesiredSize.Height);
+            }
+            return new Size(double.IsInfinity(available.Width) ? width : Math.Min(width, available.Width), height);
+        }
+
+        protected override Size ArrangeOverride(Size final)
+        {
+            var x = 0.0;
+            foreach (UIElement c in InternalChildren)
+            {
+                c.Arrange(new Rect(x, 0, c.DesiredSize.Width, final.Height));
+                x += c.DesiredSize.Width;
+            }
+            return final;
+        }
+    }
+
+    /// <summary>Группа ленты: кнопки и подпись снизу. <see cref="Level"/>: 0 — как задано, 1 — все малые, 2 — малые без подписей.</summary>
+    internal sealed class GroupView : DockPanel
+    {
+        public const int MaxLevel = 2;
+        private readonly RibbonGroupModel _model;
+        private readonly double[] _widths = [-1, -1, -1];
+        private FrameworkElement _items;
+        private int _level;
+
+        public GroupView(RibbonGroupModel model)
+        {
+            _model = model;
+            Margin = new Thickness(2, 0, 2, 0);
+            var label = new TextBlock { Text = model.Name, Style = (Style)Application.Current.FindResource("ZsRibbonGroupLabel") };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "Zs.Muted");
+            SetDock(label, Dock.Bottom);
+            Children.Add(label);
+            _items = BuildItems(model, 0);
+            Children.Add(_items);
+        }
+
+        public int Level
+        {
+            get => _level;
+            set
+            {
+                if (_level == value) return;
+                _level = value;
+                Children.Remove(_items);
+                _items = BuildItems(_model, value);
+                Children.Add(_items);
+            }
+        }
+
+        /// <summary>Ширина группы на уровне сжатия (считается один раз: подписи ленты — постоянного размера 12).</summary>
+        public double WidthAt(int level)
+        {
+            if (_widths[level] >= 0) return _widths[level];
+            var current = Level;
+            Level = level;
+            Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            _widths[level] = DesiredSize.Width + Margin.Left + Margin.Right;
+            Level = current;
+            return _widths[level];
+        }
+    }
+
+    private static FrameworkElement BuildItems(RibbonGroupModel g, int level)
+    {
         var items = new StackPanel { Orientation = Orientation.Horizontal };
         StackPanel? smallColumn = null;
         foreach (var item in g.Items)
         {
-            if (item.Large)
+            if (item.Large && level == 0)
             {
                 smallColumn = null;
                 items.Children.Add(BuildButton(item, large: true));
@@ -188,13 +275,12 @@ public sealed class RibbonBar : Grid
                 smallColumn = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
                 items.Children.Add(smallColumn);
             }
-            smallColumn.Children.Add(BuildButton(item, large: false));
+            smallColumn.Children.Add(BuildButton(item, large: false, showText: level < 2));
         }
-        panel.Children.Add(items);
-        return panel;
+        return items;
     }
 
-    private static FrameworkElement BuildButton(RibbonItem item, bool large)
+    private static FrameworkElement BuildButton(RibbonItem item, bool large, bool showText = true)
     {
         if (item.IsToggle) return BuildToggle(item);
         var style = (Style)Application.Current.FindResource("ZsRibbonButton");
@@ -222,9 +308,9 @@ public sealed class RibbonBar : Grid
         else
         {
             var sp = new StackPanel { Orientation = Orientation.Horizontal };
-            icon.Margin = new Thickness(0, 0, 6, 0);
+            icon.Margin = new Thickness(0, 0, showText ? 6 : 0, 0);
             sp.Children.Add(icon);
-            sp.Children.Add(text);
+            if (showText) sp.Children.Add(text);
             content = sp;
         }
 
@@ -234,7 +320,7 @@ public sealed class RibbonBar : Grid
             Command = item.MenuOnly ? null : item.Command,
             Style = style,
             MinHeight = large ? 60 : 20,
-            Padding = large ? new Thickness(8, 4, 8, 4) : new Thickness(6, 1, 8, 1),
+            Padding = large ? new Thickness(8, 4, 8, 4) : new Thickness(6, 1, showText ? 8 : 6, 1),
             MinWidth = large ? 64 : 0,
             VerticalAlignment = large ? VerticalAlignment.Top : VerticalAlignment.Center,
             HorizontalContentAlignment = large ? HorizontalAlignment.Center : HorizontalAlignment.Left,

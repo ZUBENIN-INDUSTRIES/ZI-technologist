@@ -89,14 +89,14 @@ public sealed class MainWindowLayoutTests(WpfApp wpf) : IDisposable
 
             // Выбор узла только показывает контекстную вкладку: текущая обычная остаётся выбранной.
             window.Ribbon.Select(RibbonTabs.Process);
+            // У «Операция» кнопок нет (эскизы и нормирование — вкладки карточки): пустая вкладка не показывается.
             doc.SelectedObject = op;
-            Assert.Equal("Операция", window.Ribbon.VisibleTabs[^1]);
+            Assert.DoesNotContain("Операция", window.Ribbon.VisibleTabs);
             Assert.Equal(RibbonTabs.Process, window.Ribbon.SelectedTab);
 
             doc.SelectedObject = step;
+            Assert.Equal("Переход", window.Ribbon.VisibleTabs[^1]);
             Assert.Equal(RibbonTabs.Process, window.Ribbon.SelectedTab);
-            Assert.Contains("Переход", window.Ribbon.VisibleTabs);
-            Assert.DoesNotContain("Операция", window.Ribbon.VisibleTabs);
 
             // Выбрана контекстная вкладка и она исчезла — переход на появившуюся контекстную.
             window.Ribbon.Select("Переход");

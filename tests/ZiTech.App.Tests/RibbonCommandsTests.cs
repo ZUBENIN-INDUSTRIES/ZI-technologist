@@ -38,33 +38,27 @@ public sealed class RibbonCommandsTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
-    public void Calc_buttons_open_modes_of_selected_step_and_norm_of_selected_node()
+    public void Calc_ribbon_does_not_repeat_editor_tabs_and_calc_mode_needs_a_cutting_step()
     {
         var op = new Operation();
         var step = new Step();
+        step.Mode.Kind = ZiTech.Core.Calc.ModeKinds.Turning;
         var comment = new Comment();
         _doc.Execute(ProcessOps.AddOperation(op));
         _doc.Execute(ProcessOps.AddStep(op.Id, step));
         _doc.Execute(ProcessOps.AddComment(op.Id, comment));
         var shell = new PanelShell(_doc);
-        var selected = new List<string>();
-        var ribbon = new CalcRibbon(shell, [new ModesTabProvider(), new NormTabProvider()]) { SelectTab = t => { selected.Add(t); return true; } };
-        var items = ribbon.GetItems().ToDictionary(i => i.Id);
-        Assert.Equal(RibbonTabs.ContextStep, items["context.step.modes"].Tab);
-        Assert.Equal(RibbonTabs.ContextOperation, items["context.operation.norm"].Tab);
+        var items = new CalcRibbon(shell, [new ModesTabProvider(), new NormTabProvider()]).GetItems().ToDictionary(i => i.Id);
+        // «Режимы» и «Нормирование» — вкладки редактора перехода/операции; на ленте их не повторяем
+        Assert.DoesNotContain("context.step.modes", items.Keys);
+        Assert.DoesNotContain("context.operation.norm", items.Keys);
+        Assert.DoesNotContain(items.Values, i => i.Tab == RibbonTabs.ContextOperation);
 
+        var calc = items["context.step.calcMode"];
         _doc.SelectedObject = step;
-        Assert.True(items["context.step.modes"].Command.CanExecute(null));
-        items["context.step.modes"].Command.Execute(null);
-        items["context.operation.norm"].Command.Execute(null);
-        Assert.Equal(["Режимы", "Нормирование"], selected);
-        Assert.Same(step, _doc.SelectedObject);
-
-        _doc.SelectedObject = comment;   // у комментария нет ни режимов, ни нормирования
-        Assert.False(items["context.step.modes"].Command.CanExecute(null));
-        items["context.operation.norm"].Command.Execute(null);
-        Assert.Same(_doc.Process, _doc.SelectedObject);
-        Assert.Equal("Нормирование", selected[^1]);
+        Assert.True(calc.Command.CanExecute(null));
+        _doc.SelectedObject = comment;
+        Assert.False(calc.Command.CanExecute(null));
     }
 
     [Fact]
@@ -178,7 +172,7 @@ public sealed class RibbonCommandsTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
-    public async Task Preview_button_F5_opens_right_panel_and_rebuilds_now()
+    public async Task Preview_F5_is_a_key_only_command_that_opens_right_panel_and_rebuilds_now()
     {
         var shell = new PanelShell(_doc);
         var hub = new PreviewHub();
@@ -188,6 +182,7 @@ public sealed class RibbonCommandsTests(WpfApp wpf) : IDisposable
         var item = new DocumentsRibbon(shell, new DocumentsController(shell, new AppSettings()), hub)
             .GetItems().Single(i => i.Id == "documents.preview");
         Assert.Equal(System.Windows.Input.Key.F5, item.Gesture?.Key);
+        Assert.True(item.KeyOnly);   // кнопки нет: вкладка «Предпросмотр карт» уже в редакторе, F5 остаётся
 
         item.Command.Execute(null);
         Assert.True(shell.RightPanelVisible);

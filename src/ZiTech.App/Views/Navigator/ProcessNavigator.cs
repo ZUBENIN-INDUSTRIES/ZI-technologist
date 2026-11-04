@@ -40,12 +40,16 @@ internal sealed class NavTreeItem : TreeViewItem
     private readonly SymbolIcon _icon = new() { FontSize = 16, Margin = new Thickness(0, 0, 6, 0) };
     private readonly SymbolIcon _status = new() { FontSize = 14, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
 
+    /// <summary>Ширина вертикальной полосы прокрутки дерева с зазором.</summary>
+    internal const double ScrollBarRoom = 14;
+
     public NavTreeItem(NavItem item)
     {
         Key = item.Key;
         // Неявный стиль WPF-UI задан для TreeViewItem, а не для наследника — подключить явно.
         SetResourceReference(StyleProperty, typeof(TreeViewItem));
-        var header = new DockPanel { LastChildFill = true, MinHeight = 22 };
+        // Справа — место под полосу прокрутки WPF-UI (она лежит поверх содержимого): значок готовности не уходит под неё.
+        var header = new DockPanel { LastChildFill = true, MinHeight = 22, Margin = new Thickness(0, 0, ScrollBarRoom, 0) };
         DockPanel.SetDock(_bar, Dock.Left);
         DockPanel.SetDock(_icon, Dock.Left);
         DockPanel.SetDock(_number, Dock.Left);

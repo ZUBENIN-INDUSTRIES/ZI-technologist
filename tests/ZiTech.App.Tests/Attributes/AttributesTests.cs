@@ -92,6 +92,25 @@ public sealed class AttributeSourceTests : IDisposable
         Assert.Equal("", info.ProductName);
     }
 
+    /// <summary>
+    /// Новый ТП: поле «Обозначение тех. документации» пустое и помечено «обязательно» — в согласии с проверкой
+    /// («Не заполнено обозначение ТД»), а не заполнено заглушкой «Новая технология».
+    /// </summary>
+    [Fact]
+    public void New_process_document_designation_is_an_empty_required_field_not_a_placeholder()
+    {
+        var info = _doc.Process.Info;
+        Assert.Equal(TechProcess.NewDesignation, info.DocumentDesignation);
+        Assert.Contains(ZiTech.Core.Validation.ProcessValidator.Validate(_doc.Process), i => i.Message == "Не заполнено обозначение ТД.");
+        var row = Row(Build(new ProcessAttributeSource(), _doc.Process), FieldKeys.ProcessDocumentDesignation);
+        Assert.True(row.Required);
+        Assert.Equal("", row.Get());
+
+        row.Set!("АБВГ.10101.00001");
+        Assert.Equal("АБВГ.10101.00001", row.Get());
+        Assert.DoesNotContain(ZiTech.Core.Validation.ProcessValidator.Validate(_doc.Process), i => i.Message == "Не заполнено обозначение ТД.");
+    }
+
     [Fact]
     public void Operation_attributes_include_a_group_for_each_resource_and_edit_it()
     {

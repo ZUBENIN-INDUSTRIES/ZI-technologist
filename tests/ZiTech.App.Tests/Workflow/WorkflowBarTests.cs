@@ -184,6 +184,40 @@ public sealed class WorkflowBarTests(WpfApp wpf) : IDisposable
         });
     }
 
+    /// <summary>«Сейчас: …» на 1440 помещается целиком — сначала сокращаются подписи шагов; на узком окне — многоточие и полный текст в подсказке.</summary>
+    [Fact]
+    public void Now_text_fits_at_1440_and_is_trimmed_with_tooltip_on_narrow_window()
+    {
+        WithWindow((window, vm, _) =>
+        {
+            var (p, _) = WithoutProfession();
+            p.Children.Insert(0, new Operation { Number = "005", Name = "Заготовительная" });
+            vm.OpenProcess(p, new ZitAssets(), null, markDirty: false);
+            WpfApp.PumpUntil(() => false, TimeSpan.FromMilliseconds(400));   // пересчёт маршрута — через 200 мс
+            window.UpdateLayout();
+            var bar = Bar(window);
+            Assert.Equal("Выберите станок для 005 Заготовительная", bar.State!.Now);
+            var now = Descendants(bar).OfType<TextBlock>().Single(t => t.Inlines.OfType<System.Windows.Documents.Run>().Any(r => r.Text == "Сейчас: "));
+
+            static double Full(TextBlock t)
+            {
+                var copy = new TextBlock { FontSize = t.FontSize, FontFamily = t.FontFamily, Text = string.Concat(t.Inlines.OfType<System.Windows.Documents.Run>().Select(r => r.Text)) };
+                copy.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                return copy.DesiredSize.Width;
+            }
+            Assert.True(now.ActualWidth + 0.5 >= Full(now), $"1440: «Сейчас» обрезано ({now.ActualWidth:0.#} < {Full(now):0.#})");
+
+            window.Width = 960;
+            window.UpdateLayout();
+            Assert.Equal(TextTrimming.CharacterEllipsis, now.TextTrimming);
+            Assert.Equal(bar.State!.Now, now.ToolTip);
+            var next = bar.NextButton.TranslatePoint(new Point(0, 0), bar).X;
+            Assert.True(now.TranslatePoint(new Point(now.ActualWidth, 0), bar).X <= next, "960: «Сейчас» налезает на «Дальше»");
+            window.Width = 1440;
+            window.UpdateLayout();
+        });
+    }
+
     [Fact]
     public void Step_tabs_read_short_titles_and_route_opens_norm_of_the_step()
     {

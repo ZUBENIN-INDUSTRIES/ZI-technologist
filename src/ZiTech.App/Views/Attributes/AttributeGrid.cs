@@ -501,8 +501,12 @@ public sealed class AttributeGrid : Control
             MinWidth = 0,
         };
         if (multiline) box.MinHeight = 64;
-        if (compact) { box.MinHeight = 28; box.Padding = new Thickness(8, 4, 8, 4); }
-        if (row.HasCatalog) box.Padding = new Thickness(box.Padding.Left, box.Padding.Top, 34, box.Padding.Bottom);
+        // Отступы стиля ZsInput (10,6) здесь ещё не применены (стиль приходит при загрузке) — берём их явно,
+        // иначе поле с кнопкой справочника получало левый отступ 0 и текст прилипал к рамке.
+        var pad = compact ? new Thickness(8, 4, 8, 4) : new Thickness(10, 6, 10, 6);
+        if (compact) box.MinHeight = 28;
+        if (row.HasCatalog) pad.Right = 34;
+        if (compact || row.HasCatalog) box.Padding = pad;
         Required.SetIsRequired(box, row.Required);
         Hint.SetKey(box, row.Key);
         Autocomplete.SetScope(box, new AutocompleteScope(Document, row.Target ?? Target));

@@ -96,6 +96,7 @@ public sealed class DocumentsRibbon(IShell shell, DocumentsController controller
             Id = "documents.preview",
             Order = 1,
             Gesture = new KeyGesture(Key.F5),
+            KeyOnly = true,   // кнопки нет: вкладка «Предпросмотр карт» уже в редакторе
             ToolTip = "Открыть вкладку «Предпросмотр карт», обновить её и показать лист выбранного объекта",
         };
     }

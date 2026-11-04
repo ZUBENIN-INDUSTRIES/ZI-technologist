@@ -6,14 +6,11 @@ using ZiTech.Core.Model;
 namespace ZiTech.App.Views.Calc;
 
 /// <summary>
-/// Расчёты на ленте: «Техпроцесс → Расчёт» (Заготовка, Пересчитать всё), контекстные «Операция → Нормирование операции»
-/// и «Переход → Режимы / Рассчитать режим». Нормирование для узла без этой вкладки открывается на корне ТП.
+/// Расчёты на ленте: «Техпроцесс → Расчёт» (Заготовка, Пересчитать всё) и контекстная «Переход → Рассчитать режим».
+/// Вкладки «Режимы» и «Нормирование» открываются в редакторе — кнопками ленты их не повторяем.
 /// </summary>
 public sealed class CalcRibbon(IShell shell, IEnumerable<IEditorTabProvider> tabs) : IRibbonContributor
 {
-    public const string ModesTabId = "step.modes";
-    public const string NormTabId = "norm";
-
     /// <summary>Выбор вкладки редактора по заголовку (в тестах — подмена).</summary>
     internal Func<string, bool> SelectTab { get; set; } = EditorTabSelector.SelectInMainWindow;
 
@@ -32,18 +29,6 @@ public sealed class CalcRibbon(IShell shell, IEnumerable<IEditorTabProvider> tab
             ToolTip = "Пересчитать режимы резания и нормы времени всех переходов ТП одной командой; пропущенное — в «Сообщениях»",
         };
 
-        yield return new RibbonItem(RibbonTabs.ContextOperation, "Операция", "Нормирование операции", SymbolRegular.Timer24,
-            new ShellCommand(() => Go(NormTabId), () => shell.ActiveDocument is not null && Provider(NormTabId) is not null))
-        {
-            Id = "context.operation.norm", Order = 1,
-            ToolTip = "Открыть вкладку «Трудовое нормирование» операции (То, Тв, Тшт, Тпз, Тшт.к)",
-        };
-        yield return new RibbonItem(RibbonTabs.ContextStep, "Переход", "Режимы", SymbolRegular.Gauge24,
-            new ShellCommand(() => Go(ModesTabId), () => Provider(ModesTabId) is { } p && shell.ActiveDocument is { } d && p.AppliesTo(d.SelectedObject)))
-        {
-            Id = "context.step.modes", Order = 0,
-            ToolTip = "Открыть режимы резания перехода: n, V, Sм, То и строка режима",
-        };
         yield return new RibbonItem(RibbonTabs.ContextStep, "Переход", "Рассчитать режим", SymbolRegular.Calculator24,
             new ShellCommand(() => RecalculateStep(), () => SelectedCuttingStep() is not null))
         {
@@ -88,16 +73,4 @@ public sealed class CalcRibbon(IShell shell, IEnumerable<IEditorTabProvider> tab
     }
 
     private IEditorTabProvider? Provider(string id) => tabs.LastOrDefault(t => t.Id == id);
-
-    /// <summary>Открыть вкладку <paramref name="id"/> у выбранного узла (нормирование — при необходимости у корня ТП).</summary>
-    internal bool Go(string id)
-    {
-        if (shell.ActiveDocument is not { } doc || Provider(id) is not { } p) return false;
-        if (!p.AppliesTo(doc.SelectedObject))
-        {
-            if (id != NormTabId || !p.AppliesTo(doc.Process)) return false;
-            doc.SelectedObject = doc.Process;
-        }
-        return SelectTab(p.Title);
-    }
 }
