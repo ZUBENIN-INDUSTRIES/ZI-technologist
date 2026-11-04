@@ -24,6 +24,17 @@ public sealed class PanelTabStrip : Panel
     public static readonly DependencyProperty MoreButtonStyleProperty = DependencyProperty.Register(
         nameof(MoreButtonStyle), typeof(Style), typeof(PanelTabStrip), new PropertyMetadata(null, (d, e) => ((PanelTabStrip)d)._more.Style = (Style?)e.NewValue));
 
+    /// <summary>
+    /// Присоединённое к <see cref="TabControl"/>: сколько первых вкладок показывать в строке; остальные — в «Ещё ▾»,
+    /// даже если место есть. 0 — по ширине.
+    /// </summary>
+    public static readonly DependencyProperty VisibleLimitProperty = DependencyProperty.RegisterAttached(
+        "VisibleLimit", typeof(int), typeof(PanelTabStrip),
+        new PropertyMetadata(0, (d, _) => (d as UIElement)?.InvalidateMeasure()));
+
+    public static int GetVisibleLimit(DependencyObject d) => (int)d.GetValue(VisibleLimitProperty);
+    public static void SetVisibleLimit(DependencyObject d, int value) => d.SetValue(VisibleLimitProperty, value);
+
     private static readonly DependencyPropertyKey IsOverflowKey = DependencyProperty.RegisterAttachedReadOnly(
         "IsOverflow", typeof(bool), typeof(PanelTabStrip), new PropertyMetadata(false));
 
@@ -95,7 +106,9 @@ public sealed class PanelTabStrip : Panel
             height = Math.Max(height, children[i].DesiredSize.Height);
         }
         var all = widths.Sum() + Spacing * Math.Max(0, n - 1);
-        if (all <= available.Width + 0.5 || n == 0)
+        var limit = Owner() is { } owner ? GetVisibleLimit(owner) : 0;
+        var limited = limit > 0 && n > limit;
+        if (!limited && (all <= available.Width + 0.5 || n == 0))
         {
             _shown = n;
             SetMore(visible: false, selected: null);
@@ -103,13 +116,14 @@ public sealed class PanelTabStrip : Panel
         }
 
         SetMore(visible: true, selected: null);
-        var shown = Fit(widths, available.Width);
+        var cap = limited ? limit : n;
+        var shown = Math.Min(Fit(widths, available.Width), cap);
         var selected = SelectedIndex(children);
         if (selected >= shown)
         {
             // Выбранная вкладка в меню — её заголовок на кнопке; строка остаётся началом списка.
             SetMore(visible: true, selected: (TabItem)children[selected]);
-            shown = Math.Min(selected, Fit(widths, available.Width));
+            shown = Math.Min(selected, Math.Min(Fit(widths, available.Width), cap));
         }
         _shown = shown;
         height = Math.Max(height, _more.DesiredSize.Height);
@@ -139,6 +153,14 @@ public sealed class PanelTabStrip : Panel
         if (_more.Visibility == Visibility.Visible)
             _more.Arrange(new Rect(x, 0, _more.DesiredSize.Width, final.Height));
         return final;
+    }
+
+    /// <summary>Ближайший <see cref="TabControl"/> выше по визуальному дереву — у него задан предел вкладок.</summary>
+    private TabControl? Owner()
+    {
+        for (DependencyObject? d = this; d is not null; d = VisualTreeHelper.GetParent(d))
+            if (d is TabControl t) return t;
+        return null;
     }
 
     /// <summary>Сколько первых вкладок помещается рядом с кнопкой «Ещё».</summary>

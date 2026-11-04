@@ -17,7 +17,7 @@
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="240"/>
             <ColumnDefinition Width="12"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
@@ -57,8 +57,8 @@
 
         <!-- Параметры -->
         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="760" HorizontalAlignment="Left">
-                <Border Style="{StaticResource ZsGroup}" Padding="14,10" Margin="0,0,0,10" IsEnabled="{Binding IsEditable}">
+            <StackPanel HorizontalAlignment="Stretch" Margin="0,0,8,0">
+                <Border Style="{StaticResource ZsCard}" IsEnabled="{Binding IsEditable}">
                     <StackPanel>
                         <TextBlock Text="Параметры комплекта" Style="{StaticResource ZsSectionLabel}" Margin="0,0,0,6"/>
                         <CheckBox hint:Hint.Key="cards.merge" Style="{StaticResource Chk}" Content="Объединять операционные карты в один документ"
@@ -82,7 +82,7 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
-                    <Border Style="{StaticResource ZsGroup}" Padding="14,10" Margin="0,0,0,10" IsEnabled="{Binding IsEditable}">
+                    <Border Style="{StaticResource ZsCard}" IsEnabled="{Binding IsEditable}">
                         <StackPanel>
                             <TextBlock Text="{Binding Title}" Style="{StaticResource ZsSectionLabel}" Margin="0,0,0,6"/>
                             <TextBlock Text="Обозначение документа" Style="{StaticResource Lbl}" Margin="0,0,0,4"/>
@@ -104,7 +104,7 @@
                     </Border>
 
                     <!-- Титульный лист -->
-                    <Border Style="{StaticResource ZsGroup}" Padding="14,10" Margin="0,0,0,10" IsEnabled="{Binding IsEditable}"
+                    <Border Style="{StaticResource ZsCard}" IsEnabled="{Binding IsEditable}"
                             Visibility="{Binding IsTitle, Converter={StaticResource BoolToVis}}">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -130,7 +130,7 @@
                     </Border>
 
                     <!-- Параметры МК / ОК / КЭ / ОКК -->
-                    <Border Style="{StaticResource ZsGroup}" Padding="14,10" Margin="0,0,0,10" IsEnabled="{Binding IsEditable}"
+                    <Border Style="{StaticResource ZsCard}" IsEnabled="{Binding IsEditable}"
                             Visibility="{Binding IsTitle, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
                         <StackPanel>
                             <TextBlock Text="Параметры" Style="{StaticResource ZsSectionLabel}" Margin="0,0,0,6"/>

@@ -32,7 +32,7 @@ public static class TechnologyText
         var settings = CardSettings.From(card?.Options);
         settings.PrintSteps = true;
         var options = settings.TextOptions(new DocContext { Text = text ?? new TextRenderOptions() });
-        var lines = RouteText.Lines(process, settings, options);
+        var lines = RouteText.Lines(process, settings, options, card?.ExcludedOperations);
 
         Operation? only = target switch
         {
@@ -93,6 +93,9 @@ public sealed class TechnologyTextView : ScrollViewer, IDisposable
 
     private readonly TextRenderOptions? _text;
 
+    /// <summary>Длина строки абзаца — для чтения; сама карточка тянется на всю ширину.</summary>
+    private const double ParagraphMaxWidth = 960;
+
     public TechnologyTextView(DocumentViewModel doc, object target, TextRenderOptions? text = null)
     {
         _doc = doc;
@@ -105,8 +108,7 @@ public sealed class TechnologyTextView : ScrollViewer, IDisposable
             BorderThickness = new Thickness(1),
             CornerRadius = Theme.RadiusPanel,
             Padding = new Thickness(0, 6, 0, 6),
-            MaxWidth = 860,
-            HorizontalAlignment = HorizontalAlignment.Left,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             Child = _rows,
         };
         card.SetResourceReference(Border.BackgroundProperty, "Zs.Panel");
@@ -147,6 +149,8 @@ public sealed class TechnologyTextView : ScrollViewer, IDisposable
             {
                 Text = line.Text,
                 TextWrapping = TextWrapping.Wrap,
+                MaxWidth = ParagraphMaxWidth,
+                HorizontalAlignment = HorizontalAlignment.Left,
                 Margin = new Thickness(line.Symbol is "О" or "А" or "Б" ? 0 : 24, 3, 16, 3),
                 FontWeight = line.IsHeader ? FontWeights.Bold : FontWeights.Normal,
             };

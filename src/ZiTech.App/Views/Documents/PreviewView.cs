@@ -232,6 +232,9 @@ public sealed class PreviewHub
 
     public void Unregister(PreviewViewModel vm) => _open.Remove(vm);
 
+    /// <summary>Сколько предпросмотров сейчас строит документ (панель и вкладка; скрытая панель не считается).</summary>
+    internal int CountFor(DocumentViewModel doc) => _open.Count(v => ReferenceEquals(v.Document, doc));
+
     /// <summary>Предпросмотр документа или null (панель ещё не создана).</summary>
     public PreviewViewModel? For(DocumentViewModel doc) => _open.LastOrDefault(v => ReferenceEquals(v.Document, doc));
 

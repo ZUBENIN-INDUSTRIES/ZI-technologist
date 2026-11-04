@@ -37,6 +37,14 @@
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
+    <!-- Раздел-карточка экрана (настройки, карты, режимы, исходные данные): панель с контуром, отступ 16,12.
+         Поля внутри (Zs.Input = фон окна) темнее и потому видны на любом экране -->
+    <Style x:Key="ZsCard" TargetType="Border" BasedOn="{StaticResource ZsGroup}">
+        <Setter Property="Background" Value="{DynamicResource Zs.Panel}"/>
+        <Setter Property="Padding" Value="16,12"/>
+        <Setter Property="Margin" Value="0,0,0,12"/>
+    </Style>
+
     <!-- Горизонтальный разделитель секций -->
     <Style x:Key="ZsDivider" TargetType="Border">
         <Setter Property="Height" Value="1"/>
@@ -256,8 +264,10 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource Zs.Muted}"/>
             </Trigger>
             <Trigger Property="IsReadOnly" Value="True">
-                <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="BorderBrush" Value="Transparent"/>
+                <!-- Только чтение: светлее панели и с рамкой — не подпись и не поле для ввода -->
+                <Setter Property="Background" Value="{DynamicResource Zs.Raised}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Zs.TextSecondary}"/>
             </Trigger>
             <Trigger Property="c:Required.IsMissing" Value="True">
                 <Setter Property="BorderBrush" Value="{DynamicResource Zs.Warning}"/>

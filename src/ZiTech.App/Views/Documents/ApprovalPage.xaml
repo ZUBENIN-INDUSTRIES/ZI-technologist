@@ -13,26 +13,28 @@
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="240"/>
             <ColumnDefinition Width="12"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <ListBox ItemsSource="{Binding Scopes}" SelectedItem="{Binding SelectedScope, Mode=TwoWay}" DisplayMemberPath="Label"/>
 
         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="820" HorizontalAlignment="Left">
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
-                            Visibility="{Binding IsOperationScope, Converter={StaticResource BoolToVis}}" IsEnabled="{Binding IsEditable}">
-                    <TextBlock Text="Подписи операции" Style="{StaticResource Lbl}"/>
-                    <ComboBox hint:Hint.Key="approval.mode" x:Name="ModeBox" MinWidth="180" SelectedIndex="{Binding ModeIndex}"/>
-                </StackPanel>
-                <Border Style="{StaticResource ZsGroup}" Padding="14,10" IsEnabled="{Binding RowsEnabled}">
+            <StackPanel HorizontalAlignment="Stretch" Margin="0,0,8,0">
+                <Border Style="{StaticResource ZsCard}"
+                        Visibility="{Binding IsOperationScope, Converter={StaticResource BoolToVis}}" IsEnabled="{Binding IsEditable}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Подписи операции" Style="{StaticResource Lbl}"/>
+                        <ComboBox hint:Hint.Key="approval.mode" x:Name="ModeBox" MinWidth="180" SelectedIndex="{Binding ModeIndex}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource ZsCard}" IsEnabled="{Binding RowsEnabled}">
                     <StackPanel>
                         <Grid Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="140"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="260"/>
+                                <ColumnDefinition Width="320"/>
                                 <ColumnDefinition Width="40"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="Роль" Style="{StaticResource ZsSectionLabel}"/>
@@ -44,9 +46,9 @@
                                 <DataTemplate>
                                     <Grid Margin="0,2">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="170"/>
+                                            <ColumnDefinition Width="140"/>
                                             <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="260"/>
+                                            <ColumnDefinition Width="320"/>
                                             <ColumnDefinition Width="40"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBox hint:Hint.Key="approval.role" Text="{Binding Role, UpdateSourceTrigger=LostFocus}" IsReadOnly="{Binding IsCustomRole, Converter={StaticResource InvertBool}}" Margin="0,0,8,0"/>

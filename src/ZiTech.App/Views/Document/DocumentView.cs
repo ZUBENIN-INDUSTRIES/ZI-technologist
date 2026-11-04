@@ -8,6 +8,8 @@ using ZiTech.App.UI.Hints;
 using ZiTech.App.Shell;
 using ZiTech.App.UI.Effects;
 using ZiTech.App.ViewModels;
+using ZiTech.App.UI.Controls;
+using ZiTech.Core.Model;
 using ZiTech.Storage;
 using Button = System.Windows.Controls.Button;
 using TextBlock = System.Windows.Controls.TextBlock;
@@ -47,6 +49,7 @@ public sealed class DocumentView : Grid, IDisposable
     private readonly List<FrameworkElement> _panelViews = [];
     private readonly Dictionary<string, TabItem> _persistent = new(StringComparer.Ordinal);
     private readonly Border _banner;
+    private Func<FrameworkElement>? _buildRight;
 
     public DocumentView(DocumentViewModel doc, MainViewModel shell, DocumentViewParts parts)
     {
@@ -106,7 +109,9 @@ public sealed class DocumentView : Grid, IDisposable
             _rightSplitter.DragCompleted += (_, _) => { _layout.RightPanelWidth = _rightColumn.ActualWidth; };
             middle.Children.Add(_rightSplitter);
             var tabs = parts.RightPanels.Select(p => (p.Title, (Func<PanelContext, FrameworkElement>)p.Create)).ToList();
-            _rightPanel = Area(BuildPanel(tabs, () => shell.RightPanelVisible = false), 4, "Zs.Panel", new Thickness(1, 0, 0, 0), new Thickness(10));
+            // Правая панель строится при первом показе: скрытая не держит свой предпросмотр и не пересобирает его после каждой правки.
+            _buildRight = () => BuildPanel(tabs, () => shell.RightPanelVisible = false);
+            _rightPanel = Area(null, 4, "Zs.Panel", new Thickness(1, 0, 0, 0), new Thickness(10));
             middle.Children.Add(_rightPanel);
         }
 
@@ -146,7 +151,7 @@ public sealed class DocumentView : Grid, IDisposable
     /// <summary>Звенья строки пути.</summary>
     internal IReadOnlyList<PathSegment> CurrentPath { get; private set; } = [];
 
-    private static Border Area(UIElement child, int column, string background, Thickness border, Thickness padding)
+    private static Border Area(UIElement? child, int column, string background, Thickness border, Thickness padding)
     {
         var b = new Border { Padding = padding, BorderThickness = border, Child = child };
         b.SetResourceReference(Border.BackgroundProperty, background);
@@ -236,6 +241,11 @@ public sealed class DocumentView : Grid, IDisposable
         _navSplitter.Visibility = _navHost.Visibility;
 
         var right = _rightPanel is not null && _shell.RightPanelVisible;
+        if (right && _buildRight is { } build && _rightPanel is Border host)
+        {
+            _buildRight = null;
+            host.Child = build();
+        }
         _rightColumn.Width = right ? new GridLength(Math.Max(120, _layout.RightPanelWidth)) : new GridLength(0);
         _rightSplitColumn.Width = right ? new GridLength(SplitterSize) : new GridLength(0);
         if (_rightPanel is not null) _rightPanel.Visibility = right ? Visibility.Visible : Visibility.Collapsed;
@@ -286,6 +296,17 @@ public sealed class DocumentView : Grid, IDisposable
 
     // ── Вкладки редактора ──
 
+    /// <summary>Вкладки перехода в строке (остальные — в «Ещё ▾»): текст, оснащение, режимы, нормирование, эскизы.</summary>
+    internal static readonly IReadOnlyList<string> StepTabOrder = ["step.text", "step.tooling", "step.modes", "norm", "step.sketches"];
+
+    /// <summary>У перехода главные вкладки идут первыми, в порядке <see cref="StepTabOrder"/>; у остальных — порядок провайдеров.</summary>
+    internal static IReadOnlyList<IEditorTabProvider> OrderFor(object? target, IReadOnlyList<IEditorTabProvider> tabs)
+    {
+        if (target is not Step) return tabs;
+        var main = StepTabOrder.Select(id => tabs.FirstOrDefault(t => t.Id == id)).OfType<IEditorTabProvider>().ToList();
+        return [.. main, .. tabs.Where(t => !main.Contains(t))];
+    }
+
     private void RebuildEditor()
     {
         UpdatePath();
@@ -295,7 +316,9 @@ public sealed class DocumentView : Grid, IDisposable
         _editorTabs.Items.Clear();
 
         var context = new EditorContext(_doc, _doc.SelectedObject, _shell);
-        foreach (var p in ProviderSet.EditorTabs(_parts.EditorTabs, _doc.SelectedObject))
+        var isStep = _doc.SelectedObject is Step;
+        PanelTabStrip.SetVisibleLimit(_editorTabs, isStep ? StepTabOrder.Count : 0);
+        foreach (var p in OrderFor(_doc.SelectedObject, ProviderSet.EditorTabs(_parts.EditorTabs, _doc.SelectedObject)))
         {
             if (p is IPersistentEditorTab)
             {

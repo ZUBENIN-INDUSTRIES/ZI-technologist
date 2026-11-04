@@ -6,56 +6,81 @@
              xmlns:ed="clr-namespace:ZiTech.App.Views.Editors"
              xmlns:calc="clr-namespace:ZiTech.App.Views.Calc"
              xmlns:ac="clr-namespace:ZiTech.App.UI.Autocomplete"
+             xmlns:ctl="clr-namespace:ZiTech.App.UI.Controls"
              Foreground="{DynamicResource Zs.Text}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,4,0,8">
-            <Border Style="{StaticResource ZsGroup}" Padding="16,12" Margin="0,0,0,10">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*" MinWidth="240"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="110"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="110"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="Режим" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <ComboBox hint:Hint.Key="modes.kind" Grid.Column="1" ItemsSource="{Binding KindsView}" DisplayMemberPath="Title"
-                              SelectedValuePath="Id" SelectedValue="{Binding KindId}" IsEnabled="{Binding IsEditable}">
-                        <ComboBox.GroupStyle>
-                            <GroupStyle>
-                                <GroupStyle.HeaderTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource Zs.TextSecondary}"/>
-                                    </DataTemplate>
-                                </GroupStyle.HeaderTemplate>
-                            </GroupStyle>
-                        </ComboBox.GroupStyle>
-                    </ComboBox>
-                    <TextBlock Grid.Column="2" Text="То, мин" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="24,0,8,0"/>
-                    <TextBox hint:Hint.Key="modes.to" Grid.Column="3" ac:Autocomplete.Field="modes.to" Text="{Binding ToText, UpdateSourceTrigger=LostFocus}"
-                             IsReadOnly="{Binding IsEditable, Converter={x:Static ed:InvertBool.Instance}}"/>
-                    <TextBlock Grid.Column="4" Text="Тв, мин" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="16,0,8,0"/>
-                    <TextBox hint:Hint.Key="modes.tv" Grid.Column="5" ac:Autocomplete.Field="modes.tv" Text="{Binding TvText, UpdateSourceTrigger=LostFocus}"
-                             IsReadOnly="{Binding IsEditable, Converter={x:Static ed:InvertBool.Instance}}"/>
-                </Grid>
+        <StackPanel Margin="0,4,8,8">
+            <Border Style="{StaticResource ZsCard}">
+                <StackPanel>
+                    <TextBlock Text="Режим" Style="{StaticResource ZsSectionLabel}" FontSize="{DynamicResource ZsHeadingFontSize}" Margin="0,0,0,8"/>
+                    <ctl:ColumnsPanel Balanced="True" MinColumnWidth="440">
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="168"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="56"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Вид обработки" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                            <ComboBox hint:Hint.Key="modes.kind" Grid.Column="1" ItemsSource="{Binding KindsView}" DisplayMemberPath="Title"
+                                      SelectedValuePath="Id" SelectedValue="{Binding KindId}" IsEnabled="{Binding IsEditable}">
+                                <ComboBox.GroupStyle>
+                                    <GroupStyle>
+                                        <GroupStyle.HeaderTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource Zs.TextSecondary}"/>
+                                            </DataTemplate>
+                                        </GroupStyle.HeaderTemplate>
+                                    </GroupStyle>
+                                </ComboBox.GroupStyle>
+                            </ComboBox>
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="168"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="56"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="То — основное время" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                            <TextBox hint:Hint.Key="modes.to" Grid.Column="1" ac:Autocomplete.Field="modes.to" Text="{Binding ToText, UpdateSourceTrigger=LostFocus}"
+                                     IsReadOnly="{Binding IsEditable, Converter={x:Static ed:InvertBool.Instance}}"/>
+                            <TextBlock Grid.Column="2" Text="мин" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="168"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="56"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Тв — вспомогательное" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                            <TextBox hint:Hint.Key="modes.tv" Grid.Column="1" ac:Autocomplete.Field="modes.tv" Text="{Binding TvText, UpdateSourceTrigger=LostFocus}"
+                                     IsReadOnly="{Binding IsEditable, Converter={x:Static ed:InvertBool.Instance}}"/>
+                            <TextBlock Grid.Column="2" Text="мин" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        </Grid>
+                    </ctl:ColumnsPanel>
+                </StackPanel>
             </Border>
 
-            <!-- Сетка параметров резания -->
-            <Border Style="{StaticResource ZsGroup}" Padding="16,12" Margin="0,0,0,10"
+            <!-- Параметры резания: две колонки на широкой вкладке, единицы справа от поля -->
+            <Border Style="{StaticResource ZsCard}"
                     Visibility="{Binding IsCutting, Converter={x:Static ed:BoolToVisible.Instance}}">
                 <StackPanel>
-                    <TextBlock Text="Параметры" Style="{StaticResource ZsSectionLabel}" Margin="0,0,0,8"/>
-                    <ItemsControl ItemsSource="{Binding Rows}">
+                    <TextBlock Text="Параметры резания" Style="{StaticResource ZsSectionLabel}" FontSize="{DynamicResource ZsHeadingFontSize}" Margin="0,0,0,8"/>
+                    <ItemsControl ItemsSource="{Binding Rows}" x:Name="ParamRows">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ctl:ColumnsPanel Balanced="True" MinColumnWidth="440"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type calc:ModeParamRow}">
-                                <Grid Margin="0,2">
+                                <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="280"/>
+                                        <ColumnDefinition Width="*" MinWidth="120"/>
                                         <ColumnDefinition Width="140"/>
-                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="56"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource Zs.TextSecondary}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                     <TextBox hint:Hint.Key="{Binding Key, StringFormat=modes.param.{0}}" Grid.Column="1" ac:Autocomplete.Field="{Binding Key, StringFormat=modes.param.{0}}" Text="{Binding Text, UpdateSourceTrigger=LostFocus}"
                                              IsReadOnly="{Binding IsEditable, Converter={x:Static ed:InvertBool.Instance}}"/>
                                     <TextBlock Grid.Column="2" Text="{Binding Unit}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="10,0,0,0"/>
@@ -64,18 +89,18 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <Button hint:Hint.Key="modes.recalc" Content="Выполнить расчёт режимов обработки" Command="{Binding RecalcCommand}"
-                            HorizontalAlignment="Left" Margin="0,10,0,0" Padding="14,6"/>
+                            HorizontalAlignment="Left" Margin="0,4,0,0" Padding="14,6"/>
                 </StackPanel>
             </Border>
 
-            <TextBlock Text="{Binding WarningsText}" Foreground="{DynamicResource Zs.Warning}" TextWrapping="Wrap" Margin="2,0,0,10"
+            <TextBlock Text="{Binding WarningsText}" Foreground="{DynamicResource Zs.Warning}" TextWrapping="Wrap" Margin="2,0,0,12"
                        Visibility="{Binding HasWarnings, Converter={x:Static ed:BoolToVisible.Instance}}"/>
 
             <!-- Строка режима -->
-            <Border Style="{StaticResource ZsGroup}" Padding="16,12"
+            <Border Style="{StaticResource ZsCard}" Margin="0"
                     Visibility="{Binding HasKind, Converter={x:Static ed:BoolToVisible.Instance}}">
                 <StackPanel>
-                    <TextBlock Text="Строка режима" Style="{StaticResource ZsSectionLabel}" Margin="0,0,0,8"/>
+                    <TextBlock Text="Строка режима" Style="{StaticResource ZsSectionLabel}" FontSize="{DynamicResource ZsHeadingFontSize}" Margin="0,0,0,8"/>
                     <TextBox hint:Hint.Key="modes.line" ac:Autocomplete.Field="modes.line" Text="{Binding ModeLine, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap"
                              MinHeight="56" IsReadOnly="{Binding IsLineReadOnly}"/>
                     <CheckBox hint:Hint.Key="modes.manual" Content="Править строку вручную" IsChecked="{Binding ModeLineManual}" IsEnabled="{Binding CanToggleManual}"

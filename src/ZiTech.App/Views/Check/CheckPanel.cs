@@ -21,7 +21,7 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
     {
         var vm = new CheckViewModel(context.Document, context.SetTitle, advisor, standard);
 
-        var summary = new TextBlock { Margin = new Thickness(0, 0, 0, 6) };
+        var summary = new TextBlock { Margin = new Thickness(0, 4, 0, 4) };
         summary.SetResourceReference(TextBlock.ForegroundProperty, "Zs.TextSecondary");
         summary.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(CheckViewModel.Summary)));
 
@@ -45,11 +45,12 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
         };
 
         var root = new DockPanel { DataContext = vm };
+        // Советы первыми: они действуют; ниже — сводка и список замечаний.
+        var advice = BuildAdvice(vm);
+        DockPanel.SetDock(advice, Dock.Top);
+        root.Children.Add(advice);
         DockPanel.SetDock(summary, Dock.Top);
         root.Children.Add(summary);
-        var advice = BuildAdvice(vm);
-        DockPanel.SetDock(advice, Dock.Bottom);
-        root.Children.Add(advice);
         root.Children.Add(list);
         // Панель живёт, пока жив документ; при выгрузке из дерева отписываемся, при возврате — подписываемся снова.
         root.Unloaded += (_, _) => vm.Detach();
@@ -57,16 +58,28 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
         return root;
     }
 
+    /// <summary>Высота строки совета — по компактным кнопкам; две строки советов помещаются в панель по умолчанию.</summary>
+    internal const double AdviceRowHeight = 28;
+
+    private static void Compact(FrameworkElementFactory button)
+    {
+        button.SetValue(FrameworkElement.MinHeightProperty, 0.0);
+        button.SetValue(FrameworkElement.HeightProperty, 26.0);
+        button.SetValue(Control.PaddingProperty, new Thickness(10, 0, 10, 0));
+        button.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+    }
+
     /// <summary>Группа «Советы»: лампочка, текст, «Добавить» и «Не советовать»; скрыта, пока советов нет.</summary>
     private static FrameworkElement BuildAdvice(CheckViewModel vm)
     {
-        var title = new TextBlock { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 2) };
+        var title = new TextBlock { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 2) };
         title.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(CheckViewModel.AdviceTitle)));
         title.SetResourceReference(TextBlock.ForegroundProperty, "Zs.Text");
 
         var template = new DataTemplate(typeof(AdviceRow));
         var row = new FrameworkElementFactory(typeof(DockPanel));
-        row.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 2, 0, 2));
+        row.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 1, 0, 1));
+        row.SetValue(FrameworkElement.HeightProperty, AdviceRowHeight);
 
         var icon = new FrameworkElementFactory(typeof(SymbolIcon));
         icon.SetValue(SymbolIcon.SymbolProperty, SymbolRegular.Lightbulb24);
@@ -82,6 +95,7 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
         dismiss.SetValue(FrameworkElement.NameProperty, "DismissAdvice");
         dismiss.SetValue(Hint.KeyProperty, "check.advice.dismiss");
         dismiss.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 0, 0, 0));
+        Compact(dismiss);
         dismiss.SetValue(DockPanel.DockProperty, Dock.Right);
         row.AppendChild(dismiss);
 
@@ -90,12 +104,14 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
         add.SetValue(FrameworkElement.NameProperty, "AddAdvice");
         add.SetValue(Hint.KeyProperty, "check.advice.add");
         add.SetValue(DockPanel.DockProperty, Dock.Right);
+        Compact(add);
         row.AppendChild(add);
 
         var text = new FrameworkElementFactory(typeof(TextBlock));
-        text.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+        text.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
         text.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
         text.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(AdviceRow.Message)));
+        text.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding(nameof(AdviceRow.Message)));
         row.AppendChild(text);
         template.VisualTree = row;
 
@@ -107,7 +123,7 @@ public sealed class CheckPanelProvider(INextOperationAdvisor? advisor = null, IS
             else vm.DismissAdvice(r);
         }));
 
-        var scroll = new ScrollViewer { Content = items, MaxHeight = 140, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var scroll = new ScrollViewer { Content = items, MaxHeight = 2 * (AdviceRowHeight + 2), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var box = new StackPanel();
         box.Children.Add(title);
         box.Children.Add(scroll);
