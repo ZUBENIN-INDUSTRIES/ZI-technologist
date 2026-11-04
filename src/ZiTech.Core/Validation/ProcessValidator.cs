@@ -32,7 +32,7 @@ public static class ProcessValidator
         foreach (var op in ops)
         {
             var title = OpTitle(op);
-            if (op.Equipment.Count == 0)
+            if (op.Equipment.Count == 0 && NeedsEquipment(op))
                 list.Add(new(IssueSeverity.Warning, $"{title}: не указано оборудование.", op.Id));
             if (op.Workers.Count == 0)
                 list.Add(new(IssueSeverity.Warning, $"{title}: не указана профессия.", op.Id));
@@ -70,6 +70,17 @@ public static class ProcessValidator
             }
         }
         return list;
+    }
+
+    /// <summary>
+    /// Нужен ли операции станок: контрольные и слесарные операции выполняют без оборудования — для них его отсутствие
+    /// не замечание, а поле «Станок» в карточке не обязательное.
+    /// </summary>
+    public static bool NeedsEquipment(Operation op)
+    {
+        var name = (op.Name ?? "").TrimStart();
+        return !(name.StartsWith("Контрол", StringComparison.CurrentCultureIgnoreCase)
+                 || name.StartsWith("Слесарн", StringComparison.CurrentCultureIgnoreCase));
     }
 
     private static void CheckDesignations(TechProcess p, List<Issue> list)

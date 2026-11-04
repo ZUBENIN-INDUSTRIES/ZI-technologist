@@ -1,32 +1,50 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Wpf.Ui.Controls;
 using ZiTech.App.UI.Autocomplete;
+using ZiTech.App.UI.Controls;
 using ZiTech.App.UI.Effects;
 using ZiTech.App.UI.Hints;
 using ZiTech.Catalogs;
 using Button = System.Windows.Controls.Button;
-using TextBox = System.Windows.Controls.TextBox;
+using MenuItem = System.Windows.Controls.MenuItem;
 using TextBlock = System.Windows.Controls.TextBlock;
+using TextBox = System.Windows.Controls.TextBox;
 
 namespace ZiTech.App.Views.Attributes;
 
 /// <summary>
-/// Группы-таблицы «название | значение | кнопка справочника (F2)», сверху поиск атрибута и кнопка
-/// «Заполнить из справочника». Значение пишется по потере фокуса или Enter; Esc возвращает прежнее.
-/// Цвета — только ресурсы темы.
+/// Карточка из разделов «подпись — поле» (или раздел-таблица), сверху поиск атрибута и «Заполнить из справочника»,
+/// справа — необязательная панель (<see cref="SidePanel"/>, эскиз операции). Разделы тянутся по ширине; при ширине
+/// ≥ <see cref="WideWidth"/> — две колонки разделов. Заполненный раздел (<see cref="AttributeGroup.IsComplete"/>) на узкой
+/// карточке свёрнут в строку-сводку; клик по заголовку сворачивает и раскрывает, фокус в поле свёрнутого раздела раскрывает его.
+/// Поле — стиль <c>ZsInput</c>, кнопка справочника — внутри поля справа. Значение пишется по потере фокуса или Enter;
+/// Esc возвращает прежнее. Цвета — только ресурсы темы.
 /// </summary>
 public sealed class AttributeGrid : Control
 {
+    /// <summary>Ширина области разделов, с которой они встают в две колонки.</summary>
+    public const double WideWidth = 1000;
+
+    private const double LabelWidth = 200;
+
     private Border? _root;
-    private StackPanel? _groups;
+    private Grid? _columns;
+    private StackPanel? _col0, _col1;
+    private ScrollViewer? _scroll;
+    private ContentControl? _side;
     private Wpf.Ui.Controls.TextBox? _search;
     private Button? _fill;
+    private FrameworkElement? _sidePanel;
     private IReadOnlyList<AttributeGroup> _data = [];
     private readonly List<RowView> _rows = [];
+    private readonly List<CardView> _cards = [];
+    private readonly Dictionary<string, bool> _folded = [];
+    private bool _wide;
     private bool _refreshing;
     private bool _canFill;
     private string _pendingSearch = "";
@@ -59,6 +77,13 @@ public sealed class AttributeGrid : Control
     public ZiTech.App.ViewModels.DocumentViewModel? Document { get; init; }
     public object? Target { get; init; }
 
+    /// <summary>Панель справа от разделов (эскиз операции); null — нет.</summary>
+    public FrameworkElement? SidePanel
+    {
+        get => _sidePanel;
+        set { _sidePanel = value; if (_side is not null) PlaceSide(); }
+    }
+
     /// <summary>Показывать ли кнопку «Заполнить из справочника».</summary>
     public bool CanFill
     {
@@ -84,12 +109,27 @@ public sealed class AttributeGrid : Control
     /// <summary>Поля ввода по порядку строк.</summary>
     public IReadOnlyList<TextBox> Editors => _rows.Select(r => r.Box).ToList();
 
+    /// <summary>Колонок разделов сейчас: 2 при ширине ≥ <see cref="WideWidth"/>, иначе 1.</summary>
+    public int ColumnCount => _wide ? 2 : 1;
+
+    /// <summary>Раздел свёрнут в строку-сводку.</summary>
+    public bool IsCollapsed(AttributeGroup group) => CardOf(group) is { } c && c.Collapsed;
+
+    /// <summary>Свернуть или раскрыть раздел (как клик по заголовку).</summary>
+    public void Toggle(AttributeGroup group)
+    {
+        if (CardOf(group) is { } c) SetCollapsed(c, !c.Collapsed, remember: true);
+    }
+
+    private CardView? CardOf(AttributeGroup group) => _cards.FirstOrDefault(c => ReferenceEquals(c.Group, group)) ?? _cards.FirstOrDefault(c => c.Group == group);
+
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
         _root = GetTemplateChild("PART_Root") as Border;
         if (_root is null) return;
         _root.Child = BuildFrame();
+        PlaceSide();
         Rebuild();
     }
 
@@ -97,7 +137,22 @@ public sealed class AttributeGrid : Control
     public void SetGroups(IReadOnlyList<AttributeGroup> groups)
     {
         _data = groups;
-        if (_groups is not null) Rebuild();
+        if (_col0 is not null) Rebuild();
+    }
+
+    /// <summary>
+    /// Те же разделы с новыми сводками и признаком заполненности (структура не менялась): обновить заголовки,
+    /// не трогая поля.
+    /// </summary>
+    public void UpdateGroups(IReadOnlyList<AttributeGroup> groups)
+    {
+        if (groups.Count != _data.Count) { SetGroups(groups); return; }
+        _data = groups;
+        for (var i = 0; i < _cards.Count && i < groups.Count; i++)
+        {
+            _cards[i].Group = groups[i];
+            UpdateHeader(_cards[i]);
+        }
     }
 
     /// <summary>Перечитать значения из модели, не трогая поле, где идёт ввод.</summary>
@@ -117,12 +172,19 @@ public sealed class AttributeGrid : Control
         finally { _refreshing = was; }
     }
 
+    // ── Каркас ──
+
     private FrameworkElement BuildFrame()
     {
         var dock = new DockPanel { LastChildFill = true };
 
-        var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
+        var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12), LastChildFill = false };
         DockPanel.SetDock(bar, Dock.Top);
+        _search = new Wpf.Ui.Controls.TextBox { PlaceholderText = "Найти атрибут", Text = _pendingSearch, Width = 280 };
+        Hint.SetKey(_search, "attributes.search");
+        AutomationProperties.SetName(_search, "Найти атрибут");
+        _search.TextChanged += (_, _) => ApplyFilter();
+        bar.Children.Add(_search);
         _fill = new Button
         {
             Content = "Заполнить из справочника",
@@ -133,115 +195,339 @@ public sealed class AttributeGrid : Control
         Hint.SetKey(_fill, "attributes.fill");
         AutomationProperties.SetName(_fill, "Заполнить из справочника");
         _fill.Click += (_, _) => { if (!IsReadOnly) FillRequested?.Invoke(this, EventArgs.Empty); };
-        DockPanel.SetDock(_fill, Dock.Right);
         bar.Children.Add(_fill);
-
-        _search = new Wpf.Ui.Controls.TextBox { PlaceholderText = "Найти атрибут", Text = _pendingSearch, MinHeight = 30 };
-        Hint.SetKey(_search, "attributes.search");
-        AutomationProperties.SetName(_search, "Найти атрибут");
-        _search.TextChanged += (_, _) => ApplyFilter();
-        bar.Children.Add(_search);
         dock.Children.Add(bar);
 
-        _groups = new StackPanel();
-        dock.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _groups });
+        _side = new ContentControl { Focusable = false, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(16, 0, 0, 0) };
+        DockPanel.SetDock(_side, Dock.Right);
+        dock.Children.Add(_side);
+
+        _col0 = new StackPanel();
+        _col1 = new StackPanel();
+        // Справа — место под полосу прокрутки (она поверх содержимого и не должна закрывать рамку раздела).
+        _columns = new Grid { Margin = new Thickness(0, 0, 12, 0) };
+        _columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        _columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
+        _columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
+        Grid.SetColumn(_col1, 2);
+        _columns.Children.Add(_col0);
+        _columns.Children.Add(_col1);
+        _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _columns, Focusable = false };
+        _scroll.SizeChanged += (_, _) => UpdateMode();
+        dock.Children.Add(_scroll);
         return dock;
+    }
+
+    private void PlaceSide()
+    {
+        if (_side is null) return;
+        _side.Content = _sidePanel;
+        _side.Visibility = _sidePanel is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Rebuild()
     {
-        if (_groups is null) return;
-        _groups.Children.Clear();
+        if (_col0 is null || _col1 is null) return;
+        // Поле, где стоял курсор: после пересборки (ресурс создан из заготовки) курсор вернётся в то же поле.
+        var focused = _rows.FirstOrDefault(r => r.Box.IsKeyboardFocusWithin);
+        (int Card, string Key)? focusKey = focused is null ? null : (_cards.FindIndex(c => c.Rows.Contains(focused)), focused.Row.Key);
+
+        _col0.Children.Clear();
+        _col1.Children.Clear();
         _rows.Clear();
+        _cards.Clear();
         foreach (var group in _data)
         {
-            var body = new Grid();
-            body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
-            body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
-            var views = new List<RowView>();
-            foreach (var row in group.Rows)
-            {
-                body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                var view = BuildRow(row, views.Count);
-                foreach (var cell in view.Cells)
-                {
-                    Grid.SetRow(cell, views.Count);
-                    body.Children.Add(cell);
-                }
-                views.Add(view);
-            }
-            var header = new TextBlock { Text = "▾ " + group.Title, FontWeight = FontWeights.SemiBold, Padding = new Thickness(12, 8, 12, 8) }
-                .Themed(TextBlock.ForegroundProperty, "Zs.Text");
-            var headerBox = new Border { Child = header, BorderThickness = new Thickness(0, 0, 0, 1) }
-                .Themed(Border.BackgroundProperty, "Zs.Raised").Themed(Border.BorderBrushProperty, "Zs.Border");
-            var stack = new StackPanel();
-            stack.Children.Add(headerBox);
-            stack.Children.Add(body);
-            var card = new Border
-            {
-                Child = stack,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(8),
-                Margin = new Thickness(0, 0, 0, 12),
-                MaxWidth = 760,
-                MinWidth = 480,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Tag = views,
-                ClipToBounds = true,
-            }.Themed(Border.BackgroundProperty, "Zs.Panel").Themed(Border.BorderBrushProperty, "Zs.Border");
-            _groups.Children.Add(card);
-            _rows.AddRange(views);
+            var card = BuildCard(group);
+            _cards.Add(card);
+            _rows.AddRange(card.Rows);
         }
+        _wide = (_scroll?.ActualWidth ?? 0) >= WideWidth;
+        Arrange();
         Refresh();
         ApplyFilter();
+
+        if (focusKey is { } f && f.Card >= 0 && f.Card < _cards.Count && _cards[f.Card].Rows.FirstOrDefault(r => r.Row.Key == f.Key) is { } again)
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (!again.Box.IsLoaded) return;
+                again.Box.Focus();
+                again.Box.CaretIndex = again.Box.Text.Length;
+            }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
-    private RowView BuildRow(AttributeRow row, int index)
+    private void UpdateMode()
     {
-        var top = new Thickness(0, index == 0 ? 0 : 1, 0, 0);
-        var label = row.Unit is { Length: > 0 } u ? $"{row.Label}, {u}" : row.Label;
-        var text = new TextBlock { Text = label, Padding = new Thickness(12, 6, 12, 6), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }
-            .Themed(TextBlock.ForegroundProperty, "Zs.TextSecondary");
-        var labelCell = new Border { Child = text, BorderThickness = top }.Themed(Border.BorderBrushProperty, "Zs.Border");
-        Grid.SetColumn(labelCell, 0);
+        var wide = (_scroll?.ActualWidth ?? 0) >= WideWidth;
+        if (wide == _wide) return;
+        _wide = wide;
+        Arrange();
+    }
 
+    /// <summary>Разложить разделы по колонкам (по очереди в более короткую) и выставить свёрнутость по умолчанию.</summary>
+    private void Arrange()
+    {
+        if (_col0 is null || _col1 is null || _columns is null) return;
+        _col0.Children.Clear();
+        _col1.Children.Clear();
+        _columns.ColumnDefinitions[1].Width = new GridLength(_wide ? 16 : 0);
+        _columns.ColumnDefinitions[2].Width = _wide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        _col1.Visibility = _wide ? Visibility.Visible : Visibility.Collapsed;
+        double h0 = 0, h1 = 0;
+        foreach (var c in _cards)
+        {
+            var weight = 2 + c.Group.Rows.Count;
+            if (!_wide || h0 <= h1) { _col0.Children.Add(c.Card); h0 += weight; }
+            else { _col1.Children.Add(c.Card); h1 += weight; }
+            SetCollapsed(c, _folded.TryGetValue(FoldKey(c.Group), out var f) ? f : c.Group.IsComplete && !_wide, remember: false);
+        }
+    }
+
+    private static string FoldKey(AttributeGroup g) => g.Key + "|" + g.Title;
+
+    private void SetCollapsed(CardView c, bool collapsed, bool remember)
+    {
+        if (remember) _folded[FoldKey(c.Group)] = collapsed;
+        if (collapsed && c.Body.IsKeyboardFocusWithin) c.Header.Focus();
+        c.Collapsed = collapsed;
+        var shown = !collapsed || SearchActive;
+        if (shown) c.Body.ClearValue(MaxHeightProperty);
+        else c.Body.MaxHeight = 0;
+        c.HeaderBox.BorderThickness = new Thickness(0, 0, 0, shown ? 1 : 0);
+        c.Chevron.RenderTransform = new RotateTransform(shown ? 90 : 0);
+        UpdateHeader(c);
+    }
+
+    private void UpdateHeader(CardView c)
+    {
+        c.Status.Visibility = c.Group.IsComplete ? Visibility.Visible : Visibility.Collapsed;
+        c.Summary.Text = c.Collapsed && !SearchActive ? c.Group.Summary ?? "" : "";
+        AutomationProperties.SetName(c.Header, c.Group.Title + (c.Collapsed ? " — свёрнут" : ""));
+    }
+
+    private bool SearchActive => CatalogText.Normalize(_search?.Text ?? _pendingSearch).Length > 0;
+
+    // ── Раздел ──
+
+    private CardView BuildCard(AttributeGroup group)
+    {
+        var chevron = new SymbolIcon { Symbol = SymbolRegular.ChevronRight16, FontSize = 14, RenderTransformOrigin = new Point(0.5, 0.5), Margin = new Thickness(0, 0, 8, 0) }
+            .Themed(Control.ForegroundProperty, "Zs.Muted");
+        var status = new SymbolIcon { Symbol = SymbolRegular.CheckmarkCircle16, FontSize = 16, Margin = new Thickness(0, 0, 8, 0) }
+            .Themed(Control.ForegroundProperty, "Zs.Success");
+        var title = new TextBlock { Text = group.Title, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center }
+            .Themed(TextBlock.ForegroundProperty, "Zs.Text");
+        var summary = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) }
+            .Themed(TextBlock.ForegroundProperty, "Zs.Muted");
+        var line = new DockPanel { LastChildFill = true };
+        foreach (var e in new FrameworkElement[] { chevron, status, title })
+        {
+            e.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(e, Dock.Left);
+            line.Children.Add(e);
+        }
+        line.Children.Add(summary);
+
+        var header = FlatButton(line, "Zs.RaisedHover", new CornerRadius(11, 11, 0, 0));
+        header.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        header.Padding = new Thickness(12, 0, 12, 0);
+        header.MinHeight = 40;
+        Hint.SetKey(header, "attributes.section");
+        var headerBox = new Border { Child = header }.Themed(Border.BorderBrushProperty, "Zs.Border");
+
+        var views = new List<RowView>();
+        CardView? self = null;
+        var content = new StackPanel { Margin = new Thickness(16, 12, 16, 16) };
+        content.Children.Add(group.Table is { } table ? BuildTable(table, views) : BuildRows(group.Rows, views));
+        if (group.Actions.Count > 0)
+        {
+            var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            // Меню кнопки — из текущих данных раздела («Из ТП» меняется без пересборки карточки).
+            foreach (var a in group.Actions)
+                actions.Children.Add(ActionButton(a, () => self?.Group.Actions.FirstOrDefault(x => x.Key == a.Key) ?? a));
+            content.Children.Add(actions);
+        }
+        var body = new Border { Child = content, ClipToBounds = true };
+
+        var stack = new StackPanel();
+        stack.Children.Add(headerBox);
+        stack.Children.Add(body);
+        var card = new Border
+        {
+            Child = stack,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(12),
+            Margin = new Thickness(0, 0, 0, 12),
+        }.Themed(Border.BackgroundProperty, "Zs.Panel").Themed(Border.BorderBrushProperty, "Zs.Border");
+        AutomationProperties.SetName(card, group.Title);
+
+        var view = self = new CardView(group, card, header, headerBox, body, chevron, status, summary, views);
+        header.Click += (_, _) => SetCollapsed(view, !view.Collapsed, remember: true);
+        // Курсор пришёл в поле свёрнутого раздела (Tab, маршрут «Дальше») — раскрыть раздел.
+        body.PreviewGotKeyboardFocus += (_, _) => { if (view.Collapsed) SetCollapsed(view, false, remember: true); };
+        return view;
+    }
+
+    private FrameworkElement BuildRows(IReadOnlyList<AttributeRow> rows, List<RowView> views)
+    {
+        var grid = new Grid();
+        // Подпись — до 200, на узком разделе уступает полю (2 : 3); поле забирает остальное.
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star), MaxWidth = LabelWidth, MinWidth = 96 });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var gap = new Thickness(0, i == 0 ? 0 : 8, 0, 0);
+            var text = new TextBlock
+            {
+                Text = row.Label,
+                ToolTip = row.Label,
+                Margin = new Thickness(0, gap.Top, 12, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            }.Themed(TextBlock.ForegroundProperty, "Zs.TextSecondary");
+            Grid.SetRow(text, i);
+            grid.Children.Add(text);
+
+            var view = BuildField(row, compact: false);
+            view.Field.Margin = gap;
+            Grid.SetRow(view.Field, i);
+            Grid.SetColumn(view.Field, 1);
+            grid.Children.Add(view.Field);
+            var cells = new List<FrameworkElement> { text, view.Field, view.Box };
+            if (row.Unit is { Length: > 0 } u)
+            {
+                var unit = new TextBlock { Text = u, Margin = new Thickness(8, gap.Top, 0, 0), VerticalAlignment = VerticalAlignment.Center, MinWidth = 36 }
+                    .Themed(TextBlock.ForegroundProperty, "Zs.Muted");
+                Grid.SetRow(unit, i);
+                Grid.SetColumn(unit, 2);
+                grid.Children.Add(unit);
+                cells.Add(unit);
+            }
+            view.Cells = cells;
+            views.Add(view);
+        }
+        return grid;
+    }
+
+    /// <summary>Раздел-таблица: заголовки колонок — подписи ячеек первой строки; у строки — значок вида и «✕».</summary>
+    private FrameworkElement BuildTable(IReadOnlyList<AttributeTableRow> table, List<RowView> views)
+    {
+        var grid = new Grid();
+        var columns = table.Count == 0 ? 0 : table.Max(r => r.Cells.Count);
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
+        for (var c = 0; c < columns; c++)
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = c == 0 ? new GridLength(2, GridUnitType.Star) : c == columns - 1 ? new GridLength(72) : new GridLength(1, GridUnitType.Star), MinWidth = c == 0 ? 120 : 0 });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
+
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var head = new Border { MinHeight = 28 }.Themed(Border.BackgroundProperty, "Zs.Raised");
+        Grid.SetColumnSpan(head, columns + 2);
+        grid.Children.Add(head);
+        if (table.FirstOrDefault() is { } first)
+            for (var c = 0; c < first.Cells.Count; c++)
+            {
+                var h = new TextBlock { Text = first.Cells[c].Label, Margin = new Thickness(8, 6, 8, 6), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }
+                    .Themed(TextBlock.ForegroundProperty, "Zs.Muted");
+                Grid.SetColumn(h, c + 1);
+                grid.Children.Add(h);
+            }
+
+        for (var r = 0; r < table.Count; r++)
+        {
+            var line = table[r];
+            var index = r + 1;
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var sep = new Border { BorderThickness = new Thickness(0, 1, 0, 0), IsHitTestVisible = false }.Themed(Border.BorderBrushProperty, "Zs.Border");
+            Grid.SetRow(sep, index);
+            Grid.SetColumnSpan(sep, columns + 2);
+            grid.Children.Add(sep);
+
+            var kind = new TextBlock { Text = line.KindGlyph, ToolTip = line.KindTitle, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold }
+                .Themed(TextBlock.ForegroundProperty, "Zs.TextSecondary");
+            AutomationProperties.SetName(kind, line.KindTitle);
+            Grid.SetRow(kind, index);
+            grid.Children.Add(kind);
+            var lineCells = new List<FrameworkElement> { sep, kind };
+            var lineViews = new List<RowView>();
+            for (var c = 0; c < line.Cells.Count; c++)
+            {
+                var view = BuildField(line.Cells[c], compact: true);
+                view.Field.Margin = new Thickness(c == 0 ? 0 : 4, 6, 0, 6);
+                Grid.SetRow(view.Field, index);
+                Grid.SetColumn(view.Field, c + 1);
+                grid.Children.Add(view.Field);
+                lineCells.Add(view.Field);
+                lineCells.Add(view.Box);
+                lineViews.Add(view);
+            }
+            if (line.Remove is { } remove)
+            {
+                var del = FlatButton(new SymbolIcon { Symbol = SymbolRegular.Dismiss16, FontSize = 14 }, "Zs.RaisedHover", new CornerRadius(6));
+                del.Width = 28;
+                del.Height = 28;
+                del.Command = remove.Command;
+                del.Themed(Control.ForegroundProperty, "Zs.TextSecondary");
+                Hint.SetKey(del, remove.Key);
+                AutomationProperties.SetName(del, remove.Label);
+                del.ToolTip = remove.Label;
+                Grid.SetRow(del, index);
+                Grid.SetColumn(del, columns + 1);
+                grid.Children.Add(del);
+                lineCells.Add(del);
+            }
+            // Строка таблицы скрывается поиском целиком: все её поля делят одни ячейки.
+            foreach (var v in lineViews)
+            {
+                v.Cells = lineCells;
+                v.Line = lineViews;
+                views.Add(v);
+            }
+        }
+        return new Border { Child = grid, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), ClipToBounds = true }
+            .Themed(Border.BorderBrushProperty, "Zs.Border");
+    }
+
+    /// <summary>Поле строки: TextBox стиля <c>ZsInput</c> и, если у строки есть справочник, кнопка 24×24 внутри поля справа.</summary>
+    private RowView BuildField(AttributeRow row, bool compact)
+    {
         var multiline = row.Key.EndsWith(".note", StringComparison.Ordinal);
         var box = new TextBox
         {
-            BorderThickness = new Thickness(index == 0 ? 0 : 0, index == 0 ? 0 : 1, 0, 0),
-            Background = Brushes.Transparent,
-            Padding = new Thickness(10, 6, 10, 6),
-            VerticalContentAlignment = multiline ? VerticalAlignment.Top : VerticalAlignment.Center,
             AcceptsReturn = multiline,
             TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap,
-            MinHeight = 32,
-        }.Themed(Control.BorderBrushProperty, "Zs.Border").Themed(Control.ForegroundProperty, "Zs.Text");
+            MinWidth = 0,
+        };
+        if (multiline) box.MinHeight = 64;
+        if (compact) { box.MinHeight = 28; box.Padding = new Thickness(8, 4, 8, 4); }
+        if (row.HasCatalog) box.Padding = new Thickness(box.Padding.Left, box.Padding.Top, 34, box.Padding.Bottom);
+        Required.SetIsRequired(box, row.Required);
         Hint.SetKey(box, row.Key);
         Autocomplete.SetScope(box, new AutocompleteScope(Document, row.Target ?? Target));
         Autocomplete.SetField(box, row.Key);
         AutomationProperties.SetName(box, row.Label);
-        Grid.SetColumn(box, 1);
 
+        var field = new Grid();
+        field.Children.Add(box);
         Button? pick = null;
         if (row.HasCatalog)
         {
-            pick = new Button
-            {
-                Content = new SymbolIcon { Symbol = SymbolRegular.BookDatabase24, FontSize = 16 },
-                Padding = new Thickness(0),
-                Background = Brushes.Transparent,
-                BorderThickness = top,
-                Focusable = false,
-                VerticalAlignment = VerticalAlignment.Stretch,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-            }.Themed(Control.ForegroundProperty, "Zs.Accent").Themed(Control.BorderBrushProperty, "Zs.Border");
+            pick = FlatButton(new SymbolIcon { Symbol = SymbolRegular.BookDatabase24, FontSize = 16 }, "Zs.AccentSelection", new CornerRadius(6));
+            pick.Width = 24;
+            pick.Height = 24;
+            pick.Focusable = false;
+            pick.HorizontalAlignment = HorizontalAlignment.Right;
+            pick.VerticalAlignment = VerticalAlignment.Center;
+            pick.Margin = new Thickness(0, 0, 4, 0);
+            pick.Themed(Control.ForegroundProperty, "Zs.Accent");
             Hint.SetKey(pick, "attributes.catalog");
             AutomationProperties.SetName(pick, "Выбрать из справочника (F2): " + row.Label);
-            Grid.SetColumn(pick, 2);
+            field.Children.Add(pick);
         }
 
-        var view = new RowView(row, labelCell, box, pick);
+        var view = new RowView(row, field, box, pick);
         box.LostKeyboardFocus += (_, _) => Commit(view);
         // Выбор из списка подсказок: связанные поля уже записаны моделью — перечитать, иначе зафиксировать значение.
         box.AddHandler(Autocomplete.AcceptedEvent, new RoutedEventHandler((_, e) =>
@@ -271,6 +557,79 @@ public sealed class AttributeGrid : Control
         return view;
     }
 
+    // ── Кнопки ──
+
+    /// <summary>Плоская кнопка: прозрачная, при наведении — подложка <paramref name="hover"/>; не «пилюля».</summary>
+    private static Button FlatButton(object content, string hover, CornerRadius radius)
+    {
+        var bd = new FrameworkElementFactory(typeof(Border), "Bd");
+        bd.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+        bd.SetValue(Border.CornerRadiusProperty, radius);
+        bd.SetValue(Border.PaddingProperty, new TemplateBindingExtension(PaddingProperty));
+        var cp = new FrameworkElementFactory(typeof(ContentPresenter));
+        cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, new TemplateBindingExtension(HorizontalContentAlignmentProperty));
+        cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+        bd.AppendChild(cp);
+        var template = new ControlTemplate(typeof(Button)) { VisualTree = bd };
+        template.Triggers.Add(new Trigger { Property = IsMouseOverProperty, Value = true, Setters = { new Setter(Border.BackgroundProperty, new DynamicResourceExtension(hover), "Bd") } });
+        template.Triggers.Add(new Trigger { Property = IsKeyboardFocusedProperty, Value = true, Setters = { new Setter(Border.BackgroundProperty, new DynamicResourceExtension(hover), "Bd") } });
+        template.Triggers.Add(new Trigger { Property = IsEnabledProperty, Value = false, Setters = { new Setter(OpacityProperty, 0.45) } });
+        return new Button
+        {
+            Template = template,
+            Content = content,
+            Padding = new Thickness(0),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            FocusVisualStyle = null,
+            Cursor = Cursors.Hand,
+        };
+    }
+
+    /// <summary>Кнопка раздела «+ ещё станок»; с меню — «+ Добавить ▾».</summary>
+    private Button ActionButton(GroupAction action, Func<GroupAction> current)
+    {
+        var line = new StackPanel { Orientation = Orientation.Horizontal };
+        var removing = action.Key.EndsWith(".remove", StringComparison.Ordinal);
+        line.Children.Add(new SymbolIcon { Symbol = removing ? SymbolRegular.Dismiss16 : SymbolRegular.Add16, FontSize = 14, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
+        line.Children.Add(new TextBlock { Text = action.Label, VerticalAlignment = VerticalAlignment.Center });
+        if (action.Menu is not null)
+            line.Children.Add(new SymbolIcon { Symbol = SymbolRegular.ChevronDown16, FontSize = 12, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        var b = FlatButton(line, "Zs.AccentSelection", new CornerRadius(14));
+        b.Padding = new Thickness(10, 0, 12, 0);
+        b.Height = 28;
+        b.Margin = new Thickness(0, 0, 8, 0);
+        b.Themed(Control.ForegroundProperty, removing ? "Zs.TextSecondary" : "Zs.Accent");
+        Hint.SetKey(b, action.Key);
+        AutomationProperties.SetName(b, action.Label);
+        if (action.Menu is not null)
+        {
+            b.Click += (_, _) =>
+            {
+                if (IsReadOnly || current().Menu is not { } menu) return;
+                var cm = new ContextMenu { PlacementTarget = b, Placement = PlacementMode.Bottom };
+                foreach (var item in menu) cm.Items.Add(MenuItemOf(item));
+                b.ContextMenu = cm;
+                cm.IsOpen = true;
+            };
+        }
+        else b.Command = action.Command;
+        return b;
+    }
+
+    private static MenuItem MenuItemOf(GroupAction a)
+    {
+        var item = new MenuItem { Header = a.Label };
+        if (a.Menu is { } children)
+        {
+            if (children.Count == 0) item.Items.Add(new MenuItem { Header = "В ТП пока нечего взять", IsEnabled = false });
+            foreach (var c in children) item.Items.Add(MenuItemOf(c));
+        }
+        else item.Command = a.Command;
+        return item;
+    }
+
+    // ── Ввод ──
+
     private void Commit(RowView view)
     {
         if (_refreshing || view.Row.Set is null || IsReadOnly) return;
@@ -288,28 +647,50 @@ public sealed class AttributeGrid : Control
 
     private void ApplyFilter()
     {
-        if (_groups is null) return;
+        if (_col0 is null) return;
         var query = CatalogText.Normalize(_search?.Text ?? _pendingSearch);
-        foreach (Border card in _groups.Children)
+        bool Match(RowView v) => query.Length == 0
+            || CatalogText.Normalize(v.Row.Label).Contains(query, StringComparison.Ordinal)
+            || CatalogText.Normalize(v.Row.Key).Contains(query, StringComparison.Ordinal);
+        foreach (var card in _cards)
         {
             var any = false;
-            foreach (var v in (List<RowView>)card.Tag)
+            foreach (var v in card.Rows)
             {
-                var match = query.Length == 0
-                    || CatalogText.Normalize(v.Row.Label).Contains(query, StringComparison.Ordinal)
-                    || CatalogText.Normalize(v.Row.Key).Contains(query, StringComparison.Ordinal);
+                var match = v.Line is { } line ? line.Any(Match) : Match(v);
                 foreach (var cell in v.Cells) cell.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
                 any |= match;
             }
-            card.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+            card.Card.Visibility = any || (query.Length == 0 && card.Rows.Count == 0) ? Visibility.Visible : Visibility.Collapsed;
+            // Поиск показывает найденное и в свёрнутых разделах.
+            SetCollapsed(card, card.Collapsed, remember: false);
         }
     }
 
-    private sealed class RowView(AttributeRow row, FrameworkElement label, TextBox box, Button? pick)
+    private sealed class RowView(AttributeRow row, FrameworkElement field, TextBox box, Button? pick)
     {
         public AttributeRow Row { get; } = row;
+        public FrameworkElement Field { get; } = field;
         public TextBox Box { get; } = box;
         public Button? Pick { get; } = pick;
-        public IEnumerable<FrameworkElement> Cells => pick is null ? [label, box] : [label, box, pick];
+        /// <summary>Что прятать поиском (подпись, поле, единица; у строки таблицы — вся строка).</summary>
+        public IReadOnlyList<FrameworkElement> Cells { get; set; } = [];
+        /// <summary>Поля той же строки таблицы; null — обычная строка.</summary>
+        public IReadOnlyList<RowView>? Line { get; set; }
+    }
+
+    private sealed class CardView(AttributeGroup group, Border card, Button header, Border headerBox, Border body,
+        FrameworkElement chevron, FrameworkElement status, TextBlock summary, List<RowView> rows)
+    {
+        public AttributeGroup Group { get; set; } = group;
+        public Border Card { get; } = card;
+        public Button Header { get; } = header;
+        public Border HeaderBox { get; } = headerBox;
+        public Border Body { get; } = body;
+        public FrameworkElement Chevron { get; } = chevron;
+        public FrameworkElement Status { get; } = status;
+        public TextBlock Summary { get; } = summary;
+        public List<RowView> Rows { get; } = rows;
+        public bool Collapsed { get; set; }
     }
 }

@@ -62,9 +62,15 @@ public sealed class AttributeSourceTests : IDisposable
         var op = AddOp();
         var groups = Build(new OperationAttributeSource(), op);
         var keys = groups.SelectMany(g => g.Rows).Select(r => r.Key).ToList();
+        // Разделы: Операция → Оборудование (заготовка станка) → Исполнитель (заготовка, КОИД) → Оснастка (пустая строка) → Размещение.
         Assert.Equal(
             ["operation.number", FieldKeys.OperationCode, FieldKeys.OperationName, FieldKeys.OperationIotNumber,
-             FieldKeys.OperationWorkshop, FieldKeys.OperationSection, FieldKeys.OperationWorkplace, "operation.koid"], keys);
+             FieldKeys.EquipmentCode, FieldKeys.EquipmentName, FieldKeys.EquipmentModel, FieldKeys.EquipmentCncDevice, FieldKeys.EquipmentInventoryNo,
+             "equipment.maxSpindleRpm", "equipment.maxPowerKw", "equipment.serviceAllowancePct",
+             FieldKeys.WorkerProfessionCode, FieldKeys.WorkerProfession, FieldKeys.WorkerGrade, FieldKeys.WorkerSm, FieldKeys.WorkerUt, "worker.kr", "operation.koid", "worker.kpc",
+             FieldKeys.ToolingName, FieldKeys.ToolingDesignation, "tooling.quantity",
+             FieldKeys.OperationWorkshop, FieldKeys.OperationSection, FieldKeys.OperationWorkplace], keys);
+        Assert.Empty(op.Equipment.Concat<object>(op.Workers).Concat(op.Tooling));     // заготовки — не в модели
         foreach (var row in groups.SelectMany(g => g.Rows).Where(r => r.HasCatalog))
             Assert.NotNull(FieldKeys.KindOf(row.Key));
         Assert.True(Row(groups, FieldKeys.OperationName).HasCatalog);
@@ -96,20 +102,22 @@ public sealed class AttributeSourceTests : IDisposable
         op.Tooling.Add(new Tooling { Kind = ToolingKind.Material, Name = "Масло" });
         var groups = Build(new OperationAttributeSource(), op);
 
-        Assert.Equal(["Операция", "Размещение", "Оборудование", "Профессия", "Оснастка 1: Инструмент", "Оснастка 2: Материал"], groups.Select(g => g.Title));
+        Assert.Equal(["Операция", "Оборудование", "Исполнитель", "Оснастка", "Размещение"], groups.Select(g => g.Title));
         Row(groups, FieldKeys.EquipmentModel, "Оборудование").Set!("16К20");
         Row(groups, "equipment.maxSpindleRpm", "Оборудование").Set!("1600");
-        Row(groups, "worker.kr", "Профессия").Set!("2");
-        Row(groups, "worker.kpc", "Профессия").Set!("0,5");
-        Row(groups, "tooling.quantity", "Оснастка 1: Инструмент").Set!("3");
-        Row(groups, "tooling.consumptionRate", "Оснастка 2: Материал").Set!("0,25");
+        Row(groups, "worker.kr", "Исполнитель").Set!("2");
+        Row(groups, "worker.kpc", "Исполнитель").Set!("0,5");
+        var table = groups.Single(g => g.Key == "tooling").Table!;
+        Assert.Equal(["РИ", "ВМ"], table.Select(r => r.KindGlyph));
+        table[0].Cells.Single(c => c.Key == "tooling.quantity").Set!("3");
+        table[1].Cells.Single(c => c.Key == "tooling.quantity").Set!("2");
         Assert.Equal(("16К20", 1600.0), (op.Equipment[0].Model, op.Equipment[0].MaxSpindleRpm));
         Assert.Equal((2, 0.5), (op.Workers[0].Kr, op.Workers[0].Kpc));
-        Assert.Equal((3.0, 0.25), (op.Tooling[0].Quantity, op.Tooling[1].ConsumptionRate));
+        Assert.Equal((3.0, 2.0), (op.Tooling[0].Quantity, op.Tooling[1].Quantity));
 
         _doc.Undo();
-        Assert.Null(op.Tooling[1].ConsumptionRate);
-        Row(groups, "worker.kpc", "Профессия").Set!("");        // Кшт. обязателен — пусто не принимается
+        Assert.Equal(1.0, op.Tooling[1].Quantity);
+        Row(groups, "worker.kpc", "Исполнитель").Set!("");        // Кшт. обязателен — пусто не принимается
         Assert.Equal(0.5, op.Workers[0].Kpc);
     }
 
@@ -399,8 +407,8 @@ public sealed class AttributesCompositionTests(WpfApp wpf)
                     Assert.DoesNotContain("process.info", ids);
                     Assert.DoesNotContain("operation.info", ids);
                 }
-                Assert.Contains("operation.resources", ProviderSet.EditorTabs(tabs, new Operation()).Select(t => t.Id));
-                Assert.Equal("Атрибуты", ProviderSet.EditorTabs(tabs, new Operation()).First().Title);
+                Assert.DoesNotContain("operation.resources", ProviderSet.EditorTabs(tabs, new Operation()).Select(t => t.Id));   // всё в карточке
+                Assert.Equal("Карточка", ProviderSet.EditorTabs(tabs, new Operation()).First().Title);
                 Assert.Equal(["attributes", "step.text", "step.tooling"], ProviderSet.EditorTabs(tabs, new Step()).Select(t => t.Id).Take(3));
             });
         }

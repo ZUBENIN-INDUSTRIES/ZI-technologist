@@ -1,10 +1,13 @@
 using ZiTech.App.Shell;
+using ZiTech.App.UI.Autocomplete;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Editors;
 using ZiTech.Catalogs;
 using ZiTech.Core.Editing;
 using ZiTech.Core.Model;
 using ZiTech.Core.Ops;
+using ZiTech.Core.Validation;
+using ICommand = System.Windows.Input.ICommand;
 
 namespace ZiTech.App.Views.Attributes;
 
@@ -15,10 +18,13 @@ namespace ZiTech.App.Views.Attributes;
 /// </summary>
 internal static class AttributeRows
 {
-    public static AttributeRow Text(DocumentViewModel doc, object target, string key, string label, string property, bool catalog = false)
+    public static AttributeRow Text(DocumentViewModel doc, object target, string key, string label, string property, bool catalog = false, bool required = false)
     {
         var info = target.GetType().GetProperty(property)!;
-        return new AttributeRow(key, label, () => (string?)info.GetValue(target), v => Write(doc, target, property, (v ?? "").Trim()), HasCatalog: catalog, Target: target);
+        return new AttributeRow(key, label, () => (string?)info.GetValue(target), v => Write(doc, target, property, (v ?? "").Trim()), HasCatalog: catalog, Target: target)
+        {
+            Required = required,
+        };
     }
 
     /// <summary>Число (<c>double?</c> — пусто допустимо) с единицей измерения.</summary>
@@ -49,33 +55,50 @@ internal static class AttributeRows
     {
         var current = target.GetType().GetProperty(property)!.GetValue(target);
         if (Equals(current, value)) return;
-        doc.Execute(ProcessOps.SetProperty(target, property, value));
+        // Заготовка ресурса (пустой раздел карточки операции) добавляется в операцию тем же шагом отмены.
+        PendingResources.Execute(doc, target, ProcessOps.SetProperty(target, property, value));
     }
 
     // ── группы ресурсов ──
 
-    public static AttributeGroup EquipmentGroup(DocumentViewModel doc, Equipment e, string title = "Оборудование") => new(title,
+    public static AttributeGroup EquipmentGroup(DocumentViewModel doc, Equipment e, string title = "Оборудование", bool required = true) => new(title,
     [
         Text(doc, e, FieldKeys.EquipmentCode, "Код оборудования", nameof(Equipment.Code), true),
-        Text(doc, e, FieldKeys.EquipmentName, "Наименование", nameof(Equipment.Name), true),
+        Text(doc, e, FieldKeys.EquipmentName, "Наименование", nameof(Equipment.Name), true, required),
         Text(doc, e, FieldKeys.EquipmentModel, "Модель", nameof(Equipment.Model), true),
         Text(doc, e, FieldKeys.EquipmentCncDevice, "Устройство ЧПУ", nameof(Equipment.CncDevice), true),
         Text(doc, e, FieldKeys.EquipmentInventoryNo, "Инвентарный номер", nameof(Equipment.InventoryNo)),
         Number(doc, e, "equipment.maxSpindleRpm", "Макс. частота вращения", nameof(Equipment.MaxSpindleRpm), "об/мин"),
         Number(doc, e, "equipment.maxPowerKw", "Макс. мощность", nameof(Equipment.MaxPowerKw), "кВт"),
         Number(doc, e, "equipment.serviceAllowancePct", "Обслуживание рабочего места (а обс)", nameof(Equipment.ServiceAllowancePct), "%"),
-    ]);
+    ]) { Key = "equipment", Summary = EquipmentSummary(e), IsComplete = !string.IsNullOrWhiteSpace(e.Name) };
+
+    public static string EquipmentSummary(Equipment e) =>
+        Summary(e.Model, e.Name, Prefix("код ", e.Code), Prefix("инв. № ", e.InventoryNo)) ?? "станок не указан";
+
+    public static string WorkerSummary(Worker w) =>
+        Summary(Join(w.Profession, w.ProfessionCode), Prefix("разряд ", w.Grade), $"КР {w.Kr}") ?? "исполнитель не указан";
+
+    /// <summary>Непустые части через « · »; все пусты — null.</summary>
+    public static string? Summary(params string?[] parts)
+    {
+        var list = parts.Select(p => (p ?? "").Trim()).Where(p => p.Length > 0).ToList();
+        return list.Count == 0 ? null : string.Join(" · ", list);
+    }
+
+    private static string? Prefix(string prefix, string? value) => string.IsNullOrWhiteSpace(value) ? null : prefix + value.Trim();
+    private static string? Join(string? a, string? b) => Summary(a, b)?.Replace(" · ", " ");
 
     public static AttributeGroup WorkerGroup(DocumentViewModel doc, Worker w, string title = "Профессия") => new(title,
     [
         Text(doc, w, FieldKeys.WorkerProfessionCode, "Код профессии", nameof(Worker.ProfessionCode), true),
-        Text(doc, w, FieldKeys.WorkerProfession, "Профессия", nameof(Worker.Profession), true),
+        Text(doc, w, FieldKeys.WorkerProfession, "Профессия", nameof(Worker.Profession), true, required: true),
         Text(doc, w, FieldKeys.WorkerGrade, "Разряд работы", nameof(Worker.Grade)),
         Text(doc, w, FieldKeys.WorkerSm, "Условия труда (СМ)", nameof(Worker.Sm)),
         Text(doc, w, FieldKeys.WorkerUt, "Уровень труда (УТ)", nameof(Worker.Ut)),
         Int(doc, w, "worker.kr", "Количество рабочих (КР)", nameof(Worker.Kr)),
         Number(doc, w, "worker.kpc", "Количество одновременно обрабатываемых деталей (Кшт.)", nameof(Worker.Kpc), required: true),
-    ]);
+    ]) { Key = "worker", Summary = WorkerSummary(w), IsComplete = !string.IsNullOrWhiteSpace(w.Profession) };
 
     public static string ToolingTitle(Tooling t) => t.Kind switch
     {
@@ -160,9 +183,9 @@ public sealed class ProcessAttributeSource : IAttributeSource
         [
             new("Технологический процесс",
             [
-                AttributeRows.Text(doc, info, FieldKeys.ProcessProductDesignation, "Обозначение изделия", nameof(ProcessInfo.ProductDesignation)),
-                AttributeRows.Text(doc, info, FieldKeys.ProcessProductName, "Наименование изделия", nameof(ProcessInfo.ProductName)),
-                AttributeRows.Text(doc, info, FieldKeys.ProcessDocumentDesignation, "Обозначение тех. документации", nameof(ProcessInfo.DocumentDesignation)),
+                AttributeRows.Text(doc, info, FieldKeys.ProcessProductDesignation, "Обозначение изделия", nameof(ProcessInfo.ProductDesignation), required: true),
+                AttributeRows.Text(doc, info, FieldKeys.ProcessProductName, "Наименование изделия", nameof(ProcessInfo.ProductName), required: true),
+                AttributeRows.Text(doc, info, FieldKeys.ProcessDocumentDesignation, "Обозначение тех. документации", nameof(ProcessInfo.DocumentDesignation), required: true),
                 AttributeRows.Text(doc, info, FieldKeys.ProcessOrganization, "Организация", nameof(ProcessInfo.Organization)),
                 new(FieldKeys.ProcessNote, "Примечание", () => info.Note, v => AttributeRows.Write(doc, info, nameof(ProcessInfo.Note), (v ?? "").TrimEnd())),
             ]),
@@ -171,7 +194,11 @@ public sealed class ProcessAttributeSource : IAttributeSource
     }
 }
 
-/// <summary>Атрибуты операции (номер, код, наименование, размещение) и всех её ресурсов.</summary>
+/// <summary>
+/// Карточка операции: Операция → Оборудование (раздел на каждый станок) → Исполнитель → Оснастка (таблица) → Размещение.
+/// Станок и исполнитель назначаются тут же: у операции без них раздел показывает заготовку (<see cref="PendingResources"/>),
+/// и первая правка её полей добавляет ресурс в операцию тем же шагом отмены. Добавление и удаление — <see cref="ResourceOps"/>.
+/// </summary>
 public sealed class OperationAttributeSource : IAttributeSource
 {
     public bool AppliesTo(object? target) => target is Operation;
@@ -180,26 +207,148 @@ public sealed class OperationAttributeSource : IAttributeSource
     {
         var doc = ctx.Document;
         var op = (Operation)ctx.Target;
-        var groups = new List<AttributeGroup>
-        {
-            new("Операция",
-            [
-                AttributeRows.Number(doc, op.Id, "operation.number", "Номер операции", () => op.Number),
-                AttributeRows.Text(doc, op, FieldKeys.OperationCode, "Код операции", nameof(Operation.Code), true),
-                AttributeRows.Text(doc, op, FieldKeys.OperationName, "Операция", nameof(Operation.Name), true),
-                AttributeRows.Text(doc, op, FieldKeys.OperationIotNumber, "Номер ИОТ", nameof(Operation.IotNumber)),
-            ]),
-            new("Размещение",
-            [
-                AttributeRows.Text(doc, op, FieldKeys.OperationWorkshop, "Номер цеха", nameof(Operation.Workshop)),
-                AttributeRows.Text(doc, op, FieldKeys.OperationSection, "Номер участка", nameof(Operation.Section)),
-                AttributeRows.Text(doc, op, FieldKeys.OperationWorkplace, "Рабочее место", nameof(Operation.Workplace)),
-                AttributeRows.Int(doc, op, "operation.koid", "КОИД", nameof(Operation.Koid), 1),
-            ]),
-        };
-        groups.AddRange(AttributeRows.ResourceGroups(doc, op.Equipment, op.Workers, op.Tooling));
+        var groups = new List<AttributeGroup> { OperationGroup(doc, op) };
+        groups.AddRange(EquipmentGroups(doc, op));
+        groups.AddRange(WorkerGroups(doc, op));
+        groups.Add(ToolingGroup(doc, op));
+        groups.Add(PlacementGroup(doc, op));
         return groups;
     }
+
+    private static AttributeGroup OperationGroup(DocumentViewModel doc, Operation op) => new("Операция",
+    [
+        AttributeRows.Number(doc, op.Id, "operation.number", "Номер операции", () => op.Number),
+        AttributeRows.Text(doc, op, FieldKeys.OperationCode, "Код операции", nameof(Operation.Code), true),
+        AttributeRows.Text(doc, op, FieldKeys.OperationName, "Операция", nameof(Operation.Name), true, required: true),
+        AttributeRows.Text(doc, op, FieldKeys.OperationIotNumber, "Номер ИОТ", nameof(Operation.IotNumber)),
+    ])
+    {
+        Key = "operation",
+        Summary = AttributeRows.Summary(op.Number, op.Code, op.Name, string.IsNullOrWhiteSpace(op.IotNumber) ? "ИОТ не указан" : "ИОТ " + op.IotNumber.Trim()),
+        IsComplete = !string.IsNullOrWhiteSpace(op.Name),
+    };
+
+    /// <summary>Заготовка ресурса: первая правка добавляет её в <paramref name="list"/>.</summary>
+    private static T Pending<T>(List<T> list, T item) where T : class =>
+        PendingResources.Register(item, () => list.Contains(item) ? null : ResourceOps.Add(list, item));
+
+    private static IEnumerable<AttributeGroup> EquipmentGroups(DocumentViewModel doc, Operation op)
+    {
+        var required = ProcessValidator.NeedsEquipment(op);
+        if (op.Equipment.Count == 0)
+        {
+            var pending = Pending(op.Equipment, new Equipment());
+            yield return AttributeRows.EquipmentGroup(doc, pending, required: required) with { IsComplete = false, Summary = "станок не указан" };
+            yield break;
+        }
+        for (var i = 0; i < op.Equipment.Count; i++)
+        {
+            var e = op.Equipment[i];
+            var actions = new List<GroupAction> { new("operation.equipment.remove", "Убрать станок", Run(doc, () => ResourceOps.Remove(op.Equipment, e))) };
+            if (i == op.Equipment.Count - 1)
+                actions.Insert(0, new("operation.equipment.add", "ещё станок", Run(doc, () => ResourceOps.Add(op.Equipment, new Equipment()))));
+            var title = op.Equipment.Count == 1 ? "Оборудование" : $"Оборудование {i + 1}";
+            yield return AttributeRows.EquipmentGroup(doc, e, title, required) with { Actions = actions };
+        }
+    }
+
+    private static IEnumerable<AttributeGroup> WorkerGroups(DocumentViewModel doc, Operation op)
+    {
+        var koid = AttributeRows.Int(doc, op, "operation.koid", "КОИД", nameof(Operation.Koid), 1);
+        if (op.Workers.Count == 0)
+        {
+            var pending = Pending(op.Workers, new Worker());
+            yield return WorkerGroup(doc, pending, "Исполнитель", koid) with { IsComplete = false, Summary = "исполнитель не указан" };
+            yield break;
+        }
+        for (var i = 0; i < op.Workers.Count; i++)
+        {
+            var w = op.Workers[i];
+            var actions = new List<GroupAction> { new("operation.worker.remove", "Убрать исполнителя", Run(doc, () => ResourceOps.Remove(op.Workers, w))) };
+            if (i == op.Workers.Count - 1)
+                actions.Insert(0, new("operation.worker.add", "ещё исполнитель", Run(doc, () => ResourceOps.Add(op.Workers, new Worker()))));
+            var title = op.Workers.Count == 1 ? "Исполнитель" : $"Исполнитель {i + 1}";
+            yield return WorkerGroup(doc, w, title, i == 0 ? koid : null) with { Actions = actions };
+        }
+    }
+
+    /// <summary>Поля исполнителя в карточке операции: профессия с кодом, разряд (не обязателен), КР, КОИД операции, условия.</summary>
+    private static AttributeGroup WorkerGroup(DocumentViewModel doc, Worker w, string title, AttributeRow? koid)
+    {
+        var all = AttributeRows.WorkerGroup(doc, w, title);
+        var rows = all.Rows.ToList();
+        if (koid is not null) rows.Insert(rows.FindIndex(r => r.Key == "worker.kr") + 1, koid);
+        return all with { Rows = rows };
+    }
+
+    private static AttributeGroup ToolingGroup(DocumentViewModel doc, Operation op)
+    {
+        var items = op.Tooling.ToList();
+        var table = new List<AttributeTableRow>();
+        foreach (var t in items)
+            table.Add(TableRow(doc, t, new("operation.tooling.remove", "Убрать из операции", Run(doc, () => ResourceOps.Remove(op.Tooling, t)))));
+        // Пустая строка: выбор приспособления из подсказки добавляет его в операцию.
+        if (items.Count == 0) table.Add(TableRow(doc, Pending(op.Tooling, new Tooling { Kind = ToolingKind.Fixture }), null));
+
+        GroupAction AddKind(string label, ToolingKind kind) =>
+            new("operation.tooling.add.item", label, Run(doc, () => ResourceOps.Add(op.Tooling, new Tooling { Kind = kind })));
+        var fromProcess = ProcessObjects.Collect(doc.Process)
+            .Select(o => new GroupAction("operation.tooling.add.item", o.Label, Run(doc, () => AddCopy(op, o.Item))))
+            .ToList();
+        var add = new GroupAction("operation.tooling.add", "Добавить", Run(doc, () => null),
+        [
+            AddKind("Приспособление", ToolingKind.Fixture),
+            AddKind("Инструмент", ToolingKind.CuttingTool),
+            AddKind("Материал", ToolingKind.Material),
+            new("operation.tooling.add.process", "Из ТП", Run(doc, () => null), fromProcess),
+        ]);
+
+        var names = items.Select(t => t.Name.Trim()).Where(n => n.Length > 0).ToList();
+        return new AttributeGroup("Оснастка", table.SelectMany(r => r.Cells).ToList())
+        {
+            Key = "tooling",
+            Table = table,
+            Actions = [add],
+            Summary = items.Count == 0 ? "оснастки нет" : $"{items.Count} поз." + (names.Count > 0 ? ": " + string.Join(", ", names) : ""),
+            IsComplete = items.Count > 0 && names.Count == items.Count,
+        };
+    }
+
+    private static AttributeTableRow TableRow(DocumentViewModel doc, Tooling t, GroupAction? remove) => new(
+        ToolingKinds.Code(t.Kind), ToolingKinds.Title(t.Kind),
+        [
+            AttributeRows.Text(doc, t, FieldKeys.ToolingName, "Наименование", nameof(Tooling.Name), true),
+            AttributeRows.Text(doc, t, FieldKeys.ToolingDesignation, "Обозначение", nameof(Tooling.Designation), true),
+            AttributeRows.Number(doc, t, "tooling.quantity", "Кол.", nameof(Tooling.Quantity), required: true),
+        ],
+        remove);
+
+    /// <summary>Копия ресурса ТП («Из ТП») — в свой список операции.</summary>
+    private static IEditCommand? AddCopy(Operation op, object item) => item switch
+    {
+        Equipment e => ResourceOps.Add(op.Equipment, ResourceOps.Copy(e)),
+        Worker w => ResourceOps.Add(op.Workers, ResourceOps.Copy(w)),
+        Tooling t => ResourceOps.Add(op.Tooling, ResourceOps.Copy(t)),
+        _ => null,
+    };
+
+    private static AttributeGroup PlacementGroup(DocumentViewModel doc, Operation op) => new("Размещение",
+    [
+        AttributeRows.Text(doc, op, FieldKeys.OperationWorkshop, "Номер цеха", nameof(Operation.Workshop)),
+        AttributeRows.Text(doc, op, FieldKeys.OperationSection, "Номер участка", nameof(Operation.Section)),
+        AttributeRows.Text(doc, op, FieldKeys.OperationWorkplace, "Рабочее место", nameof(Operation.Workplace)),
+    ])
+    {
+        Key = "placement",
+        Summary = AttributeRows.Summary(Prefixed("цех ", op.Workshop), Prefixed("участок ", op.Section), Prefixed("РМ ", op.Workplace)) ?? "цех, участок, РМ не указаны",
+        IsComplete = !string.IsNullOrWhiteSpace(op.Workshop) && !string.IsNullOrWhiteSpace(op.Section) && !string.IsNullOrWhiteSpace(op.Workplace),
+    };
+
+    private static string? Prefixed(string prefix, string value) => string.IsNullOrWhiteSpace(value) ? null : prefix + value.Trim();
+
+    /// <summary>Кнопка раздела: правка — одна команда через документ (null — ничего); документ только для чтения — недоступна.</summary>
+    private static ICommand Run(DocumentViewModel doc, Func<IEditCommand?> edit) =>
+        new ShellCommand(() => { if (!doc.IsReadOnly && edit() is { } cmd) doc.Execute(cmd); }, () => !doc.IsReadOnly);
 }
 
 /// <summary>Атрибуты перехода: номер и оснащение.</summary>

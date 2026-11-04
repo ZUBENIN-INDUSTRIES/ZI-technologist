@@ -1,6 +1,7 @@
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using ZiTech.App.Shell;
+using ZiTech.App.Views.Attributes;
 using ZiTech.App.Views.Sketches;
 using ZiTech.Core.Model;
 using ZiTech.Kompas;
@@ -8,7 +9,7 @@ using ZiTech.Kompas;
 // Пространство имён ZiTech.App — чтобы App.ConfigureServices вызывал AddSketches() без правки блока using.
 namespace ZiTech.App;
 
-/// <summary>Эскизы операций: вкладка «Эскизы» у операции и «Эскизы операции» у перехода.</summary>
+/// <summary>Эскизы операций: вкладка «Эскизы» у операции, «Эскизы операции» у перехода и панель «Эскиз операции» справа от карточки.</summary>
 public static class SketchesModule
 {
     public static IServiceCollection AddSketches(this IServiceCollection services)
@@ -16,6 +17,7 @@ public static class SketchesModule
         services.AddSingleton<ISketchPlatform, SketchPlatform>();
         services.AddSingleton<IEditorTabProvider, OperationSketchesTabProvider>();
         services.AddSingleton<IEditorTabProvider, StepSketchesTabProvider>();
+        services.AddSingleton<IAttributeSidePanel, OperationSketchPanelProvider>();
         return services;
     }
 }

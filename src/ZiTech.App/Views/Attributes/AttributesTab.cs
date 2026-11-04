@@ -22,7 +22,7 @@ public sealed class RetiredTab(string id) : IEditorTabProvider
 }
 
 /// <summary>
-/// Вкладка «Атрибуты»: все источники, подходящие объекту, сливаются в одну сетку. Справочники (выбор строки,
+/// Вкладка «Карточка» (Id <c>attributes</c>): все источники, подходящие объекту, сливаются в одну сетку. Справочники (выбор строки,
 /// «Заполнить из справочника») — необязательные сервисы: без них кнопки скрыты.
 /// </summary>
 public sealed class AttributesTabProvider : IEditorTabProvider
@@ -32,22 +32,27 @@ public sealed class AttributesTabProvider : IEditorTabProvider
     private readonly IReadOnlyList<IAttributeSource> _sources;
     private readonly ICatalogPicker? _catalog;
     private readonly IResourceCatalogPicker? _resources;
+    private readonly IReadOnlyList<IAttributeSidePanel> _panels;
 
-    public AttributesTabProvider(IEnumerable<IAttributeSource> sources, IEnumerable<ICatalogPicker> catalogs, IEnumerable<IResourceCatalogPicker> resources)
+    public AttributesTabProvider(IEnumerable<IAttributeSource> sources, IEnumerable<ICatalogPicker> catalogs, IEnumerable<IResourceCatalogPicker> resources,
+        IEnumerable<IAttributeSidePanel>? panels = null)
     {
         _sources = sources.ToList();
         _catalog = catalogs.LastOrDefault();
         _resources = resources.LastOrDefault();
+        _panels = panels?.ToList() ?? [];
     }
 
     public string Id => TabId;
-    public string Title => "Атрибуты";
+    public string Title => "Карточка";
     public int Order => 0;
     public bool AppliesTo(object target) => _sources.Any(s => s.AppliesTo(target));
 
     public FrameworkElement Create(EditorContext context)
     {
         var vm = new AttributesViewModel(context, _sources.Where(s => s.AppliesTo(context.Target)).ToList(), _catalog, _resources);
+        // Панель справа в той же вкладке (эскиз операции); освобождается вместе с вкладкой.
+        if (_panels.LastOrDefault(p => p.AppliesTo(context.Target)) is { } panel) vm.SidePanel = panel.Create(context);
         return vm.Grid;
     }
 }
@@ -70,13 +75,21 @@ public sealed class AttributesViewModel : IDisposable
         Grid = new AttributeGrid { DataContext = this, IsReadOnly = ctx.Document.IsReadOnly, CanFill = CanFill, Document = ctx.Document, Target = ctx.Target };
         Grid.CatalogRequested += (_, row) => PickRow(row);
         Grid.FillRequested += (_, _) => Fill();
-        Grid.SetGroups(Build());
-        _structure = Structure();
+        var groups = Build();
+        Grid.SetGroups(groups);
+        _structure = Structure(groups);
         ctx.Document.Changed += OnChanged;
         ctx.Document.PropertyChanged += OnDocPropertyChanged;
     }
 
     public AttributeGrid Grid { get; }
+
+    /// <summary>Панель справа от карточки (эскиз операции); её DataContext освобождается вместе с вкладкой.</summary>
+    public FrameworkElement? SidePanel
+    {
+        get => Grid.SidePanel;
+        set => Grid.SidePanel = value;
+    }
 
     /// <summary>Строки всех источников; кнопка справочника остаётся, только если справочники подключены.</summary>
     public IReadOnlyList<AttributeGroup> Build() => _sources.SelectMany(s => s.Build(_ctx))
@@ -92,13 +105,18 @@ public sealed class AttributesViewModel : IDisposable
 
     private void OnChanged(object? sender, EventArgs e)
     {
-        var structure = Structure();
+        var groups = Build();
+        var structure = Structure(groups);
         if (structure != _structure)
         {
             _structure = structure;
-            Grid.SetGroups(Build());
+            Grid.SetGroups(groups);
         }
-        else Grid.Refresh();
+        else
+        {
+            Grid.Refresh();
+            Grid.UpdateGroups(groups);      // сводки и ✓ разделов
+        }
     }
 
     private void OnDocPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -107,9 +125,8 @@ public sealed class AttributesViewModel : IDisposable
     }
 
     /// <summary>Состав сетки: заголовки, ключи строк и сами объекты ресурсов (порядок, добавление, удаление).</summary>
-    private string Structure()
+    private string Structure(IReadOnlyList<AttributeGroup> groups)
     {
-        var groups = Build();
         var parts = groups.Select(g => g.Title + "|" + string.Join(",", g.Rows.Select(r => r.Key)));
         var ids = _ctx.Target switch
         {
@@ -159,6 +176,7 @@ public sealed class AttributesViewModel : IDisposable
 
     public void Dispose()
     {
+        if (SidePanel is { DataContext: IDisposable side } && !ReferenceEquals(side, this)) side.Dispose();
         _ctx.Document.Changed -= OnChanged;
         _ctx.Document.PropertyChanged -= OnDocPropertyChanged;
     }

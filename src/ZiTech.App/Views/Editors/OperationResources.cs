@@ -6,8 +6,8 @@ using ZiTech.Core.Model;
 namespace ZiTech.App.Views.Editors;
 
 /// <summary>
-/// Вкладка «Ресурсы» операции: состав и порядок оборудования, профессий и оснастки (добавить, удалить, переставить,
-/// «Из справочника»). Поля ресурсов — на вкладке «Атрибуты».
+/// Прежняя вкладка «Ресурсы» операции — снята: станок, исполнитель и оснастка назначаются в карточке операции
+/// (<c>OperationAttributeSource</c>). Провайдер остаётся (его регистрирует модуль дерева), но ни к чему не применяется.
 /// </summary>
 public sealed class OperationResourcesTabProvider : IEditorTabProvider
 {
@@ -18,7 +18,7 @@ public sealed class OperationResourcesTabProvider : IEditorTabProvider
     public string Id => "operation.resources";
     public string Title => "Ресурсы";
     public int Order => 10;
-    public bool AppliesTo(object target) => target is Operation;
+    public bool AppliesTo(object target) => false;
 
     public FrameworkElement Create(EditorContext context)
     {

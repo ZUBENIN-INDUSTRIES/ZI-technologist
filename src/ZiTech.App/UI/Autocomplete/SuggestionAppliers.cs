@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using ZiTech.App.ViewModels;
 using ZiTech.Catalogs;
 using ZiTech.Core.Editing;
@@ -40,9 +41,40 @@ internal static class ApplierKit
         if (current != value) parts.Add(ProcessOps.SetProperty(target, property, value));
     }
 
-    public static void Run(DocumentViewModel doc, string title, List<IEditCommand> parts)
+    /// <summary>Исполнить правки одной командой; заготовка ресурса (<see cref="PendingResources"/>) добавляется в модель ею же.</summary>
+    public static void Run(DocumentViewModel doc, string title, List<IEditCommand> parts, object target)
     {
-        if (parts.Count > 0) doc.Execute(ProcessOps.Composite(title, [.. parts]));
+        if (parts.Count == 0) return;
+        if (PendingResources.AttachCommand(target) is { } attach) parts.Insert(0, attach);
+        doc.Execute(ProcessOps.Composite(title, [.. parts]));
+    }
+}
+
+/// <summary>
+/// Ресурс, которого ещё нет в модели: пустой раздел «Исполнитель» или «Оборудование» карточки операции держит заготовку
+/// (<see cref="Worker"/>, <see cref="Equipment"/>, <see cref="Tooling"/>). Первая правка заготовки — ввод, выбор из
+/// подсказки или справочника — добавляет её в операцию тем же шагом отмены.
+/// </summary>
+public static class PendingResources
+{
+    private static readonly ConditionalWeakTable<object, Func<IEditCommand?>> Attach = new();
+
+    /// <summary>Пометить <paramref name="item"/> заготовкой; <paramref name="attach"/> — команда добавления в модель или null, если уже добавлен.</summary>
+    public static T Register<T>(T item, Func<IEditCommand?> attach) where T : class
+    {
+        Attach.AddOrUpdate(item, attach);
+        return item;
+    }
+
+    /// <summary>Команда добавления заготовки в модель; null — объект уже в модели или не заготовка.</summary>
+    public static IEditCommand? AttachCommand(object? target) =>
+        target is not null && Attach.TryGetValue(target, out var attach) ? attach() : null;
+
+    /// <summary>Правка свойства объекта одной командой; у заготовки — вместе с её добавлением в модель.</summary>
+    public static void Execute(DocumentViewModel doc, object target, IEditCommand edit)
+    {
+        if (AttachCommand(target) is { } attach) doc.Execute(ProcessOps.Composite(edit.Title, attach, edit));
+        else doc.Execute(edit);
     }
 }
 
@@ -58,7 +90,7 @@ public sealed class OperationApplier(ICatalogStore? mine, IStandardCatalog? stan
         ApplierKit.Set(parts, op, nameof(Operation.Name), item.Name);
         ApplierKit.Set(parts, op, nameof(Operation.Code), item.Code);
         AddProfession(parts, op, item);
-        ApplierKit.Run(doc, "Операция из справочника", parts);
+        ApplierKit.Run(doc, "Операция из справочника", parts, target);
     }
 
     private void AddProfession(List<IEditCommand> parts, Operation op, CatalogItem item)
@@ -100,7 +132,7 @@ public sealed class EquipmentApplier : ISuggestionApplier
         ApplierKit.Set(parts, e, nameof(Equipment.CncDevice), ApplierKit.Field(item, "CncDevice"));
         ApplierKit.Set(parts, e, nameof(Equipment.MaxSpindleRpm), ApplierKit.Number(item, "MaxRpm"));
         ApplierKit.Set(parts, e, nameof(Equipment.MaxPowerKw), ApplierKit.Number(item, "MaxPowerKw"));
-        ApplierKit.Run(doc, "Станок из справочника", parts);
+        ApplierKit.Run(doc, "Станок из справочника", parts, target);
     }
 }
 
@@ -118,7 +150,7 @@ public sealed class WorkerApplier : ISuggestionApplier
         ApplierKit.Set(parts, w, nameof(Worker.Grade), OperationApplier.SingleGrade(item));
         ApplierKit.Set(parts, w, nameof(Worker.Sm), ApplierKit.Field(item, "Sm"));
         ApplierKit.Set(parts, w, nameof(Worker.Ut), ApplierKit.Field(item, "Ut"));
-        ApplierKit.Run(doc, "Профессия из справочника", parts);
+        ApplierKit.Run(doc, "Профессия из справочника", parts, target);
     }
 }
 
@@ -138,7 +170,7 @@ public sealed class ToolingApplier : ISuggestionApplier
         ApplierKit.Set(parts, t, nameof(Tooling.Designation), designation);
         ApplierKit.Set(parts, t, nameof(Tooling.Standard), ApplierKit.Field(item, "Standard"));
         if (item.Kind == CatalogKind.Coolant) ApplierKit.Set(parts, t, nameof(Tooling.ConsumptionUnit), ApplierKit.Field(item, "Unit"));
-        ApplierKit.Run(doc, "Оснастка из справочника", parts);
+        ApplierKit.Run(doc, "Оснастка из справочника", parts, target);
     }
 }
 
@@ -157,6 +189,6 @@ public sealed class MaterialApplier : ISuggestionApplier
         ApplierKit.Set(parts, m, nameof(MaterialRow.Hardness), ApplierKit.Field(item, "Hardness"));
         if (string.IsNullOrWhiteSpace(m.Name)) ApplierKit.Set(parts, m, nameof(MaterialRow.Name), item.Name);
         ApplierKit.Set(parts, m, nameof(MaterialRow.Density), ApplierKit.Number(item, "Density"));
-        ApplierKit.Run(doc, "Материал из справочника", parts);
+        ApplierKit.Run(doc, "Материал из справочника", parts, target);
     }
 }

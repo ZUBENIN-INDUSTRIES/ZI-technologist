@@ -92,7 +92,7 @@ public sealed class EditorsTests : IDisposable
         using var sp = services.BuildServiceProvider();
         var tabs = sp.GetServices<IEditorTabProvider>().ToList();
         Assert.Equal(["attributes"], ProviderSet.EditorTabs(tabs, new TechProcess()).Select(t => t.Id));   // «Информация о ТП» заменена атрибутами
-        Assert.Equal(["attributes", "operation.resources"], ProviderSet.EditorTabs(tabs, new Operation()).Select(t => t.Id));
+        Assert.Equal(["attributes"], ProviderSet.EditorTabs(tabs, new Operation()).Select(t => t.Id));   // вкладки «Ресурсы» нет — всё в карточке
         Assert.Equal(["attributes", "step.text", "step.tooling"], ProviderSet.EditorTabs(tabs, new Step()).Select(t => t.Id));
         Assert.Equal(["comment.text"], ProviderSet.EditorTabs(tabs, new Comment()).Select(t => t.Id));
         Assert.IsType<ProcessNavigatorProvider>(sp.GetServices<INavigatorProvider>().Last());

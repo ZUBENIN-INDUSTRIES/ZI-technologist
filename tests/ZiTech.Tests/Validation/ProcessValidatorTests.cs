@@ -40,6 +40,29 @@ public class ProcessValidatorTests
     public void Clean_process_has_no_issues() => Assert.Empty(Run(Clean()));
 
     [Fact]
+    public void Empty_grade_of_worker_is_not_an_issue()
+    {
+        var p = Clean();
+        p.Operations().First().Workers[0].Grade = "";       // «Разряд сделай не обязательно заполняемой»
+        Assert.Empty(Run(p));
+    }
+
+    [Theory]
+    [InlineData("Контрольная")]
+    [InlineData("Слесарная")]
+    [InlineData("Контроль ОТК")]
+    public void Control_and_locksmith_operations_need_no_equipment(string name)
+    {
+        var p = Clean();
+        var op = p.Operations().First();
+        op.Name = name;
+        op.Equipment.Clear();
+        Assert.Empty(Run(p));
+        Assert.False(ProcessValidator.NeedsEquipment(op));
+        Assert.True(ProcessValidator.NeedsEquipment(new Operation { Name = "Токарная" }));
+    }
+
+    [Fact]
     public void Operation_without_equipment_is_reported_on_that_operation()
     {
         var p = Clean();

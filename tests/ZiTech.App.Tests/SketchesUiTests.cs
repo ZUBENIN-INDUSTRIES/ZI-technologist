@@ -284,6 +284,70 @@ public class SketchesUiTests : IDisposable
             Assert.Equal("125%", vm.ZoomText);
         });
     }
+
+    [Fact]
+    public void Operation_card_shows_sketch_panel_that_pages_sketches_and_invites_to_add_when_empty()
+    {
+        _wpf.Run(() =>
+        {
+            // Панель — справа от карточки операции, в той же вкладке «Карточка».
+            var services = new ServiceCollection();
+            services.AddSingleton<IShell>(new FakeShellStub());
+            services.AddSingleton<IKompasBridge>(new NullKompasBridge());
+            services.AddAttributes();
+            services.AddSketches();
+            using var sp = services.BuildServiceProvider();
+            var tab = sp.GetServices<IEditorTabProvider>().Single(t => t.Id == "attributes" && t.AppliesTo(_op));
+            Assert.Equal("Карточка", tab.Title);
+            var grid = (ZiTech.App.Views.Attributes.AttributeGrid)tab.Create(new EditorContext(_doc, _op, new FakeShellStub()));
+            var panel = Assert.IsType<OperationSketchPanel>(grid.SidePanel);
+            (grid.DataContext as IDisposable)?.Dispose();
+
+            var opened = 0;
+            var empty = new OperationSketchPanel(Vm(), () => { opened++; return true; });
+            var emptyHost = new Window { Content = empty, Width = 600, Height = 500, Left = -20000 };
+            emptyHost.Show();
+            try
+            {
+                emptyHost.UpdateLayout();
+                Assert.True(empty.IsEmptyState);                               // «Эскиза нет · Добавить эскиз / Из КОМПАС»
+                var keys = ZiTech.App.Tests.Hints.HintAudit.Walk(empty).OfType<System.Windows.Controls.Button>()
+                    .Where(b => b.IsVisible).Select(b => ZiTech.App.UI.Hints.Hint.GetKey(b)).ToList();
+                Assert.Equal(["operation.sketch.add", "operation.sketch.kompas"], keys);
+            }
+            finally { emptyHost.Close(); }
+
+            var vm = Vm();
+            vm.AddFromFile(TempFile("a.png", Png(4, 2, 10)));
+            vm.AddFromFile(TempFile("b.png", Png(2, 2, 20)));
+            vm.Selected = vm.Items[0];
+            var view = new OperationSketchPanel(vm, () => { opened++; return true; });
+            var host = new Window { Content = view, Width = 600, Height = 500, Left = -20000 };
+            host.Show();
+            try
+            {
+                host.UpdateLayout();
+                Assert.False(view.IsEmptyState);
+                Assert.Equal("1 из 2", view.Counter);
+                Assert.Equal(340, view.ActualWidth);
+                view.Step(1);
+                Assert.Equal(("2 из 2", vm.Items[1]), (view.Counter, vm.Selected));
+                view.Step(1);                                                  // дальше последнего не листает
+                Assert.Equal("2 из 2", view.Counter);
+                var buttons = ZiTech.App.Tests.Hints.HintAudit.Walk(view).OfType<System.Windows.Controls.Button>().Where(b => b.IsVisible).ToList();
+                Assert.Equal(["operation.sketch.prev", "operation.sketch.next", "operation.sketch.add", "operation.sketch.open"],
+                    buttons.Select(b => ZiTech.App.UI.Hints.Hint.GetKey(b)));
+                Assert.True(buttons[0].IsEnabled);
+                Assert.False(buttons[1].IsEnabled);
+                buttons[3].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Assert.Equal(1, opened);
+                _doc.History.Undo();                                           // эскиз убран — счётчик следит за моделью
+                Assert.Equal("1 из 1", view.Counter);
+            }
+            finally { host.Close(); vm.Dispose(); }
+        });
+    }
+
 }
 
 /// <summary>Доступ к публичным свойствам провайдера перехода без запуска UI.</summary>
