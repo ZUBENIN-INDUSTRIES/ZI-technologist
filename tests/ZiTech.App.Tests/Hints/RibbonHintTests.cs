@@ -23,10 +23,14 @@ public sealed class RibbonHintTests(WpfApp wpf) : IDisposable
     private readonly string _dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "zitech-rhint-" + Guid.NewGuid().ToString("N"))).FullName;
     public void Dispose() { try { Directory.Delete(_dir, true); } catch (IOException) { } }
 
-    private (IReadOnlyList<RibbonTabModel> Tabs, IReadOnlyList<RibbonContextTabModel> Context) Compose()
+    private (IReadOnlyList<RibbonTabModel> Tabs, IReadOnlyList<RibbonContextTabModel> Context) Compose() =>
+        (Full().Tabs, Full().Context);
+
+    private (IReadOnlyList<RibbonTabModel> Tabs, IReadOnlyList<RibbonContextTabModel> Context, IReadOnlyList<RibbonItem> Quick) Full()
     {
         IReadOnlyList<RibbonTabModel> tabs = [];
         IReadOnlyList<RibbonContextTabModel> context = [];
+        IReadOnlyList<RibbonItem> quick = [];
         wpf.Run(() =>
         {
             var services = new ServiceCollection();
@@ -36,16 +40,17 @@ public sealed class RibbonHintTests(WpfApp wpf) : IDisposable
             var contributors = sp.GetServices<IRibbonContributor>().ToList();
             tabs = RibbonModel.Build(contributors, ctx);
             context = RibbonModel.BuildContext(contributors, ctx);
+            quick = RibbonModel.QuickAccess(contributors);
         });
-        return (tabs, context);
+        return (tabs, context, quick);
     }
 
     [Fact]
     public void Every_ribbon_item_has_a_hint_text_that_is_not_just_its_label()
     {
-        var (tabs, context) = Compose();
-        var items = RibbonModel.AllItems(tabs.SelectMany(t => t.Groups).Concat(context.SelectMany(t => t.Groups))).ToList();
-        Assert.True(items.Count > 70);
+        var (tabs, context, quick) = Full();
+        var items = RibbonModel.AllItems(tabs.SelectMany(t => t.Groups).Concat(context.SelectMany(t => t.Groups))).Concat(quick).ToList();
+        Assert.True(items.Count > 50);
         foreach (var item in items)
         {
             var text = UiHints.Get(item.HintKey!);
@@ -74,12 +79,12 @@ public sealed class RibbonHintTests(WpfApp wpf) : IDisposable
             try
             {
                 host.UpdateLayout();
-                bar.Select(RibbonTabs.Home);
+                bar.Select(RibbonTabs.File);
                 host.UpdateLayout();
-                var save = Walk(bar).OfType<Button>().First(b => Hint.GetKey(b) == "ribbon.home.save");
-                Assert.Equal("ribbon.home.save", AutomationProperties.GetAutomationId(save));
-                Assert.Equal("Ctrl+S", Hint.GetShortcut(save));
-                Assert.Equal("Сохранить", AutomationProperties.GetName(save));
+                var save = Walk(bar).OfType<Button>().First(b => Hint.GetKey(b) == "ribbon.file.saveAs");
+                Assert.Equal("ribbon.file.saveAs", AutomationProperties.GetAutomationId(save));
+                Assert.Equal("Ctrl+Shift+S", Hint.GetShortcut(save));
+                Assert.Equal("Сохранить как", AutomationProperties.GetName(save));
                 foreach (var tab in tabs.Select(t => t.Name))
                 {
                     bar.Select(tab);
@@ -161,7 +166,7 @@ public sealed class RibbonHintTests(WpfApp wpf) : IDisposable
         var contributor = new ProcessRibbonContributor(new DocShell(doc), new NodeClipboard(useSystemClipboard: false),
             new NextOperationAdvisor(standard), standard);
         var items = contributor.GetItems().ToDictionary(i => i.Id);
-        foreach (var id in new[] { "process.addOperation", "context.operation.addOperation" })
+        foreach (var id in new[] { "process.addOperation" })
         {
             var menu = items[id].DynamicMenu!.Invoke();
             Assert.Contains("Отпуск", menu[0].Label);

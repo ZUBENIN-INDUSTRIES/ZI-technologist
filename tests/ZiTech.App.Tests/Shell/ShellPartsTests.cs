@@ -1,13 +1,12 @@
 using System.IO;
 using ZiTech.App.Shell;
-using ZiTech.App.ViewModels;
 using ZiTech.Core.Model;
 using ZiTech.Core.Text;
 using ZiTech.Storage;
 
 namespace ZiTech.App.Tests.Shell;
 
-/// <summary>Части оболочки без окна: строка пути, компоновка.</summary>
+/// <summary>Части оболочки без окна: строка пути, старые настройки компоновки.</summary>
 public sealed class ShellPartsTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "zitech-shell-" + Guid.NewGuid().ToString("N"));
@@ -50,28 +49,17 @@ public sealed class ShellPartsTests : IDisposable
     }
 
     [Fact]
-    public void Layout_preset_is_saved_in_settings_and_changes_panels()
+    public void Old_settings_with_layout_preset_open_and_keep_the_key_unused()
     {
         var path = Path.Combine(_dir, "settings.json");
+        File.WriteAllText(path, """{ "Extra": { "layout.preset": "wideEditor" }, "Layout": { "NavigatorWidth": 240, "BottomPanelVisible": false } }""");
+
         var settings = AppSettings.Load(path);
-        using var autosave = new AutosaveService(Path.Combine(_dir, "Recovery"));
-        var shell = new MainViewModel(settings, new RecentFiles(settings), autosave, [], new ConfirmDialogs(), Path.Combine(_dir, "Locks"));
-        var layout = new ShellLayout(settings, shell);
-        Assert.Equal(LayoutPreset.Standard, layout.Preset);
-        var changed = 0;
-        layout.Changed += (_, _) => changed++;
 
-        layout.Apply(LayoutPreset.WideEditor);
-        Assert.False(shell.BottomPanelVisible);
-        Assert.Equal(ShellLayout.NarrowNavigatorWidth, settings.Layout.NavigatorWidth);
-        Assert.Equal(1, changed);
-
-        var reloaded = AppSettings.Load(path);                      // между запусками
-        Assert.Equal(LayoutPreset.WideEditor, new ShellLayout(reloaded, shell).Preset);
-
-        layout.Apply(LayoutPreset.Review);
-        Assert.True(shell.BottomPanelVisible);
-        Assert.Equal(ShellLayout.ReviewBottomHeight, settings.Layout.BottomPanelHeight);
-        Assert.Equal(LayoutPreset.Review, new ShellLayout(AppSettings.Load(path), shell).Preset);
+        Assert.Equal(240, settings.Layout.NavigatorWidth);           // свои размеры не тронуты
+        Assert.False(settings.Layout.BottomPanelVisible);
+        Assert.True(settings.ShowWorkflowGuide);                     // новое поле — по умолчанию включено
+        Assert.Equal("wideEditor", settings.Extra["layout.preset"]); // читается и игнорируется
+        Assert.True(new ShellLayout().NavigatorVisible);
     }
 }

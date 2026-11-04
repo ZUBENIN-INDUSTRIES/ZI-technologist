@@ -22,8 +22,8 @@ using TextBox = System.Windows.Controls.TextBox;
 namespace ZiTech.App;
 
 /// <summary>
-/// Главное окно по макету: лента (с «Файл» и контекстной вкладкой выбранного объекта), строка вкладок документов
-/// с «Компоновкой» и поиском Ctrl+K, боковая панель 44 px, окно активной вкладки, строка состояния.
+/// Главное окно по макету: заголовок с панелью быстрого доступа, лента (с «Файл», контекстной вкладкой выбранного объекта
+/// и поиском по справочникам Ctrl+K справа), строка вкладок документов, боковая панель 44 px, окно активной вкладки, строка состояния.
 /// Состав ленты, боковой панели, редакторов, панелей и строки состояния приходит из DI (папка Shell/).
 /// </summary>
 public partial class MainWindow : FluentWindow
@@ -78,10 +78,14 @@ public partial class MainWindow : FluentWindow
         var contexts = RibbonModel.ContextTabs(contextTabs);
         var tabs = RibbonModel.Build(contributors, contexts);
         var contextModels = RibbonModel.BuildContext(contributors, contexts);
+        var quick = RibbonModel.QuickAccess(contributors);
         _ribbon = new RibbonBar(tabs, contextModels);
         RibbonHost.Content = _ribbon;
-        registry.Register(RibbonModel.AllItems(tabs.SelectMany(t => t.Groups).Concat(contextModels.SelectMany(t => t.Groups))));
-        _gestureItems = RibbonModel.WithGestures(tabs.SelectMany(t => t.Groups).Concat(contextModels.SelectMany(t => t.Groups)))
+        QuickAccessHost.Content = RibbonBar.BuildQuickAccess(quick);
+        var groups = tabs.SelectMany(t => t.Groups).Concat(contextModels.SelectMany(t => t.Groups))
+            .Append(new RibbonGroupModel("", quick)).ToList();
+        registry.Register(RibbonModel.AllItems(groups));
+        _gestureItems = RibbonModel.WithGestures(groups)
             .GroupBy(i => (i.Gesture!.Key, i.Gesture.Modifiers)).Select(g => g.First()).ToList();
         foreach (var item in _gestureItems)
             InputBindings.Add(new KeyBinding(item.Command, item.Gesture!));
@@ -90,14 +94,14 @@ public partial class MainWindow : FluentWindow
 
         BuildStatusBar(statusItems);
 
-        // Строка вкладок: «Компоновка ▾» и поиск по справочникам (Ctrl+K). Первый запуск — «Стандартная» (как в макете).
-        if (!settings.Extra.ContainsKey(ShellLayout.SettingsKey)) layout.Apply(LayoutPreset.Standard);
-        UpdateLayoutButton();
+        // Поиск по справочникам — справа в строке вкладок ленты; Ctrl+K ставит в него курсор (кнопки на ленте у него нет).
         if (services.GetService(typeof(GlobalSearchModel)) is GlobalSearchModel searchModel)
         {
-            _search = new GlobalSearchBox(searchModel, vm);
-            SearchHost.Content = _search;
-            if (services.GetService(typeof(GlobalSearchService)) is GlobalSearchService searchService) searchService.OpenHandler = _search.Open;
+            var search = new GlobalSearchBox(searchModel, vm);
+            _search = search;
+            _ribbon.TrailingContent = search;
+            if (services.GetService(typeof(GlobalSearchService)) is GlobalSearchService searchService) searchService.OpenHandler = search.Open;
+            InputBindings.Add(new KeyBinding(new ShellCommand(search.Open), new KeyGesture(Key.K, ModifierKeys.Control)));
         }
 
         // Боковая панель
@@ -181,33 +185,6 @@ public partial class MainWindow : FluentWindow
     private void OnContextDocChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(DocumentViewModel.SelectedObject)) _ribbon.SetContext(_contextDoc?.SelectedObject);
-    }
-
-    // ── Компоновка ──
-
-    private void UpdateLayoutButton() => LayoutButton.Content = ShellLayout.Title(_layout.Preset) + " ▾";
-
-    private void LayoutButton_Click(object sender, RoutedEventArgs e)
-    {
-        var menu = new ContextMenu { PlacementTarget = LayoutButton, Placement = PlacementMode.Bottom };
-        foreach (var preset in ShellLayout.All)
-        {
-            var item = new System.Windows.Controls.MenuItem
-            {
-                Header = ShellLayout.Title(preset),
-                IsCheckable = true,
-                IsChecked = preset == _layout.Preset,
-            };
-            Hint.SetKey(item, preset switch
-            {
-                LayoutPreset.WideEditor => "layout.wideEditor",
-                LayoutPreset.Review => "layout.review",
-                _ => "layout.standard",
-            });
-            item.Click += (_, _) => { _layout.Apply(preset); UpdateLayoutButton(); };
-            menu.Items.Add(item);
-        }
-        menu.IsOpen = true;
     }
 
     // ── Боковая панель ──

@@ -38,17 +38,16 @@ public static class ShellModule
         services.AddSingleton<ShellLayout>();
 
         services.AddSingleton<IRibbonContributor, FileRibbonContributor>();
-        services.AddSingleton<IRibbonContributor, HomeRibbonContributor>();
+        services.AddSingleton<IRibbonContributor, ViewRibbonContributor>();
         services.AddSingleton<IRibbonContextContributor, BuiltInContextTabs>();
         services.AddSingleton<IEditorTabProvider, ProcessInfoTabProvider>();
         services.AddSingleton<INavigatorProvider, SimpleNavigatorProvider>();
         services.AddSingleton<IBottomPanelProvider, MessagesPanelProvider>();
         services.AddSingleton<IStatusBarItemProvider, ProcessCountsStatusItem>();
-        for (var i = 0; i < 6; i++)
+        for (var i = 0; i < 3; i++)
         {
             var index = i;
-            services.AddSingleton<ISidebarItemProvider>(sp => SidebarItems.Create(
-                sp.GetRequiredService<ShellLayout>(), sp.GetRequiredService<RibbonRegistry>(), sp.GetService<IGlobalSearch>()).ElementAt(index));
+            services.AddSingleton<ISidebarItemProvider>(sp => SidebarItems.Create(sp.GetRequiredService<ShellLayout>()).ElementAt(index));
         }
         return services;
     }

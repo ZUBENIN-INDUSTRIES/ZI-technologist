@@ -39,20 +39,20 @@ public sealed class SearchController
     }
 }
 
-/// <summary>Кнопки ленты «Найти» (Ctrl+F) и «Заменить» (Ctrl+H).</summary>
+/// <summary>«Техпроцесс → Поиск»: «Найти» (Ctrl+F) и «Заменить» (Ctrl+H).</summary>
 internal sealed class SearchRibbon(SearchController search) : IRibbonContributor
 {
     public IEnumerable<RibbonItem> GetItems()
     {
-        yield return new RibbonItem(RibbonTabs.Home, "Поиск", "Найти", SymbolRegular.Search24,
+        yield return new RibbonItem(RibbonTabs.Process, "Поиск", "Найти", SymbolRegular.Search24,
             new ShellCommand(() => search.Show(replaceMode: false), () => search.CanShow))
         {
-            Id = "search.find", Order = 20, ToolTip = "Найти в текстах переходов и полях ресурсов", Gesture = new KeyGesture(Key.F, ModifierKeys.Control),
+            Id = "search.find", Order = 40, Large = false, ToolTip = "Найти в текстах переходов и полях ресурсов", Gesture = new KeyGesture(Key.F, ModifierKeys.Control),
         };
-        yield return new RibbonItem(RibbonTabs.Home, "Поиск", "Заменить", SymbolRegular.TextEditStyle24,
+        yield return new RibbonItem(RibbonTabs.Process, "Поиск", "Заменить", SymbolRegular.TextEditStyle24,
             new ShellCommand(() => search.Show(replaceMode: true), () => search.CanShow))
         {
-            Id = "search.replace", Order = 21, ToolTip = "Заменить во всём ТП одной отменяемой командой", Gesture = new KeyGesture(Key.H, ModifierKeys.Control),
+            Id = "search.replace", Order = 41, Large = false, ToolTip = "Заменить во всём ТП одной отменяемой командой", Gesture = new KeyGesture(Key.H, ModifierKeys.Control),
         };
     }
 }

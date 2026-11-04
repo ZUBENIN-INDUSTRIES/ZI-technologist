@@ -1,12 +1,13 @@
 using Wpf.Ui.Controls;
 using ZiTech.App.Shell;
+using ZiTech.Core.Calc;
 using ZiTech.Core.Model;
 
 namespace ZiTech.App.Views.Calc;
 
 /// <summary>
-/// Вкладка ленты «Расчёты»: переход к вкладкам «Режимы» (переход) и «Трудовое нормирование» выбранного узла.
-/// Нормирование для узла без этой вкладки открывается на корне ТП (таблица по всему дереву).
+/// Расчёты на ленте: «Техпроцесс → Расчёт» (Заготовка, Пересчитать всё), контекстные «Операция → Нормирование операции»
+/// и «Переход → Режимы / Рассчитать режим». Нормирование для узла без этой вкладки открывается на корне ТП.
 /// </summary>
 public sealed class CalcRibbon(IShell shell, IEnumerable<IEditorTabProvider> tabs) : IRibbonContributor
 {
@@ -18,25 +19,62 @@ public sealed class CalcRibbon(IShell shell, IEnumerable<IEditorTabProvider> tab
 
     public IEnumerable<RibbonItem> GetItems()
     {
-        const string tab = RibbonTabs.Calculations;
-        yield return new RibbonItem(tab, "Расчёты", "Режимы", SymbolRegular.Gauge24,
-            new ShellCommand(() => Go(ModesTabId), () => Provider(ModesTabId) is { } p && shell.ActiveDocument is { } d && p.AppliesTo(d.SelectedObject)))
-        {
-            Id = "calc.modes", Order = 0,
-            ToolTip = "Режимы резания выбранного перехода: n, V, Sм, То и строка режима",
-        };
-        yield return new RibbonItem(tab, "Расчёты", "Нормирование", SymbolRegular.Timer24,
-            new ShellCommand(() => Go(NormTabId), () => shell.ActiveDocument is not null && Provider(NormTabId) is not null))
-        {
-            Id = "calc.norm", Order = 1,
-            ToolTip = "Трудовое нормирование выбранного узла (То, Тв, Тшт, Тпз, Тшт.к)",
-        };
-        yield return new RibbonItem(tab, "Расчёты", "Заготовка и КИМ", SymbolRegular.Cube24,
+        yield return new RibbonItem(RibbonTabs.Process, "Расчёт", "Заготовка", SymbolRegular.Cube24,
             new ShellCommand(() => GoToSource(), () => shell.ActiveDocument is not null && Provider(SourceTabId) is not null))
         {
-            Id = "calc.blank", Order = 2,
+            Id = "calc.blank", Order = 50,
             ToolTip = "Материал и заготовка: размер из ряда стандарта, масса, норма расхода и КИМ",
         };
+        yield return new RibbonItem(RibbonTabs.Process, "Расчёт", "Пересчитать всё", SymbolRegular.ArrowSync24,
+            new ShellCommand(() => RecalculateAll(), () => shell.ActiveDocument is { IsReadOnly: false }))
+        {
+            Id = "process.recalcAll", Order = 51,
+            ToolTip = "Пересчитать режимы резания и нормы времени всех переходов ТП одной командой; пропущенное — в «Сообщениях»",
+        };
+
+        yield return new RibbonItem(RibbonTabs.ContextOperation, "Операция", "Нормирование операции", SymbolRegular.Timer24,
+            new ShellCommand(() => Go(NormTabId), () => shell.ActiveDocument is not null && Provider(NormTabId) is not null))
+        {
+            Id = "context.operation.norm", Order = 1,
+            ToolTip = "Открыть вкладку «Трудовое нормирование» операции (То, Тв, Тшт, Тпз, Тшт.к)",
+        };
+        yield return new RibbonItem(RibbonTabs.ContextStep, "Переход", "Режимы", SymbolRegular.Gauge24,
+            new ShellCommand(() => Go(ModesTabId), () => Provider(ModesTabId) is { } p && shell.ActiveDocument is { } d && p.AppliesTo(d.SelectedObject)))
+        {
+            Id = "context.step.modes", Order = 0,
+            ToolTip = "Открыть режимы резания перехода: n, V, Sм, То и строка режима",
+        };
+        yield return new RibbonItem(RibbonTabs.ContextStep, "Переход", "Рассчитать режим", SymbolRegular.Calculator24,
+            new ShellCommand(() => RecalculateStep(), () => SelectedCuttingStep() is not null))
+        {
+            Id = "context.step.calcMode", Order = 1,
+            ToolTip = "Пересчитать режим выбранного перехода по введённым параметрам (как «Рассчитать» на вкладке «Режимы»)",
+        };
+    }
+
+    private Step? SelectedCuttingStep() =>
+        shell.ActiveDocument is { IsReadOnly: false } d && d.SelectedObject is Step s && ModeKinds.IsCutting(s.Mode.Kind) ? s : null;
+
+    /// <summary>«Рассчитать режим»: режим выбранного перехода одной командой. false — нечего считать или ничего не изменилось.</summary>
+    internal bool RecalculateStep()
+    {
+        if (shell.ActiveDocument is not { } doc || SelectedCuttingStep() is not { } step) return false;
+        return CalcOps.RecalculateStep(doc.Process, step) is { } command && doc.Execute(command);
+    }
+
+    /// <summary>
+    /// «Пересчитать всё»: режимы и нормы всех переходов одной отменяемой командой; переходы без данных и превышение паспорта станка — в «Сообщения».
+    /// </summary>
+    internal void RecalculateAll()
+    {
+        if (shell.ActiveDocument is not { IsReadOnly: false } doc) return;
+        var (command, skipped, warnings) = CalcOps.RecalculateAll(doc.Process);
+        if (command is not null) doc.Execute(command);
+        foreach (var line in skipped) shell.Log("Пересчитать всё — пропущено: " + line, MessageSeverity.Warning);
+        foreach (var line in warnings) shell.Log("Пересчитать всё — " + line, MessageSeverity.Warning);
+        shell.Log(command is null
+            ? $"Пересчитать всё: режимы и нормы уже актуальны{(skipped.Count > 0 ? $", пропущено переходов: {skipped.Count}" : "")}."
+            : $"Пересчитать всё: режимы и нормы пересчитаны{(skipped.Count > 0 ? $", пропущено переходов: {skipped.Count}" : "")}.");
     }
 
     public const string SourceTabId = "source.data";

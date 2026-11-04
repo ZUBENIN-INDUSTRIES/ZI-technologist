@@ -59,30 +59,38 @@ public sealed class DocumentsController(IShell shell, AppSettings settings)
     }
 }
 
-/// <summary>Кнопки «Сформировать» (Ctrl+P) и «Предпросмотр» (F5) на вкладке ленты «Документы».</summary>
+/// <summary>
+/// Вкладка «Карты»: «Сформировать ▾» (Ctrl+P; меню — XLSX, PDF и XLSX), «Предпросмотр» (F5) («Комплект карт» — значок боковой панели);
+/// «Сформировать карты (PDF)» — в панели быстрого доступа (на вкладке не повторяется).
+/// </summary>
 public sealed class DocumentsRibbon(IShell shell, DocumentsController controller, PreviewHub hub) : IRibbonContributor
 {
     public IEnumerable<RibbonItem> GetItems()
     {
+        const string tab = RibbonTabs.Cards;
         var has = () => shell.ActiveDocument is not null;
         RibbonItem Item(string label, ExportFormats? f, string id, SymbolRegular icon) =>
-            new(RibbonTabs.Documents, "Вывод", label, icon, new ShellCommand(() => controller.Generate(shell.ActiveDocument, f), has)) { Id = id };
+            new(tab, "Карты", label, icon, new ShellCommand(() => controller.Generate(shell.ActiveDocument, f), has)) { Id = id };
 
-        yield return new RibbonItem(RibbonTabs.Documents, "Вывод", "Сформировать", SymbolRegular.DocumentPdf24,
+        yield return Item("Сформировать карты (PDF)", ExportFormats.Pdf, "documents.generate.pdf", SymbolRegular.DocumentPdf24) with
+        {
+            QuickAccess = 20,
+            ToolTip = "Сформировать комплект карт в PDF в папку ТП",
+        };
+        yield return new RibbonItem(tab, "Карты", "Сформировать", SymbolRegular.DocumentPdf24,
             new ShellCommand(() => controller.Generate(shell.ActiveDocument), has))
         {
             Id = "documents.generate",
             Order = 0,
             Gesture = new KeyGesture(Key.P, ModifierKeys.Control),
-            ToolTip = "Сформировать комплект документов (PDF по умолчанию) в папку ТП",
+            ToolTip = "Сформировать комплект карт в форматах прошлого раза (PDF по умолчанию) в папку ТП",
             MenuItems =
             [
-                Item("PDF", ExportFormats.Pdf, "documents.generate.pdf", SymbolRegular.DocumentPdf24),
                 Item("XLSX (Excel)", ExportFormats.Xlsx, "documents.generate.xlsx", SymbolRegular.DocumentTable24),
                 Item("PDF и XLSX", ExportFormats.Pdf | ExportFormats.Xlsx, "documents.generate.both", SymbolRegular.DocumentMultiple24),
             ],
         };
-        yield return new RibbonItem(RibbonTabs.Documents, "Вывод", "Предпросмотр", SymbolRegular.Eye24,
+        yield return new RibbonItem(tab, "Карты", "Предпросмотр", SymbolRegular.Eye24,
             new ShellCommand(ShowPreview, has))
         {
             Id = "documents.preview",

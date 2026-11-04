@@ -50,21 +50,38 @@ public sealed partial class MainViewModel : ObservableObject, IShell
     public ObservableCollection<ShellMessage> Messages { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ActiveDocument), nameof(WindowTitle))]
+    [NotifyPropertyChangedFor(nameof(ActiveDocument), nameof(WindowTitle), nameof(WindowTitleToolTip))]
     private object? _selectedTab;
 
     /// <summary>Правая панель окна документа развёрнута.</summary>
     public bool RightPanelVisible
     {
         get => _settings.Layout.RightPanelVisible;
-        set { _settings.Layout.RightPanelVisible = value; OnPropertyChanged(); }
+        set { _settings.Layout.RightPanelVisible = value; OnPropertyChanged(); ShellCommand.Refresh(); }
     }
 
     /// <summary>Нижняя панель окна документа развёрнута.</summary>
     public bool BottomPanelVisible
     {
         get => _settings.Layout.BottomPanelVisible;
-        set { _settings.Layout.BottomPanelVisible = value; OnPropertyChanged(); }
+        set { _settings.Layout.BottomPanelVisible = value; OnPropertyChanged(); ShellCommand.Refresh(); }
+    }
+
+    /// <summary>
+    /// «Подсказочный маршрут» внизу окна документа (Сервис → Вид, крестик на полосе). Выбор сразу пишется в settings.json.
+    /// </summary>
+    public bool ShowWorkflowGuide
+    {
+        get => _settings.ShowWorkflowGuide;
+        set
+        {
+            if (_settings.ShowWorkflowGuide == value) return;
+            _settings.ShowWorkflowGuide = value;
+            try { _settings.Save(); }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { }
+            OnPropertyChanged();
+            ShellCommand.Refresh();
+        }
     }
 
     public DocumentViewModel? ActiveDocument => SelectedTab as DocumentViewModel;
@@ -73,9 +90,13 @@ public sealed partial class MainViewModel : ObservableObject, IShell
 
     public event EventHandler? ActiveDocumentChanged;
 
+    /// <summary>Заголовок окна: имя файла (<c>Вал.zit — ZI-технолог</c>) или название несохранённого ТП.</summary>
     public string WindowTitle => ActiveDocument is { } d
-        ? $"{d.FilePath ?? d.Title} — ZI-технолог"
+        ? $"{(d.FilePath is { } path ? System.IO.Path.GetFileName(path) : d.Title)} — ZI-технолог"
         : "ZI-технолог";
+
+    /// <summary>Подсказка к заголовку: полный путь файла (null — документа нет или он не сохранён).</summary>
+    public string? WindowTitleToolTip => ActiveDocument?.FilePath;
 
     partial void OnSelectedTabChanged(object? value)
     {
@@ -172,7 +193,10 @@ public sealed partial class MainViewModel : ObservableObject, IShell
         doc.PropertyChanged += (_, e) =>
         {
             if (ReferenceEquals(doc, ActiveDocument) && e.PropertyName is nameof(DocumentViewModel.FilePath) or nameof(DocumentViewModel.Title))
+            {
                 OnPropertyChanged(nameof(WindowTitle));
+                OnPropertyChanged(nameof(WindowTitleToolTip));
+            }
         };
         doc.Changed += (_, _) => ShellCommand.Refresh();
         Tabs.Add(doc);

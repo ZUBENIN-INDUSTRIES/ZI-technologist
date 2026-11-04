@@ -1,36 +1,58 @@
 using System.Windows;
+using System.Windows.Input;
 using Wpf.Ui.Controls;
 using ZiTech.App.ViewModels;
 
 namespace ZiTech.App.Shell.BuiltIn;
 
 /// <summary>
-/// Вкладка «Файл» (первая): Создать, Открыть, Сохранить, Сохранить как, Последние, Печать / экспорт, Настройки, Выход.
-/// Горячие клавиши остаются у кнопок «Главной» — здесь те же команды без повторных привязок.
+/// Панель быстрого доступа в заголовке окна (Создать, Открыть, Сохранить | Отменить, Вернуть) и вкладка «Файл»
+/// (Сохранить как, Последние, Выход). Каждая команда показана в одном месте; клавиши — у кнопок панели.
+/// «Сформировать карты (PDF)» в панель кладёт модуль документов.
 /// </summary>
-public sealed class FileRibbonContributor(MainViewModel shell, RibbonRegistry registry) : IRibbonContributor
+public sealed class FileRibbonContributor(MainViewModel shell) : IRibbonContributor
 {
     public IEnumerable<RibbonItem> GetItems()
     {
         const string tab = RibbonTabs.File;
         var has = () => shell.ActiveDocument is not null;
+
         yield return new RibbonItem(tab, "Документ", "Создать", SymbolRegular.DocumentAdd24, new ShellCommand(() => shell.NewDocument()))
-        { Id = "file.new", Order = 0, ToolTip = "Создать новый технологический процесс (Ctrl+N)" };
+        {
+            Id = "file.new", QuickAccess = 0, ToolTip = "Создать новый технологический процесс",
+            Gesture = new KeyGesture(Key.N, ModifierKeys.Control),
+        };
         yield return new RibbonItem(tab, "Документ", "Открыть", SymbolRegular.FolderOpen24, new ShellCommand(() => shell.OpenWithDialog()))
-        { Id = "file.open", Order = 1, ToolTip = "Открыть ТП (.zit) или импортировать файл другой программы (Ctrl+O)" };
+        {
+            Id = "file.open", QuickAccess = 1, ToolTip = "Открыть ТП (.zit) или импортировать файл другой программы",
+            Gesture = new KeyGesture(Key.O, ModifierKeys.Control),
+        };
         yield return new RibbonItem(tab, "Документ", "Сохранить", SymbolRegular.Save24, new ShellCommand(() => shell.Save(shell.ActiveDocument!), has))
-        { Id = "file.save", Order = 2, ToolTip = "Сохранить ТП в его файл .zit (Ctrl+S)" };
+        {
+            Id = "file.save", QuickAccess = 2, ToolTip = "Сохранить ТП в его файл .zit",
+            Gesture = new KeyGesture(Key.S, ModifierKeys.Control),
+        };
+        yield return new RibbonItem(tab, "Правка", "Отменить", SymbolRegular.ArrowUndo24,
+            new ShellCommand(() => shell.ActiveDocument?.Undo(), () => shell.ActiveDocument is { IsReadOnly: false, History.CanUndo: true }))
+        {
+            Id = "edit.undo", QuickAccess = 10, ToolTip = "Отменить последнее действие",
+            Gesture = new KeyGesture(Key.Z, ModifierKeys.Control),
+        };
+        yield return new RibbonItem(tab, "Правка", "Вернуть", SymbolRegular.ArrowRedo24,
+            new ShellCommand(() => shell.ActiveDocument?.Redo(), () => shell.ActiveDocument is { IsReadOnly: false, History.CanRedo: true }))
+        {
+            Id = "edit.redo", QuickAccess = 11, ToolTip = "Вернуть отменённое действие",
+            Gesture = new KeyGesture(Key.Y, ModifierKeys.Control),
+        };
+
         yield return new RibbonItem(tab, "Документ", "Сохранить как", SymbolRegular.SaveCopy24, new ShellCommand(() => shell.SaveAs(shell.ActiveDocument!), has))
-        { Id = "file.saveAs", Order = 3, ToolTip = "Сохранить ТП в новый файл .zit (Ctrl+Shift+S)" };
+        {
+            Id = "file.saveAs", Order = 0, ToolTip = "Сохранить ТП в новый файл .zit",
+            Gesture = new KeyGesture(Key.S, ModifierKeys.Control | ModifierKeys.Shift),
+        };
         yield return new RibbonItem(tab, "Документ", "Последние", SymbolRegular.History24, new ShellCommand(shell.ShowHome))
-        { Id = "file.recent", Order = 4, ToolTip = "Стартовая страница: последние открытые ТП и папки" };
-        yield return new RibbonItem(tab, "Вывод", "Печать / экспорт", SymbolRegular.Print24,
-            new ShellCommand(() => registry.Execute("documents.generate"), () => has() && registry.Find("documents.generate") is not null))
-        { Id = "file.export", Order = 10, ToolTip = "Сформировать комплект карт в PDF или XLSX для печати (Ctrl+P)" };
-        yield return new RibbonItem(tab, "Программа", "Настройки", SymbolRegular.Settings24,
-            new ShellCommand(() => registry.Execute("service.settings"), () => registry.Find("service.settings") is not null))
-        { Id = "file.settings", Order = 20, ToolTip = "Тема, шрифт, папки, автосохранение, предприятие, КОМПАС" };
+        { Id = "file.recent", Order = 1, ToolTip = "Стартовая страница: последние открытые ТП, папки и шаблоны" };
         yield return new RibbonItem(tab, "Программа", "Выход", SymbolRegular.ArrowExit20, new ShellCommand(() => Application.Current?.MainWindow?.Close()))
-        { Id = "file.exit", Order = 21, ToolTip = "Закрыть программу; несохранённые ТП — с вопросом" };
+        { Id = "file.exit", Order = 20, ToolTip = "Закрыть программу; несохранённые ТП — с вопросом" };
     }
 }

@@ -34,22 +34,20 @@ public interface IRibbonContextContributor
     IEnumerable<RibbonContextTab> GetContextTabs();
 }
 
-/// <summary>Вкладки ленты в порядке показа (история 4). Своя вкладка вне списка встаёт после них.</summary>
+/// <summary>
+/// Вкладки ленты в порядке показа: Файл · Техпроцесс · Карты · КОМПАС · Сервис (+ контекстные справа).
+/// Своя вкладка вне списка встаёт после них. Частые команды (Создать, Открыть, Сохранить, Отменить, Вернуть,
+/// Сформировать PDF) — не на вкладках, а в панели быстрого доступа (<see cref="RibbonItem.QuickAccess"/>).
+/// </summary>
 public static class RibbonTabs
 {
     public const string File = "Файл";
-    public const string Home = "Главная";
     public const string Process = "Техпроцесс";
-    public const string Insert = "Вставка";
-    public const string Catalogs = "Справочники";
-    public const string Calculations = "Расчёты";
-    public const string Documents = "Документы";
+    public const string Cards = "Карты";
     public const string Kompas = "КОМПАС";
     public const string Service = "Сервис";
-    public const string Help = "Справка";
 
-    public static readonly IReadOnlyList<string> Order =
-        [File, Home, Process, Insert, Catalogs, Calculations, Documents, Kompas, Service, Help];
+    public static readonly IReadOnlyList<string> Order = [File, Process, Cards, Kompas, Service];
 
     /// <summary>Id встроенных контекстных вкладок.</summary>
     public const string ContextOperation = "context.operation";
@@ -108,6 +106,21 @@ public sealed record RibbonItem(string Tab, string Group, string Label, SymbolRe
     /// </summary>
     public Func<IReadOnlyList<RibbonItem>>? DynamicMenu { get; init; }
 
+    /// <summary>
+    /// Не null — кнопка показывается ТОЛЬКО в панели быстрого доступа в заголовке окна (порядок = значение), на вкладке её нет.
+    /// Tab/Group такой кнопки не используются; кнопки с разницей порядка больше 1 разделяются чертой.
+    /// </summary>
+    public int? QuickAccess { get; init; }
+
+    /// <summary>Тумблер «вкл/выкл» (Сервис → Вид): команда переключает, состояние читается из <see cref="IsChecked"/>.</summary>
+    public bool IsToggle { get; init; }
+
+    /// <summary>Состояние тумблера; перечитывается после нажатия и при каждой перепроверке команд.</summary>
+    public Func<bool>? IsChecked { get; init; }
+
+    /// <summary>Вся кнопка открывает меню (<see cref="MenuItems"/>), своего действия у неё нет («Символы ▾»).</summary>
+    public bool MenuOnly { get; init; }
+
     /// <summary>Подсказка вместе с клавишей: «Сохранить (Ctrl+S)».</summary>
     public string FullToolTip
     {
@@ -149,7 +162,7 @@ public static class RibbonModel
 
         return Merge(contributors)
             .Select((item, seq) => (item, seq))
-            .Where(x => !IsContext(x.item.Tab))
+            .Where(x => !IsContext(x.item.Tab) && x.item.QuickAccess is null)
             .GroupBy(x => x.item.Tab)
             .OrderBy(g => TabRank(g.Key)).ThenBy(g => g.Min(x => x.seq))
             .Select(tab => new RibbonTabModel(tab.Key, Groups(tab)))
@@ -160,12 +173,16 @@ public static class RibbonModel
     public static IReadOnlyList<RibbonContextTabModel> BuildContext(IEnumerable<IRibbonContributor> contributors, IEnumerable<RibbonContextTab> contextTabs)
     {
         var tabs = ProviderSet.Resolve(contextTabs, t => t.Id, t => t.Order);
-        var items = Merge(contributors).Select((item, seq) => (item, seq)).ToList();
+        var items = Merge(contributors).Select((item, seq) => (item, seq)).Where(x => x.item.QuickAccess is null).ToList();
         return tabs
             .Select(t => new RibbonContextTabModel(t, Groups(items.Where(x => x.item.Tab == t.Id))))
             .Where(m => m.Groups.Count > 0)
             .ToList();
     }
+
+    /// <summary>Кнопки панели быстрого доступа (<see cref="RibbonItem.QuickAccess"/> не null) по порядку; повтор Id — заменяет.</summary>
+    public static IReadOnlyList<RibbonItem> QuickAccess(IEnumerable<IRibbonContributor> contributors) =>
+        Merge(contributors).Where(i => i.QuickAccess is not null).OrderBy(i => i.QuickAccess).ToList();
 
     /// <summary>Объявления контекстных вкладок всех вкладчиков.</summary>
     public static IReadOnlyList<RibbonContextTab> ContextTabs(IEnumerable<IRibbonContextContributor> contributors) =>

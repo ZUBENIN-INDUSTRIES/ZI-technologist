@@ -47,7 +47,9 @@ internal static class HintAudit
             var fe = (FrameworkElement)o;
             // G03: UI Automation видит поле по AutomationId = ключу и по имени
             var peer = UIElementAutomationPeer.CreatePeerForElement(fe);
-            if (peer is not null && peer.GetAutomationId() != key) yield return $"AutomationId не ключ ({key}): " + Describe(o);
+            // Панель быстрого доступа: Hint.Key = ribbon.<Id>, AutomationId = qat.<Id> (T02, interfaces.md)
+            var quick = key.StartsWith("ribbon.", StringComparison.Ordinal) ? "qat." + key["ribbon.".Length..] : null;
+            if (peer is not null && peer.GetAutomationId() != key && peer.GetAutomationId() != quick) yield return $"AutomationId не ключ ({key}): " + Describe(o);
             if (peer is not null && string.IsNullOrWhiteSpace(peer.GetName())) yield return $"у элемента нет имени для UI Automation ({key}): " + Describe(o);
             if (o is TextBoxBase or ComboBox && string.IsNullOrWhiteSpace(text.Example) && string.IsNullOrWhiteSpace(text.Unit))
                 yield return $"поле без примера и единиц ({key}): " + Describe(o);

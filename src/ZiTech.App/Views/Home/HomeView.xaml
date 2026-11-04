@@ -16,22 +16,14 @@
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
-                    <Button hint:Hint.Key="home.new" Style="{StaticResource ZsPrimaryButton}" Click="New_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="DocumentAdd24" FontSize="16" Margin="0,0,8,0"/>
-                            <TextBlock Text="Создать"/>
-                        </StackPanel>
-                    </Button>
-                    <ui:Button hint:Hint.Key="home.open" Icon="{ui:SymbolIcon FolderOpen24}" Content="Открыть" Margin="8,0,0,0" Height="38" Click="Open_Click"/>
-                </StackPanel>
-                <TextBlock Grid.Row="1" Text="Последние технологические процессы" Style="{StaticResource ZsSectionLabel}" FontSize="{DynamicResource ZsHeadingFontSize}" Margin="0,0,0,12"/>
-                <TextBlock Grid.Row="2" Text="Здесь появятся ТП, которые вы откроете или сохраните." Style="{StaticResource MutedText}"
+                <!-- «Создать» и «Открыть» — в панели быстрого доступа заголовка окна (Ctrl+N, Ctrl+O); здесь не повторяются -->
+                <TextBlock Grid.Row="0" Text="Последние технологические процессы" Style="{StaticResource ZsSectionLabel}" FontSize="{DynamicResource ZsHeadingFontSize}" Margin="0,0,0,12"/>
+                <TextBlock Grid.Row="1" Text="Здесь появятся ТП, которые вы откроете или сохраните. Создать или открыть ТП — кнопками слева в заголовке окна (Ctrl+N, Ctrl+O)."
+                           Style="{StaticResource MutedText}" TextWrapping="Wrap"
                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding Files}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>

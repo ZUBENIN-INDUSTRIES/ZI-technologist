@@ -7,12 +7,15 @@ using ZiTech.Core.Model;
 namespace ZiTech.App.Tests;
 
 /// <summary>
-/// Пример вкладчика для модулей: кнопки на вкладке «Техпроцесс» и «Сервис», одна заменяет встроенную «Домой».
+/// Пример вкладчика для модулей: кнопки на вкладке «Техпроцесс», «Сервис» и своей, одна заменяет встроенную «Домой».
 /// Так подключает свою ленту любой таск: класс + <c>services.AddSingleton&lt;IRibbonContributor, …&gt;()</c>.
 /// </summary>
 internal sealed class SampleContributor : IRibbonContributor
 {
     public static readonly ShellCommand Noop = new(() => { });
+
+    /// <summary>Своя вкладка модуля (вне <see cref="RibbonTabs.Order"/>) — встаёт после стандартных.</summary>
+    public const string Custom = "Главная";
 
     public IEnumerable<RibbonItem> GetItems()
     {
@@ -20,7 +23,7 @@ internal sealed class SampleContributor : IRibbonContributor
         yield return new RibbonItem(RibbonTabs.Process, "Структура", "Удалить", SymbolRegular.Delete24, Noop) { Order = 5, Gesture = new KeyGesture(Key.Delete, ModifierKeys.Control) };
         yield return new RibbonItem(RibbonTabs.Process, "Структура", "Добавить операцию", SymbolRegular.Add24, Noop) { Order = 1 };
         yield return new RibbonItem(RibbonTabs.Process, "Перемещение", "Вверх", SymbolRegular.ArrowUp24, Noop) { Order = 10, Large = false };
-        yield return new RibbonItem(RibbonTabs.Home, "Файл", "Домой (модуль)", SymbolRegular.Home24, Noop) { Id = "home.home" };
+        yield return new RibbonItem(SampleContributor.Custom, "Файл", "Домой (модуль)", SymbolRegular.Home24, Noop) { Id = "home.home" };
     }
 }
 
@@ -28,8 +31,8 @@ internal sealed class BuiltInContributor : IRibbonContributor
 {
     public IEnumerable<RibbonItem> GetItems()
     {
-        yield return new RibbonItem(RibbonTabs.Home, "Файл", "Создать", SymbolRegular.DocumentAdd24, SampleContributor.Noop) { Id = "home.new", Order = 0, Gesture = new KeyGesture(Key.N, ModifierKeys.Control) };
-        yield return new RibbonItem(RibbonTabs.Home, "Файл", "Домой", SymbolRegular.Home24, SampleContributor.Noop) { Id = "home.home", Order = 3 };
+        yield return new RibbonItem(SampleContributor.Custom, "Файл", "Создать", SymbolRegular.DocumentAdd24, SampleContributor.Noop) { Id = "home.new", Order = 0, Gesture = new KeyGesture(Key.N, ModifierKeys.Control) };
+        yield return new RibbonItem(SampleContributor.Custom, "Файл", "Домой", SymbolRegular.Home24, SampleContributor.Noop) { Id = "home.home", Order = 3 };
     }
 }
 
@@ -49,8 +52,8 @@ public class RibbonAndProvidersTests
     {
         var tabs = RibbonModel.Build([new SampleContributor(), new BuiltInContributor()]);
 
-        Assert.Equal(["Главная", "Техпроцесс", "Сервис"], tabs.Select(t => t.Name));
-        var process = tabs[1];
+        Assert.Equal(["Техпроцесс", "Сервис", "Главная"], tabs.Select(t => t.Name));   // своя вкладка — после стандартных
+        var process = tabs[0];
         Assert.Equal(["Структура", "Перемещение"], process.Groups.Select(g => g.Name));
         Assert.Equal(["Добавить операцию", "Удалить"], process.Groups[0].Items.Select(i => i.Label));
         Assert.Equal("Удалить (Ctrl+Del)", process.Groups[0].Items[1].FullToolTip.Replace("Delete", "Del"));
@@ -60,7 +63,7 @@ public class RibbonAndProvidersTests
     public void Item_with_same_id_registered_later_replaces_earlier_in_place()
     {
         var tabs = RibbonModel.Build([new BuiltInContributor(), new SampleContributor()]);
-        var file = tabs.Single(t => t.Name == RibbonTabs.Home).Groups.Single();
+        var file = tabs.Single(t => t.Name == SampleContributor.Custom).Groups.Single();
         Assert.Equal(["Создать", "Домой (модуль)"], file.Items.Select(i => i.Label));
         Assert.Equal(2, RibbonModel.WithGestures(tabs).Count());
     }
@@ -106,7 +109,7 @@ public class RibbonAndProvidersTests
         var c = new ContextContributor();
         var contexts = RibbonModel.ContextTabs([c]);
         var tabs = RibbonModel.Build([new BuiltInContributor(), c], contexts);
-        Assert.Equal(["Файл", "Главная"], tabs.Select(t => t.Name));
+        Assert.Equal(["Файл", SampleContributor.Custom], tabs.Select(t => t.Name));
 
         var ctx = RibbonModel.BuildContext([new BuiltInContributor(), c], contexts);
         Assert.Equal(["Операция", "Переход"], ctx.Select(t => t.Tab.Title));            // по Order, пустая не показана
@@ -118,8 +121,30 @@ public class RibbonAndProvidersTests
     [Fact]
     public void Ribbon_item_hint_key_defaults_to_ribbon_id_and_can_be_set()
     {
-        var item = new RibbonItem(RibbonTabs.Home, "Файл", "Создать", SymbolRegular.Add24, SampleContributor.Noop) { Id = "home.new" };
+        var item = new RibbonItem(SampleContributor.Custom, "Файл", "Создать", SymbolRegular.Add24, SampleContributor.Noop) { Id = "home.new" };
         Assert.Equal("ribbon.home.new", item.HintKey);
         Assert.Equal("my.key", (item with { HintKey = "my.key" }).HintKey);
+    }
+
+    private sealed class QuickContributor : IRibbonContributor
+    {
+        public IEnumerable<RibbonItem> GetItems()
+        {
+            yield return new RibbonItem(RibbonTabs.File, "Документ", "Сохранить", SymbolRegular.Save24, SampleContributor.Noop) { Id = "q.save", QuickAccess = 2 };
+            yield return new RibbonItem(RibbonTabs.File, "Документ", "Создать", SymbolRegular.Add24, SampleContributor.Noop) { Id = "q.new", QuickAccess = 0 };
+            yield return new RibbonItem(RibbonTabs.File, "Документ", "Сохранить как", SymbolRegular.SaveCopy24, SampleContributor.Noop) { Id = "q.saveAs" };
+            yield return new RibbonItem(RibbonTabs.ContextStep, "Переход", "Режимы", SymbolRegular.Gauge24, SampleContributor.Noop) { Id = "q.modes", QuickAccess = 5 };
+        }
+    }
+
+    [Fact]
+    public void Quick_access_items_are_shown_only_in_the_quick_access_bar_in_their_order()
+    {
+        var contexts = new[] { new RibbonContextTab(RibbonTabs.ContextStep, "Переход", _ => true, 0) };
+
+        Assert.Equal(["q.new", "q.save", "q.modes"], RibbonModel.QuickAccess([new QuickContributor()]).Select(i => i.Id));
+        var tabs = RibbonModel.Build([new QuickContributor()], contexts);
+        Assert.Equal(["q.saveAs"], tabs.SelectMany(t => t.Groups).SelectMany(g => g.Items).Select(i => i.Id));
+        Assert.Empty(RibbonModel.BuildContext([new QuickContributor()], contexts));
     }
 }

@@ -49,6 +49,72 @@ public static class CalcOps
         ProcessOps.SetProperty(norm, property, value is null or 0 ? null : value);
 
     /// <summary>
+    /// «Пересчитать всё»: режимы резания всех переходов ТП (как «Выполнить расчёт» на вкладке «Режимы»);
+    /// нормы времени операций выводятся из них (<see cref="NormCalculator"/>). Одна отменяемая правка;
+    /// Command = null — ничего не изменилось. Skipped — переходы механообработки, для которых не хватает данных на То;
+    /// Warnings — превышение паспорта станка (nmax, Nmax) с указанием перехода.
+    /// </summary>
+    public static (IEditCommand? Command, IReadOnlyList<string> Skipped, IReadOnlyList<string> Warnings) RecalculateAll(TechProcess p)
+    {
+        var parts = new List<IEditCommand>();
+        var skipped = new List<string>();
+        var warnings = new List<string>();
+        foreach (var step in p.AllNodes().OfType<Step>())
+        {
+            if (!ModeKinds.IsCutting(step.Mode.Kind)) continue;
+            var mode = Computed(p, step);
+            if (!SameMode(step.Mode, mode)) parts.Add(SetMode(step, mode));
+            var label = StepLabel(p.Locate(step.Id)?.Parent as Operation, step);
+            if (CuttingCalculator.Get(mode, ModeKeys.To) is null && step.Norm.To is null or 0)
+                skipped.Add(label + ": не хватает данных для То (D, V или n, So, L)");
+            var limits = new List<string>();
+            CuttingCalculator.CheckLimits(mode, MachineOf(p, step), limits);
+            warnings.AddRange(limits.Select(w => label + ": " + w));
+        }
+        return (parts.Count == 0 ? null : ProcessOps.Composite("Пересчитать всё", parts.ToArray()), skipped, warnings);
+    }
+
+    /// <summary>
+    /// «Рассчитать режим» одного перехода (как на вкладке «Режимы»): n/V, Sм, То и строка режима по введённым параметрам
+    /// и паспорту станка операции. null — переход не механообработки или ничего не изменилось.
+    /// </summary>
+    public static IEditCommand? RecalculateStep(TechProcess p, Step step)
+    {
+        if (!ModeKinds.IsCutting(step.Mode.Kind)) return null;
+        var mode = Computed(p, step);
+        return SameMode(step.Mode, mode) ? null : SetMode(step, mode);
+    }
+
+    /// <summary>Пересчитанная копия режима перехода.</summary>
+    private static CuttingMode Computed(TechProcess p, Step step)
+    {
+        var mode = CuttingCalculator.Clone(step.Mode);
+        CuttingCalculator.Compute(mode, MachineOf(p, step), []);
+        return mode;
+    }
+
+    /// <summary>Станок операции перехода: первый с паспортными данными, иначе первый (как вкладка «Режимы»).</summary>
+    private static Equipment? MachineOf(TechProcess p, Step step)
+    {
+        if (p.Locate(step.Id)?.Parent is not Operation op) return null;
+        return op.Equipment.FirstOrDefault(e => e.MaxSpindleRpm is not null || e.MaxPowerKw is not null) ?? op.Equipment.FirstOrDefault();
+    }
+
+    private static bool SameMode(CuttingMode a, CuttingMode b) =>
+        a.Kind == b.Kind && a.ModeLine == b.ModeLine && a.ModeLineManual == b.ModeLineManual
+        && a.Values.Count == b.Values.Count
+        && a.Values.All(kv => b.Values.TryGetValue(kv.Key, out var v) && Nullable.Equals(v.Value, kv.Value.Value) && v.Unit == kv.Value.Unit);
+
+    private static string StepLabel(Operation? op, Step step)
+    {
+        var number = string.IsNullOrWhiteSpace(step.Number)
+            ? (op is null ? "" : (op.Children.OfType<Step>().ToList().IndexOf(step) + 1).ToString())
+            : step.Number;
+        var owner = op is null ? "" : $"Операция {op.Number} {op.Name}".TrimEnd() + ", ";
+        return $"{owner}переход {number}".TrimEnd();
+    }
+
+    /// <summary>
     /// Пересчёт правленой копии: длина заготовки (если не ручная) по размерам детали, затем масса, норма и КИМ.
     /// Длина, введённая раньше флага (не равная расчётной), считается ручной и не перетирается.
     /// </summary>

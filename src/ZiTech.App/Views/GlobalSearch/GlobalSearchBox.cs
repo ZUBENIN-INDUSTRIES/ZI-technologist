@@ -15,7 +15,7 @@ using TextBox = Wpf.Ui.Controls.TextBox;
 namespace ZiTech.App.Views.GlobalSearch;
 
 /// <summary>
-/// Поле «Поиск по справочникам Ctrl+K» в строке вкладок документов: список находок под полем (вид, код, название, «Мои» /
+/// Поле «Поиск по справочникам Ctrl+K» справа в строке вкладок ленты: список находок под полем (вид, код, название, «Мои» /
 /// «Стандарт»), ↑↓ — выбор, Enter — вставить в выбранный объект активного ТП, Esc — закрыть.
 /// </summary>
 public sealed class GlobalSearchBox : Grid
@@ -32,7 +32,7 @@ public sealed class GlobalSearchBox : Grid
     {
         _model = model;
         _shell = shell;
-        Width = 260;
+        Width = 280;
         _box = new TextBox
         {
             PlaceholderText = "Поиск по справочникам  Ctrl+K",
@@ -61,7 +61,7 @@ public sealed class GlobalSearchBox : Grid
         {
             PlacementTarget = _box,
             Placement = PlacementMode.Bottom,
-            HorizontalOffset = -200,
+            HorizontalOffset = -180,   // правый край списка — под правым краем поля
             StaysOpen = false,
             AllowsTransparency = true,
             Child = frame,

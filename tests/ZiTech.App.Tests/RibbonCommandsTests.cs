@@ -11,7 +11,7 @@ using ZiTech.Storage;
 
 namespace ZiTech.App.Tests;
 
-/// <summary>Кнопки вкладок «Расчёты», «Справка» и «Предпросмотр» (F5) делают своё дело.</summary>
+/// <summary>Кнопки расчётов («Техпроцесс → Расчёт», контекстные «Режимы», «Нормирование»), «Справка» и «Предпросмотр» (F5) делают своё дело.</summary>
 [Collection(WpfCollection.Name)]
 public sealed class RibbonCommandsTests(WpfApp wpf) : IDisposable
 {
@@ -33,7 +33,8 @@ public sealed class RibbonCommandsTests(WpfApp wpf) : IDisposable
         public bool CloseDocument(DocumentViewModel d) => false;
         public void ShowHome() { }
         public void ShowToolTab(string id, string title, Func<System.Windows.FrameworkElement> create) { }
-        public void Log(string text, MessageSeverity severity = MessageSeverity.Info) { }
+        public List<(string Text, MessageSeverity Severity)> Messages { get; } = [];
+        public void Log(string text, MessageSeverity severity = MessageSeverity.Info) => Messages.Add((text, severity));
     }
 
     [Fact]
@@ -49,18 +50,19 @@ public sealed class RibbonCommandsTests(WpfApp wpf) : IDisposable
         var selected = new List<string>();
         var ribbon = new CalcRibbon(shell, [new ModesTabProvider(), new NormTabProvider()]) { SelectTab = t => { selected.Add(t); return true; } };
         var items = ribbon.GetItems().ToDictionary(i => i.Id);
-        Assert.Equal(RibbonTabs.Calculations, items["calc.modes"].Tab);
+        Assert.Equal(RibbonTabs.ContextStep, items["context.step.modes"].Tab);
+        Assert.Equal(RibbonTabs.ContextOperation, items["context.operation.norm"].Tab);
 
         _doc.SelectedObject = step;
-        Assert.True(items["calc.modes"].Command.CanExecute(null));
-        items["calc.modes"].Command.Execute(null);
-        items["calc.norm"].Command.Execute(null);
+        Assert.True(items["context.step.modes"].Command.CanExecute(null));
+        items["context.step.modes"].Command.Execute(null);
+        items["context.operation.norm"].Command.Execute(null);
         Assert.Equal(["Режимы", "Трудовое нормирование"], selected);
         Assert.Same(step, _doc.SelectedObject);
 
         _doc.SelectedObject = comment;   // у комментария нет ни режимов, ни нормирования
-        Assert.False(items["calc.modes"].Command.CanExecute(null));
-        items["calc.norm"].Command.Execute(null);
+        Assert.False(items["context.step.modes"].Command.CanExecute(null));
+        items["context.operation.norm"].Command.Execute(null);
         Assert.Same(_doc.Process, _doc.SelectedObject);
         Assert.Equal("Трудовое нормирование", selected[^1]);
     }
@@ -75,20 +77,20 @@ public sealed class RibbonCommandsTests(WpfApp wpf) : IDisposable
         var shell = new PanelShell(_doc);
         var selected = new List<string>();
 
-        // «Расчёты → Заготовка и КИМ»: «Исходные данные» ТП с таблицей материалов
+        // «Техпроцесс → Расчёт → Заготовка»: «Исходные данные» ТП с таблицей материалов
         var calc = new CalcRibbon(shell, [new ModesTabProvider(), new NormTabProvider(),
             new ZiTech.App.Views.SourceData.SourceDataTabProvider(new ServiceCollection().BuildServiceProvider())])
         { SelectTab = t => { selected.Add(t); return true; } };
         var blank = calc.GetItems().Single(i => i.Id == "calc.blank");
-        Assert.Equal((RibbonTabs.Calculations, "Заготовка и КИМ"), (blank.Tab, blank.Label));
+        Assert.Equal((RibbonTabs.Process, "Расчёт", "Заготовка"), (blank.Tab, blank.Group, blank.Label));
         _doc.SelectedObject = step;
         blank.Command.Execute(null);
         Assert.Equal("Исходные данные", selected[^1]);
         Assert.Same(_doc.Process, _doc.SelectedObject);
 
-        // «Техпроцесс → Ресурсы»: оборудование, исполнитель, оснастка — к операции выбранного перехода, одной командой
+        // «Техпроцесс → Ресурс»: оборудование, исполнитель, оснастка — к операции выбранного перехода, одной командой
         var ribbon = new ZiTech.App.Views.Navigator.ProcessRibbonContributor(shell, new ZiTech.App.Views.Navigator.NodeClipboard(useSystemClipboard: false));
-        var items = ribbon.GetItems().Where(i => i.Tab == RibbonTabs.Process && i.Group == "Ресурсы").ToDictionary(i => i.Id);
+        var items = ribbon.GetItems().Where(i => i.Tab == RibbonTabs.Process && i.Group == "Ресурс").ToDictionary(i => i.Id);
         Assert.Equal(["process.addEquipment", "process.addWorker", "process.addTooling"], items.Keys);
         foreach (var item in items.Values) Assert.NotNull(ZiTech.App.UI.Hints.UiHints.Get(item.HintKey!));
 
@@ -103,6 +105,37 @@ public sealed class RibbonCommandsTests(WpfApp wpf) : IDisposable
         Assert.Same(op.Tooling[0], _doc.SelectedObject);                         // новый ресурс выбран — открыты его атрибуты
         _doc.Undo();
         Assert.Empty(op.Tooling);
+    }
+
+    [Fact]
+    public void Recalculate_all_button_recalculates_in_one_undo_step_and_logs_skipped_steps()
+    {
+        var op = new Operation { Name = "Токарная" };
+        var full = new Step { Number = "1" };
+        full.Mode.Kind = ZiTech.Core.Calc.ModeKinds.Turning;
+        foreach (var (k, v) in new[] { ("D", 40.0), ("n", 500.0), ("So", 0.2), ("L", 97.0), ("l1", 3.0), ("i", 1.0) })
+            ZiTech.Core.Calc.CuttingCalculator.Set(full.Mode, k, v);
+        var empty = new Step { Number = "2" };
+        empty.Mode.Kind = ZiTech.Core.Calc.ModeKinds.Turning;
+        _doc.Execute(ProcessOps.AddOperation(op));
+        _doc.Execute(ProcessOps.AddStep(op.Id, full));
+        _doc.Execute(ProcessOps.AddStep(op.Id, empty));
+        var shell = new PanelShell(_doc);
+        var button = new CalcRibbon(shell, []).GetItems().Single(i => i.Id == "process.recalcAll");
+        Assert.Equal((RibbonTabs.Process, "Расчёт", "Пересчитать всё"), (button.Tab, button.Group, button.Label));
+        Assert.NotNull(ZiTech.App.UI.Hints.UiHints.Get("ribbon.process.recalcAll"));
+
+        button.Command.Execute(null);
+
+        // Sм = 0,2·500 = 100 мм/мин; То = (97 + 3)·1 / 100 = 1 мин
+        Assert.Equal(1.0, ZiTech.Core.Calc.CuttingCalculator.Get(full.Mode, "To"));
+        var warning = Assert.Single(shell.Messages, m => m.Severity == MessageSeverity.Warning);
+        Assert.Contains(op.Number, warning.Text);   // номер дала автонумерация
+        Assert.Contains("переход 2", warning.Text);
+        _doc.Undo();
+        Assert.Null(ZiTech.Core.Calc.CuttingCalculator.Get(full.Mode, "To"));
+        _doc.Undo();   // следующий шаг отмены — уже добавление перехода, не часть пересчёта
+        Assert.Single(op.Children);
     }
 
     [Fact]

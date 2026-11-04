@@ -9,7 +9,7 @@ using ZiTech.App.Views.Help;
 // Пространство имён ZiTech.App — чтобы App.ConfigureServices вызывал AddHelpUi() без правки блока using.
 namespace ZiTech.App
 {
-    /// <summary>Вкладка ленты «Справка»: «О программе» и «Руководство».</summary>
+    /// <summary>«Сервис → Справка»: «Руководство» и «О программе».</summary>
     public static class HelpUiModule
     {
         public static IServiceCollection AddHelpUi(this IServiceCollection services)
@@ -66,21 +66,21 @@ namespace ZiTech.App.Views.Help
         }
     }
 
-    /// <summary>Кнопки вкладки «Справка».</summary>
+    /// <summary>«Сервис → Справка»: Руководство, О программе.</summary>
     public sealed class HelpRibbon(IShell shell) : IRibbonContributor
     {
         public IEnumerable<RibbonItem> GetItems()
         {
-            const string tab = RibbonTabs.Help;
+            const string tab = RibbonTabs.Service;
             yield return new RibbonItem(tab, "Справка", "О программе", SymbolRegular.Info24,
                 new ShellCommand(() => shell.Dialogs.Info(AboutInfo.Text(), "О программе")))
             {
-                Id = "help.about", Order = 0, ToolTip = "Версия программы и где лежит руководство",
+                Id = "help.about", Order = 41, Large = false, ToolTip = "Версия программы и где лежит руководство",
             };
             yield return new RibbonItem(tab, "Справка", "Руководство", SymbolRegular.BookQuestionMark24,
                 new ShellCommand(OpenManual, () => AboutInfo.ReadmePath() is not null))
             {
-                Id = "help.manual", Order = 1, ToolTip = "Открыть руководство (README)",
+                Id = "help.manual", Order = 40, Large = false, ToolTip = "Открыть руководство (README)",
             };
         }
 

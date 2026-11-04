@@ -117,29 +117,13 @@ public sealed class GlobalSearchModel(ICatalogStore store, IStandardCatalog stan
         double.TryParse(Field(i, key).Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : null;
 }
 
-/// <summary>Служба Ctrl+K: открывает поле поиска в строке вкладок документов (его регистрирует главное окно).</summary>
+/// <summary>Служба Ctrl+K: открывает поле поиска в строке вкладок ленты (его регистрирует главное окно).</summary>
 public sealed class GlobalSearchService : IGlobalSearch
 {
     /// <summary>Действие «открыть поиск» — ставит главное окно.</summary>
     public Action? OpenHandler { get; set; }
 
     public void Open(IShell shell) => OpenHandler?.Invoke();
-}
-
-/// <summary>Кнопка «Поиск по справочникам» (Ctrl+K) на вкладке «Справочники».</summary>
-public sealed class GlobalSearchRibbon(IGlobalSearch search, IShell shell) : IRibbonContributor
-{
-    public IEnumerable<RibbonItem> GetItems()
-    {
-        yield return new RibbonItem(RibbonTabs.Catalogs, "Поиск", "Найти в справочниках", Wpf.Ui.Controls.SymbolRegular.Search24,
-            new ShellCommand(() => search.Open(shell)))
-        {
-            Id = "catalogs.globalSearch",
-            Order = 50,
-            Gesture = new System.Windows.Input.KeyGesture(System.Windows.Input.Key.K, System.Windows.Input.ModifierKeys.Control),
-            ToolTip = "Поиск по всем справочникам (свои и стандартные); Enter вставляет найденное в выбранный объект",
-        };
-    }
 }
 
 /// <summary>Подключение: <c>services.AddGlobalSearch()</c>.</summary>
@@ -151,7 +135,6 @@ public static class GlobalSearchModule
         Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<GlobalSearchService>(services);
         Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<IGlobalSearch>(services,
             sp => Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<GlobalSearchService>(sp));
-        Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<IRibbonContributor, GlobalSearchRibbon>(services);
         return services;
     }
 }

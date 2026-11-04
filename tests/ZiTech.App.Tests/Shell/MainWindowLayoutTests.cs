@@ -13,7 +13,7 @@ using ZiTech.Core.Text;
 
 namespace ZiTech.App.Tests.Shell;
 
-/// <summary>Главное окно по макету: лента с контекстной вкладкой, дерево с ресурсами и статусами, строка пути, компоновка, Ctrl+K.</summary>
+/// <summary>Главное окно по макету: лента с контекстной вкладкой, дерево с ресурсами и статусами, строка пути, поиск Ctrl+K.</summary>
 [Collection(WpfCollection.Name)]
 public sealed class MainWindowLayoutTests(WpfApp wpf) : IDisposable
 {
@@ -88,13 +88,13 @@ public sealed class MainWindowLayoutTests(WpfApp wpf) : IDisposable
             Assert.DoesNotContain("Операция", window.Ribbon.VisibleTabs);
 
             // Выбор узла только показывает контекстную вкладку: текущая обычная остаётся выбранной.
-            window.Ribbon.Select(RibbonTabs.Home);
+            window.Ribbon.Select(RibbonTabs.Process);
             doc.SelectedObject = op;
             Assert.Equal("Операция", window.Ribbon.VisibleTabs[^1]);
-            Assert.Equal(RibbonTabs.Home, window.Ribbon.SelectedTab);
+            Assert.Equal(RibbonTabs.Process, window.Ribbon.SelectedTab);
 
             doc.SelectedObject = step;
-            Assert.Equal(RibbonTabs.Home, window.Ribbon.SelectedTab);
+            Assert.Equal(RibbonTabs.Process, window.Ribbon.SelectedTab);
             Assert.Contains("Переход", window.Ribbon.VisibleTabs);
             Assert.DoesNotContain("Операция", window.Ribbon.VisibleTabs);
 
@@ -106,7 +106,7 @@ public sealed class MainWindowLayoutTests(WpfApp wpf) : IDisposable
             // Контекстных не осталось — на последнюю обычную.
             doc.SelectedObject = doc.Process;
             Assert.DoesNotContain("Ресурс", window.Ribbon.VisibleTabs);
-            Assert.Equal(RibbonTabs.Home, window.Ribbon.SelectedTab);
+            Assert.Equal(RibbonTabs.Process, window.Ribbon.SelectedTab);
         });
     }
 
@@ -154,23 +154,15 @@ public sealed class MainWindowLayoutTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
-    public void Layout_presets_switch_panels_and_global_search_opens_with_ctrl_k()
+    public void Sidebar_and_bottom_panels_follow_the_mockup_and_global_search_is_in_the_ribbon()
     {
         WithWindow((window, vm, _, sp) =>
         {
-            var layout = sp.GetRequiredService<ShellLayout>();
-            layout.Apply(LayoutPreset.WideEditor);
-            Assert.False(vm.BottomPanelVisible);
-            layout.Apply(LayoutPreset.Review);
-            Assert.True(vm.BottomPanelVisible);
-
             Assert.NotNull(window.SearchBox);
-            var registry = sp.GetRequiredService<RibbonRegistry>();
-            Assert.Equal(System.Windows.Input.Key.K, registry.Find("catalogs.globalSearch")?.Gesture?.Key);
 
             var sidebar = Descendants(window).OfType<Button>()
                 .Select(b => System.Windows.Automation.AutomationProperties.GetAutomationId(b)).Where(id => id.StartsWith("sidebar.")).ToList();
-            Assert.Equal(["sidebar.tree", "sidebar.source", "sidebar.cards", "sidebar.catalogs", "sidebar.search", "sidebar.settings"], sidebar);
+            Assert.Equal(["sidebar.tree", "sidebar.source", "sidebar.cards", "sidebar.catalogs", "sidebar.settings"], sidebar);
 
             var bottom = Descendants(window).OfType<DocumentView>().Single();
             var panelTabs = Descendants(bottom).OfType<TabControl>().Last().Items.Cast<TabItem>().Select(t => ((string)t.Header).Split(' ')[0]).ToList();

@@ -178,9 +178,10 @@ public class StepTextTests : IDisposable
         var shell = new SelectedDocShell(_doc);
         var service = new TextInsertService(shell, _dialogs);
         var ribbon = new TextInsertRibbon(service);
-        var items = ribbon.GetItems().ToList();
-        Assert.Equal(["S", "A", "T", "R", "P", "M"], items.Where(i => i.Gesture is not null).Select(i => i.Gesture!.Key.ToString()));
-        Assert.All(items, i => Assert.Equal(RibbonTabs.Insert, i.Tab));
+        var symbols = Assert.Single(ribbon.GetItems());
+        Assert.Equal(RibbonTabs.ContextStep, symbols.Tab);   // «Переход → Символы ▾»
+        var items = symbols.MenuItems!.ToList();
+        Assert.Equal(["S", "R", "P", "T", "A", "M"], items.Where(i => i.Gesture is not null).Select(i => i.Gesture!.Key.ToString()));
 
         Assert.False(service.CanInsert());     // выбран корень
         var step = AddStep();
@@ -189,7 +190,7 @@ public class StepTextTests : IDisposable
         _dialogs.OnCreate = (k, c) => InlineObjectDialogs.NewObject(k, c);
         items.Single(i => i.Label == "Маркер").Command.Execute(null);
         Assert.Equal("Точить (1)", step.Text.ToPlain());
-        items.Single(i => i.Label == "Спецсимвол").Command.Execute(null);
+        items.Single(i => i.Label == "Символ…").Command.Execute(null);
         Assert.Equal("Точить (1)⌀", step.Text.ToPlain());
     }
 

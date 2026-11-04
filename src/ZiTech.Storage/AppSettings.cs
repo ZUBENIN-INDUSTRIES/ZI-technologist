@@ -45,6 +45,8 @@ public sealed class AppSettings
 
     // ── Состояние окна ──
     public WindowLayout Layout { get; set; } = new();
+    /// <summary>Показывать «Подсказочный маршрут» внизу окна документа (Сервис → Вид).</summary>
+    public bool ShowWorkflowGuide { get; set; } = true;
     public List<RecentItem> RecentFiles { get; set; } = [];
     /// <summary>Документы, открытые при выходе (для «Восстанавливать открытые документы»).</summary>
     public List<string> OpenDocuments { get; set; } = [];
@@ -96,13 +98,13 @@ public sealed class AppSettings
     }
 }
 
-/// <summary>Размеры и видимость панелей главного окна.</summary>
+/// <summary>Размеры и видимость панелей главного окна. Умолчания — первый запуск (дерево 380, правая панель скрыта).</summary>
 public sealed class WindowLayout
 {
-    public double NavigatorWidth { get; set; } = 300;
+    public double NavigatorWidth { get; set; } = 380;
     public double RightPanelWidth { get; set; } = 380;
     public double BottomPanelHeight { get; set; } = 180;
-    public bool RightPanelVisible { get; set; } = true;
+    public bool RightPanelVisible { get; set; }
     public bool BottomPanelVisible { get; set; } = true;
     public bool Maximized { get; set; }
     public double Width { get; set; } = 1400;

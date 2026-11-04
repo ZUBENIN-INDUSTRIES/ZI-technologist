@@ -23,6 +23,7 @@ public sealed class RibbonBar : Grid
     public const double BodyHeight = 92;
 
     private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 8, 0) };
+    private readonly ContentControl _trailing = new() { Focusable = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 2, 8, 2) };
     private readonly ContentControl _body = new() { Focusable = false };
     private readonly List<Page> _pages = [];
     private Page? _lastRegular;
@@ -33,7 +34,12 @@ public sealed class RibbonBar : Grid
     {
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        Children.Add(_tabs);
+        // Строка вкладок: вкладки слева, справа — поле поиска по справочникам (Ctrl+K), см. TrailingContent.
+        var tabRow = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(_trailing, Dock.Right);
+        tabRow.Children.Add(_trailing);
+        tabRow.Children.Add(_tabs);
+        Children.Add(tabRow);
         var bodyBorder = new Border
         {
             Padding = new Thickness(8, 4, 8, 2),
@@ -53,13 +59,20 @@ public sealed class RibbonBar : Grid
         SetContext(null);
     }
 
+    /// <summary>Содержимое справа в строке вкладок (поле «Поиск по справочникам» Ctrl+K).</summary>
+    public object? TrailingContent
+    {
+        get => _trailing.Content;
+        set => _trailing.Content = value;
+    }
+
     /// <summary>Заголовки видимых вкладок по порядку.</summary>
     public IReadOnlyList<string> VisibleTabs => _pages.Where(p => p.Header.Visibility == Visibility.Visible).Select(p => p.Title).ToList();
 
     /// <summary>Заголовок выбранной вкладки.</summary>
     public string? SelectedTab => _pages.FirstOrDefault(p => p.Header.IsChecked == true)?.Title;
 
-    /// <summary>Показать вкладку по имени (например <see cref="RibbonTabs.Home"/>).</summary>
+    /// <summary>Показать вкладку по имени (например <see cref="RibbonTabs.Process"/>).</summary>
     public void Select(string tabName)
     {
         foreach (var p in _pages)
@@ -95,10 +108,8 @@ public sealed class RibbonBar : Grid
 
     private static readonly Dictionary<string, string> TabHintKeys = new()
     {
-        [RibbonTabs.File] = "ribbon.tab.file", [RibbonTabs.Home] = "ribbon.tab.home", [RibbonTabs.Process] = "ribbon.tab.process",
-        [RibbonTabs.Insert] = "ribbon.tab.insert", [RibbonTabs.Catalogs] = "ribbon.tab.catalogs", [RibbonTabs.Calculations] = "ribbon.tab.calc",
-        [RibbonTabs.Documents] = "ribbon.tab.documents", [RibbonTabs.Kompas] = "ribbon.tab.kompas", [RibbonTabs.Service] = "ribbon.tab.service",
-        [RibbonTabs.Help] = "ribbon.tab.help",
+        [RibbonTabs.File] = "ribbon.tab.file", [RibbonTabs.Process] = "ribbon.tab.process", [RibbonTabs.Cards] = "ribbon.tab.cards",
+        [RibbonTabs.Kompas] = "ribbon.tab.kompas", [RibbonTabs.Service] = "ribbon.tab.service",
     };
 
     private void AddPage(string title, IReadOnlyList<RibbonGroupModel> groups, RibbonContextTab? context)
@@ -185,6 +196,7 @@ public sealed class RibbonBar : Grid
 
     private static FrameworkElement BuildButton(RibbonItem item, bool large)
     {
+        if (item.IsToggle) return BuildToggle(item);
         var style = (Style)Application.Current.FindResource("ZsRibbonButton");
         var icon = new SymbolIcon { Symbol = item.Icon, FontSize = large ? 24 : 16 };
         icon.SetResourceReference(SymbolIcon.ForegroundProperty, "Zs.Accent");
@@ -195,6 +207,7 @@ public sealed class RibbonBar : Grid
             TextAlignment = TextAlignment.Center,
             TextWrapping = TextWrapping.NoWrap,
         };
+        if (item.MenuOnly) text.Text = item.Label + " ▾";
         object content;
         if (large)
         {
@@ -218,7 +231,7 @@ public sealed class RibbonBar : Grid
         var button = new Button
         {
             Content = content,
-            Command = item.Command,
+            Command = item.MenuOnly ? null : item.Command,
             Style = style,
             MinHeight = large ? 60 : 20,
             Padding = large ? new Thickness(8, 4, 8, 4) : new Thickness(6, 1, 8, 1),
@@ -230,6 +243,12 @@ public sealed class RibbonBar : Grid
         Hint.SetShortcut(button, item.GestureText);
         AutomationProperties.SetName(button, item.Label);
         if (!large) button.HorizontalAlignment = HorizontalAlignment.Left;
+        if (item.MenuOnly)
+        {
+            // Вся кнопка — меню («Символы ▾»): пункты со своими клавишами
+            button.Click += (_, _) => OpenMenu(button, item);
+            return button;
+        }
         if (item.MenuItems is not { Count: > 0 } && item.DynamicMenu is null) return button;
 
         // Кнопка с меню «▾»: основное действие + стрелка со списком
@@ -243,28 +262,112 @@ public sealed class RibbonBar : Grid
         };
         Hint.SetKey(arrow, "ribbon.more");
         AutomationProperties.SetName(arrow, item.Label + ": ещё");
-        arrow.Click += (_, _) =>
-        {
-            // Меню собирается при открытии: «Добавить операцию» начинается с советов по текущей операции.
-            var menu = new ContextMenu { PlacementTarget = arrow, Placement = PlacementMode.Bottom };
-            foreach (var m in item.DynamicMenu?.Invoke() ?? item.MenuItems ?? [])
-            {
-                var entry = new MenuItem
-                {
-                    Header = m.Label,
-                    Command = m.Command,
-                    InputGestureText = m.GestureText ?? "",
-                    Icon = new SymbolIcon { Symbol = m.Icon, FontSize = 16 },
-                };
-                Hint.SetKey(entry, m.HintKey);
-                Hint.SetShortcut(entry, m.GestureText);
-                menu.Items.Add(entry);
-            }
-            menu.IsOpen = true;
-        };
+        arrow.Click += (_, _) => OpenMenu(arrow, item);
         var split = new StackPanel { Orientation = Orientation.Horizontal };
         split.Children.Add(button);
         split.Children.Add(arrow);
         return split;
+    }
+
+    /// <summary>Меню «▾» кнопки; собирается при открытии: «Добавить операцию» начинается с советов по текущей операции.</summary>
+    private static void OpenMenu(FrameworkElement target, RibbonItem item)
+    {
+        var menu = new ContextMenu { PlacementTarget = target, Placement = PlacementMode.Bottom };
+        foreach (var m in item.DynamicMenu?.Invoke() ?? item.MenuItems ?? [])
+        {
+            var entry = new MenuItem
+            {
+                Header = m.Label,
+                Command = m.Command,
+                InputGestureText = m.GestureText ?? "",
+                Icon = new SymbolIcon { Symbol = m.Icon, FontSize = 16 },
+            };
+            Hint.SetKey(entry, m.HintKey);
+            Hint.SetShortcut(entry, m.GestureText);
+            menu.Items.Add(entry);
+        }
+        menu.IsOpen = true;
+    }
+
+    /// <summary>
+    /// Тумблер (Сервис → Вид): мелкая кнопка «переключатель + подпись». Состояние берётся из <see cref="RibbonItem.IsChecked"/>
+    /// после нажатия и при каждой перепроверке команд (её вызывает и смена панели кнопкой строки состояния).
+    /// </summary>
+    private static FrameworkElement BuildToggle(RibbonItem item)
+    {
+        var track = new Border { Width = 28, Height = 16, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 8, 0) };
+        var knob = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 2, 0) };
+        track.Child = knob;
+        var text = new TextBlock { Text = item.Label, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        var content = new StackPanel { Orientation = Orientation.Horizontal };
+        content.Children.Add(track);
+        content.Children.Add(text);
+        var button = new Button
+        {
+            Content = content,
+            Command = item.Command,
+            Style = (Style)Application.Current.FindResource("ZsRibbonButton"),
+            MinHeight = 20,
+            Padding = new Thickness(6, 1, 8, 1),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            HorizontalContentAlignment = HorizontalAlignment.Left,
+        };
+        Hint.SetKey(button, item.HintKey);
+        AutomationProperties.SetName(button, item.Label);
+        AutomationProperties.SetAutomationId(button, item.Id);
+
+        void Sync()
+        {
+            var on = item.IsChecked?.Invoke() == true;
+            knob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            track.SetResourceReference(Border.BackgroundProperty, on ? "Zs.Accent" : "Zs.Input");
+            track.SetResourceReference(Border.BorderBrushProperty, on ? "Zs.Accent" : "Zs.Border");
+            knob.SetResourceReference(Border.BackgroundProperty, on ? "Zs.OnAccent" : "Zs.Muted");
+            AutomationProperties.SetItemStatus(button, on ? "Включено" : "Выключено");
+        }
+        EventHandler requery = (_, _) => Sync();
+        button.Tag = requery;   // RequerySuggested держит обработчик слабо — храним его на кнопке
+        System.Windows.Input.CommandManager.RequerySuggested += requery;
+        button.Click += (_, _) => Sync();
+        Sync();
+        return button;
+    }
+
+    /// <summary>
+    /// Панель быстрого доступа (заголовок окна, как у Inventor): иконки 16 без подписей; черта между кнопками,
+    /// чей <see cref="RibbonItem.QuickAccess"/> отличается больше чем на 1. AutomationId — <c>qat.Id</c>.
+    /// </summary>
+    public static Panel BuildQuickAccess(IReadOnlyList<RibbonItem> items)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(panel, true);
+        AutomationProperties.SetName(panel, "Панель быстрого доступа");
+        int? previous = null;
+        foreach (var item in items)
+        {
+            if (previous is { } p && item.QuickAccess - p > 1)
+            {
+                var line = new Border { Width = 1, Height = 16, Margin = new Thickness(4, 0, 4, 0) };
+                line.SetResourceReference(Border.BackgroundProperty, "Zs.Border");
+                panel.Children.Add(line);
+            }
+            previous = item.QuickAccess;
+            var button = new Button
+            {
+                Content = new SymbolIcon { Symbol = item.Icon, FontSize = 16 },
+                Command = item.Command,
+                Style = (Style)Application.Current.FindResource("ZsIconButton"),
+                Width = 28,
+                Height = 26,
+                Margin = new Thickness(1, 0, 1, 0),
+            };
+            System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(button, true);
+            Hint.SetKey(button, item.HintKey);
+            Hint.SetShortcut(button, item.GestureText);
+            AutomationProperties.SetName(button, item.Label);
+            AutomationProperties.SetAutomationId(button, "qat." + item.Id);
+            panel.Children.Add(button);
+        }
+        return panel;
     }
 }

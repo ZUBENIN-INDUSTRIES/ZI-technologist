@@ -34,7 +34,8 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
         services.AddCalcUi();
         using var sp = services.BuildServiceProvider();
         var tabs = ProviderSet.EditorTabs(sp.GetServices<IEditorTabProvider>(), op);
-        Assert.Equal(["attributes", "operation.resources"], tabs.Take(2).Select(t => t.Id));
+        Assert.Equal("attributes", tabs[0].Id);
+        Assert.DoesNotContain(tabs, t => t.Id == "operation.resources");      // вкладки «Ресурсы» нет — всё в карточке операции
 
         wpf.Run(() =>
         {
@@ -49,11 +50,6 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
                 Assert.Equal("рез", view.Editor("tooling.name")!.Text);
             }
             finally { host.Close(); (view.DataContext as IDisposable)?.Dispose(); }
-
-            var resources = tabs[1].Create(new EditorContext(_doc, op, new FakeShellStub()));
-            var vm = Assert.IsType<OperationResourcesViewModel>(resources.DataContext);
-            Assert.Equal("ст", vm.EquipmentList.Cards.Single().Title);
-            vm.Dispose();
         });
     }
 
@@ -92,10 +88,10 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
 
             RibbonItem Item(string tab, string id) =>
                 ribbon.Single(t => t.Name == tab).Groups.SelectMany(g => g.Items).Single(i => i.Id == id);
-            Item(RibbonTabs.Calculations, "calc.modes");
-            Item(RibbonTabs.Calculations, "calc.norm");
-            Item(RibbonTabs.Help, "help.about");
-            var preview = Item(RibbonTabs.Documents, "documents.preview");
+            Item(RibbonTabs.Process, "calc.blank");
+            Item(RibbonTabs.Process, "process.recalcAll");
+            Item(RibbonTabs.Service, "help.about");
+            var preview = Item(RibbonTabs.Cards, "documents.preview");
             Assert.Equal(System.Windows.Input.Key.F5, preview.Gesture?.Key);
             Assert.DoesNotContain(ribbon.SelectMany(t => t.Groups).SelectMany(g => g.Items), i => i.Label.Contains("Timeline"));
         }
@@ -122,7 +118,7 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
                 Assert.Equal(["context.operation", "context.step", "context.resource", "context.material"],
                     RibbonModel.ContextTabs(sp.GetServices<IRibbonContextContributor>()).Select(t => t.Id));
                 Assert.Equal(4, RibbonModel.BuildContext(sp.GetServices<IRibbonContributor>(), RibbonModel.ContextTabs(sp.GetServices<IRibbonContextContributor>())).Count);
-                Assert.Equal(6, sp.GetServices<ISidebarItemProvider>().Select(p => p.Id).Distinct().Count());
+                Assert.Equal(5, sp.GetServices<ISidebarItemProvider>().Select(p => p.Id).Distinct().Count());
                 Assert.NotNull(sp.GetService<IGlobalSearch>());
             });
         }
@@ -150,7 +146,8 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
                     host.UpdateLayout();
                     var labels = Descendants(home).OfType<System.Windows.Controls.ContentControl>().Select(c => c.Content as string ?? "")
                         .Concat(Descendants(home).OfType<System.Windows.Controls.TextBlock>().Select(t => t.Text)).ToList();
-                    Assert.Contains("Открыть", labels);
+                    Assert.DoesNotContain("Открыть", labels);   // «Создать/Открыть» — только в панели быстрого доступа (история 13a)
+                    Assert.Contains("Последние технологические процессы", labels);
                     Assert.DoesNotContain(labels, l => l.Contains("Timeline", StringComparison.OrdinalIgnoreCase));
                 }
                 finally { host.Close(); }

@@ -81,13 +81,13 @@ public sealed class HintCoverageTests(WpfApp wpf) : IDisposable
                 }
 
                 // служебные вкладки: настройки, справочники, поиск и замена (окно не модальное), нумерация
-                var registry = sp.GetRequiredService<RibbonRegistry>();
-                foreach (var id in new[] { "service.settings", "catalogs.open" })
+                var sidebar = sp.GetServices<ISidebarItemProvider>().ToList();
+                foreach (var id in new[] { "sidebar.settings", "sidebar.catalogs" })
                 {
-                    Assert.True(registry.Execute(id), id);
+                    sidebar.Last(s => s.Id == id).Activate(sp.GetRequiredService<IShell>());
                     window.UpdateLayout();
                     WpfApp.PumpUntil(() => false, TimeSpan.FromMilliseconds(150));
-                    var expected = id == "service.settings" ? "settings.save" : "catalogs.addItem";
+                    var expected = id == "sidebar.settings" ? "settings.save" : "catalogs.addItem";
                     Assert.Contains(HintAudit.Walk(window), o => Hint.GetKey(o) == expected);   // вкладка открылась и обойдена
                     var found = new SortedSet<string>(StringComparer.Ordinal);
                     HintAudit.VisitTabs(window, found);

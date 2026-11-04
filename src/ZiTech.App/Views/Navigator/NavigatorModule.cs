@@ -15,7 +15,8 @@ public static class NavigatorModule
         services.AddSingleton<NodeClipboard>(_ => new NodeClipboard());
         services.AddSingleton<INavigatorProvider, ProcessNavigatorProvider>();
         services.AddSingleton<IRibbonContributor, ProcessRibbonContributor>();
-        services.AddSingleton<IEditorTabProvider, OperationResourcesTabProvider>();
+        // Вкладки «Ресурсы» операции больше нет: станок, исполнитель и оснастка — в карточке операции.
+        services.AddSingleton<IEditorTabProvider>(_ => new ZiTech.App.Views.Attributes.RetiredTab("operation.resources"));
         services.AddSingleton<IEditorTabProvider>(_ => NodeTextTabProvider.ForStep());
         services.AddSingleton<IEditorTabProvider>(_ => NodeTextTabProvider.ForComment());
         services.AddSingleton<IEditorTabProvider>(_ => NodeTextTabProvider.ForInstruction());

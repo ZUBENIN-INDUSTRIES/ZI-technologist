@@ -138,4 +138,61 @@ public class CalcOpsTests
         h.Undo();
         Assert.Equal(5, norm.TshtManual);
     }
+
+    private static Step Turning(params (string Key, double Value)[] values)
+    {
+        var step = new Step { Number = "1" };
+        step.Mode.Kind = ModeKinds.Turning;
+        foreach (var (k, v) in values) CuttingCalculator.Set(step.Mode, k, v);
+        return step;
+    }
+
+    [Fact]
+    public void Recalculate_all_fills_modes_and_norms_in_one_undo_step_and_lists_skipped_steps()
+    {
+        var p = TechProcess.CreateNew();
+        // D = 50, V = 100 → n = 1000·100/(π·50) ≈ 637; Sм = 0,2·637 = 127,4; То = (100 + 3)·1 / 127,4 ≈ 0,808
+        var full = Turning((ModeKeys.D, 50), (ModeKeys.V, 100), (ModeKeys.So, 0.2), (ModeKeys.L, 100), (ModeKeys.L1, 3), (ModeKeys.I, 1));
+        var empty = Turning((ModeKeys.D, 50));
+        empty.Number = "2";
+        var plain = new Step { Number = "3" };   // без режима — не механообработка, не пропуск
+        var op = new Operation { Number = "010", Name = "Токарная", Children = [full, empty, plain],
+            Equipment = [new Equipment { Model = "16К20", MaxSpindleRpm = 500 }] };   // n = 637 > nmax = 500
+        p.Children.Add(op);
+        var h = new EditHistory(p);
+
+        var (command, skipped, warnings) = CalcOps.RecalculateAll(p);
+        h.Execute(command!);
+
+        Assert.Equal(637, CuttingCalculator.Get(full.Mode, ModeKeys.N));
+        Assert.Equal(0.808, CuttingCalculator.Get(full.Mode, ModeKeys.To));
+        Assert.Equal(0.808, NormCalculator.Compute(full).To, 3);
+        Assert.Equal(0.808, NormCalculator.Compute(p, op).Tsht, 3);
+        Assert.Contains("n=637", full.Mode.ModeLine);
+        var line = Assert.Single(skipped);
+        Assert.Contains("010", line);
+        Assert.Contains("2", line);
+        var warning = Assert.Single(warnings);                 // паспорт станка — в «Сообщения» вместе с пропущенными
+        Assert.Contains("010", warning);
+        Assert.Contains("nmax = 500", warning);
+
+        h.Undo();
+        Assert.Null(CuttingCalculator.Get(full.Mode, ModeKeys.To));
+        Assert.Null(CuttingCalculator.Get(full.Mode, ModeKeys.N));
+        Assert.Equal(0, NormCalculator.Compute(p, op).Tsht);
+        Assert.False(h.CanUndo);
+    }
+
+    [Fact]
+    public void Recalculate_all_without_changes_returns_no_command()
+    {
+        var p = TechProcess.CreateNew();
+        p.Children.Add(new Operation { Number = "005", Name = "Заготовительная", Children = [new Step()] });
+
+        var (command, skipped, warnings) = CalcOps.RecalculateAll(p);
+
+        Assert.Null(command);
+        Assert.Empty(skipped);
+        Assert.Empty(warnings);
+    }
 }

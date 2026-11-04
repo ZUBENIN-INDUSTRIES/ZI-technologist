@@ -27,21 +27,23 @@
         <!-- Заголовок окна -->
         <ui:TitleBar x:Name="TitleBar" Grid.Row="0" Height="32">
             <ui:TitleBar.Header>
+                <!-- Логотип, панель быстрого доступа (как у Inventor), имя файла; полный путь — в подсказке -->
                 <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
-                    <Border Width="16" Height="16" CornerRadius="4" Background="{DynamicResource Zs.Accent}" Margin="0,0,10,0"/>
-                    <TextBlock Text="{Binding WindowTitle}" FontSize="12" Foreground="{DynamicResource Zs.TextSecondary}" VerticalAlignment="Center"/>
+                    <Border Width="16" Height="16" CornerRadius="4" Background="{DynamicResource Zs.Accent}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <ContentControl x:Name="QuickAccessHost" Focusable="False" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock x:Name="TitleText" Text="{Binding WindowTitle}" ToolTip="{Binding WindowTitleToolTip}" ToolTipService.ShowOnDisabled="True"
+                               FontSize="12" Foreground="{DynamicResource Zs.TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
             </ui:TitleBar.Header>
         </ui:TitleBar>
 
-        <!-- Лента (собирается из IRibbonContributor и IRibbonContextContributor) -->
+        <!-- Лента (собирается из IRibbonContributor и IRibbonContextContributor); справа в строке вкладок — поиск Ctrl+K -->
         <ContentControl x:Name="RibbonHost" Grid.Row="1" Focusable="False"/>
 
-        <!-- Вкладки документов + «Компоновка» + поиск по справочникам Ctrl+K -->
+        <!-- Вкладки документов -->
         <Grid Grid.Row="2" Height="38" Margin="8,0,8,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <ListBox x:Name="DocTabs" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
@@ -86,14 +88,9 @@
                     </DataTemplate>
                 </ListBox.Resources>
             </ListBox>
-            <Button hint:Hint.Key="tab.new" Grid.Column="1" Style="{StaticResource ZsIconButton}" Width="30" Height="30" Click="Plus_Click" VerticalAlignment="Center" Margin="4,0,12,0">
+            <Button hint:Hint.Key="tab.new" Grid.Column="1" Style="{StaticResource ZsIconButton}" Width="30" Height="30" Click="Plus_Click" VerticalAlignment="Center" Margin="4,0,0,0">
                 <ui:SymbolIcon Symbol="Add24" FontSize="16"/>
             </Button>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Компоновка:" FontSize="12" Foreground="{DynamicResource Zs.Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                <Button hint:Hint.Key="layout.preset" x:Name="LayoutButton" Padding="10,3" FontSize="12" Click="LayoutButton_Click" Margin="0,0,8,0"/>
-                <ContentControl x:Name="SearchHost" Focusable="False"/>
-            </StackPanel>
         </Grid>
 
         <!-- Рабочая зона: боковая панель 44 px | содержимое активной вкладки -->

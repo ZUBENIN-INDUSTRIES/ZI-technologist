@@ -11,7 +11,7 @@ namespace ZiTech.App;
 
 /// <summary>
 /// Текст перехода (таск 03): редактор с объектами для перехода, комментария и ТИ, вкладка «Параметры»,
-/// диалоги объектов и лента «Вставка» (Alt+S/R/T/A/M/P). Подключение: <c>services.AddStepText()</c> после навигатора.
+/// диалоги объектов и «Переход → Символы ▾» (Alt+S/R/T/A/M/P). Подключение: <c>services.AddStepText()</c> после навигатора.
 /// </summary>
 public static class StepTextModule
 {
@@ -32,31 +32,42 @@ public static class StepTextModule
     }
 }
 
-/// <summary>Лента «Вставка»: объекты текста в позицию курсора (или в конец текста выбранного узла).</summary>
+/// <summary>
+/// Контекстная «Переход → Символы ▾»: объекты текста в позицию курсора (или в конец текста выбранного узла).
+/// Клавиши Alt+S/R/T/A/M/P работают во всём окне — и в тексте комментария и ТИ.
+/// </summary>
 public sealed class TextInsertRibbon(TextInsertService service) : IRibbonContributor
 {
     private ShellCommand Cmd(InlineKind kind) => new(() => service.Insert(kind), service.CanInsert);
 
     public IEnumerable<RibbonItem> GetItems()
     {
-        const string tab = RibbonTabs.Insert;
-        RibbonItem Item(string group, string label, SymbolRegular icon, InlineKind kind, int order, string tip, Key? key, bool large = true) =>
-            new(tab, group, label, icon, Cmd(kind))
+        const string tab = RibbonTabs.ContextStep;
+        RibbonItem Item(string label, SymbolRegular icon, InlineKind kind, string tip, Key? key) =>
+            new(tab, "Текст", label, icon, Cmd(kind))
             {
                 Id = "insert." + kind.ToString().ToLowerInvariant(),
-                Order = order,
                 ToolTip = tip,
                 Gesture = key is { } k ? new KeyGesture(k, ModifierKeys.Alt) : null,
-                Large = large,
             };
 
-        yield return Item("Размеры", "Размер", SymbolRegular.Ruler24, InlineKind.Dimension, 0, "Линейный размер с квалитетом и отклонениями по ГОСТ 25346/25347", Key.S);
-        yield return Item("Размеры", "Угол", SymbolRegular.Triangle24, InlineKind.Angle, 1, "Угловой размер", Key.A);
-        yield return Item("Размеры", "Резьба", SymbolRegular.ArrowRotateClockwise24, InlineKind.Thread, 2, "Резьба (метрическая по ГОСТ 8724 и др.)", Key.T);
-        yield return Item("Поверхность", "Шероховатость", SymbolRegular.LineStyle24, InlineKind.Roughness, 10, "Шероховатость поверхности (ГОСТ 2789)", Key.R);
-        yield return Item("Поверхность", "Допуск формы", SymbolRegular.SquareHint24, InlineKind.FormTolerance, 11, "Допуск формы и расположения (ГОСТ 2.308)", Key.P);
-        yield return Item("Прочее", "Маркер", SymbolRegular.NumberSymbolSquare24, InlineKind.Marker, 20, "Маркер — номер поверхности на эскизе «(N)»", Key.M, large: false);
-        yield return Item("Прочее", "Величина", SymbolRegular.Scales24, InlineKind.Quantity, 21, "Измеряемая величина: значение и единица", null, large: false);
-        yield return Item("Прочее", "Спецсимвол", SymbolRegular.MathSymbols24, InlineKind.Symbol, 22, "Таблица символов (⌀ ± ° × ≤ ≥ …) с избранным", null, large: false);
+        yield return new RibbonItem(tab, "Текст", "Символы", SymbolRegular.MathSymbols24, new ShellCommand(() => { }, service.CanInsert))
+        {
+            Id = "context.step.symbols",
+            Order = 10,
+            MenuOnly = true,
+            ToolTip = "Вставить в текст перехода размер, шероховатость, допуск, резьбу, угол, символ…",
+            MenuItems =
+            [
+                Item("Размер", SymbolRegular.Ruler24, InlineKind.Dimension, "Линейный размер с квалитетом и отклонениями по ГОСТ 25346/25347", Key.S),
+                Item("Шероховатость", SymbolRegular.LineStyle24, InlineKind.Roughness, "Шероховатость поверхности (ГОСТ 2789)", Key.R),
+                Item("Допуск формы", SymbolRegular.SquareHint24, InlineKind.FormTolerance, "Допуск формы и расположения (ГОСТ 2.308)", Key.P),
+                Item("Резьба", SymbolRegular.ArrowRotateClockwise24, InlineKind.Thread, "Резьба (метрическая по ГОСТ 8724 и др.)", Key.T),
+                Item("Угол", SymbolRegular.Triangle24, InlineKind.Angle, "Угловой размер", Key.A),
+                Item("Символ…", SymbolRegular.MathSymbols24, InlineKind.Symbol, "Таблица символов (⌀ ± ° × ≤ ≥ …) с избранным", null),
+                Item("Маркер", SymbolRegular.NumberSymbolSquare24, InlineKind.Marker, "Маркер — номер поверхности на эскизе «(N)»", Key.M),
+                Item("Величина", SymbolRegular.Scales24, InlineKind.Quantity, "Измеряемая величина: значение и единица", null),
+            ],
+        };
     }
 }

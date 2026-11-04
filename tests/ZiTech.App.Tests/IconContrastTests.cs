@@ -107,7 +107,7 @@ public sealed class IconContrastTests(WpfApp wpf) : IDisposable
                 }
 
                 // Лента: обычная вкладка с меню «▾», затем контекстная вкладка выбранной операции.
-                window.Ribbon.Select(RibbonTabs.Home);
+                window.Ribbon.Select(RibbonTabs.Service);
                 window.UpdateLayout();
                 var arrow = Descendants(window).OfType<Button>().First(b => ZiTech.App.UI.Hints.Hint.GetKey(b) == "ribbon.more" && b.IsVisible);
                 arrow.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));

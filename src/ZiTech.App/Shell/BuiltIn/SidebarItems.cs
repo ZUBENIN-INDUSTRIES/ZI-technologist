@@ -12,10 +12,13 @@ public sealed class SidebarItem(string id, string title, SymbolRegular icon, int
     public void Activate(IShell shell) => activate(shell);
 }
 
-/// <summary>Встроенные разделы боковой панели (44 px слева): Дерево ТП, Исходные данные, Комплект карт, Справочники, Поиск, Настройки.</summary>
+/// <summary>
+/// Встроенные разделы боковой панели (44 px слева): Дерево ТП, Исходные данные, Комплект карт. «Справочники» (Order 30)
+/// и «Настройки» (Order 100, внизу) кладут их модули — на ленте этих команд нет. Поиска по справочникам здесь нет: поле Ctrl+K в ленте.
+/// </summary>
 public static class SidebarItems
 {
-    public static IEnumerable<ISidebarItemProvider> Create(ShellLayout layout, RibbonRegistry registry, IGlobalSearch? search) =>
+    public static IEnumerable<ISidebarItemProvider> Create(ShellLayout layout) =>
     [
         new SidebarItem("sidebar.tree", "Дерево ТП", SymbolRegular.TextBulletListTree24, 0, shell =>
         {
@@ -24,9 +27,6 @@ public static class SidebarItems
         }),
         new SidebarItem("sidebar.source", "Исходные данные", SymbolRegular.DocumentData24, 10, shell => OpenRootTab(shell, "Исходные данные")),
         new SidebarItem("sidebar.cards", "Комплект карт", SymbolRegular.DocumentMultiple24, 20, shell => OpenRootTab(shell, "Комплект карт")),
-        new SidebarItem("sidebar.catalogs", "Справочники", SymbolRegular.Library24, 30, _ => registry.Execute("catalogs.open")),
-        new SidebarItem("sidebar.search", "Поиск по справочникам (Ctrl+K)", SymbolRegular.Search24, 40, shell => search?.Open(shell)),
-        new SidebarItem("sidebar.settings", "Настройки", SymbolRegular.Settings24, 100, _ => registry.Execute("service.settings")),
     ];
 
     /// <summary>Выбрать корень ТП и открыть его вкладку редактора с заголовком <paramref name="header"/>.</summary>

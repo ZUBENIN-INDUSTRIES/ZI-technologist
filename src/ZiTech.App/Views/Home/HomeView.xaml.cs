@@ -5,7 +5,7 @@ using ZiTech.Storage;
 
 namespace ZiTech.App.Views.Home;
 
-/// <summary>Стартовая вкладка «Домой»: Создать, Открыть, последние ТП и папки.</summary>
+/// <summary>Стартовая вкладка «Домой»: последние ТП и папки (Создать/Открыть — в панели быстрого доступа).</summary>
 public partial class HomeView : UserControl
 {
     private readonly MainViewModel _shell;
@@ -19,10 +19,6 @@ public partial class HomeView : UserControl
         InitializeComponent();
         DataContext = shell.Home;
     }
-
-    private void New_Click(object sender, RoutedEventArgs e) => _shell.NewDocument();
-
-    private void Open_Click(object sender, RoutedEventArgs e) => _shell.OpenWithDialog();
 
     private void Tile_Click(object sender, RoutedEventArgs e)
     {
