@@ -5,6 +5,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:vm="clr-namespace:ZiTech.App.ViewModels"
                  Title="{Binding WindowTitle}"
+                 Icon="pack://application:,,,/ZI-technologist;component/ZI-technologist.ico"
                  Width="1440" Height="900" MinWidth="960" MinHeight="600"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="None"
@@ -29,7 +30,8 @@
             <ui:TitleBar.Header>
                 <!-- Логотип, панель быстрого доступа (как у Inventor), имя файла; полный путь — в подсказке -->
                 <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
-                    <Border Width="16" Height="16" CornerRadius="4" Background="{DynamicResource Zs.Accent}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <Image Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center" AutomationProperties.Name="ZI-технолог"
+                           Source="pack://application:,,,/ZI-technologist;component/ZI-technologist.ico" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <ContentControl x:Name="QuickAccessHost" Focusable="False" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBlock x:Name="TitleText" Text="{Binding WindowTitle}" ToolTip="{Binding WindowTitleToolTip}" ToolTipService.ShowOnDisabled="True"
                                FontSize="12" Foreground="{DynamicResource Zs.TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>

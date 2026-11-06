@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="..\..\installer\ZI-technologist.ico" Link="ZI-technologist.ico" />
     <EmbeddedResource Include="UI\Hints\hints.ru.json" LogicalName="ZiTech.App.hints.ru.json" WithCulture="false" />
     <ProjectReference Include="..\ZiTech.Core\ZiTech.Core.csproj" />
     <ProjectReference Include="..\ZiTech.Storage\ZiTech.Storage.csproj" />
