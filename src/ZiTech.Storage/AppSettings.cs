@@ -105,6 +105,8 @@ public sealed class WindowLayout
     public double RightPanelWidth { get; set; } = 380;
     public double BottomPanelHeight { get; set; } = 180;
     public bool RightPanelVisible { get; set; }
+    /// <summary>Id выбранной вкладки правой панели (<c>sketch.panel</c>, <c>documents.preview</c>); null — «Документация».</summary>
+    public string? RightPanelTab { get; set; }
     public bool BottomPanelVisible { get; set; } = true;
     public bool Maximized { get; set; }
     public double Width { get; set; } = 1400;

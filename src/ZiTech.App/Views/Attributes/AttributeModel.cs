@@ -53,12 +53,3 @@ public interface IAttributeSource
     bool AppliesTo(object? target);
     IReadOnlyList<AttributeGroup> Build(EditorContext ctx);
 }
-
-/// <summary>
-/// Панель справа от карточки в той же вкладке (эскиз операции). Регистрируется в DI; берётся последняя подходящая.
-/// </summary>
-public interface IAttributeSidePanel
-{
-    bool AppliesTo(object target);
-    System.Windows.FrameworkElement Create(EditorContext ctx);
-}

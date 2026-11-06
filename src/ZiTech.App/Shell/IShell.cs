@@ -56,8 +56,11 @@ public interface IShell
     /// </summary>
     void ShowToolTab(string id, string title, Func<FrameworkElement> create);
 
-    /// <summary>Правая панель окна документа («Предпросмотр») развёрнута. У заглушек — всегда свёрнута.</summary>
+    /// <summary>Правая панель окна документа («Эскиз», «Документация») развёрнута. У заглушек — всегда свёрнута.</summary>
     bool RightPanelVisible { get => false; set { } }
+
+    /// <summary>Развернуть правую панель и выбрать её вкладку по Id провайдера (<see cref="IRightPanelProvider.Id"/>).</summary>
+    void ShowRightPanel(string panelId) => RightPanelVisible = true;
 
     /// <summary>Запись в нижнюю панель «Сообщения».</summary>
     void Log(string text, MessageSeverity severity = MessageSeverity.Info);

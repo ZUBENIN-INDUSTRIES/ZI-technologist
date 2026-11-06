@@ -180,12 +180,12 @@ public sealed class PreviewView : Grid, IDisposable
     }
 }
 
-/// <summary>Правая панель «Предпросмотр» (Id <c>documents.preview</c>).</summary>
+/// <summary>Вкладка «Документация» правой панели — предпросмотр карт (Id <c>documents.preview</c>).</summary>
 public sealed class PreviewPanelProvider(AppSettings settings, PreviewHub? hub = null) : IRightPanelProvider
 {
     public const string PanelId = "documents.preview";
     public string Id => PanelId;
-    public string Title => "Предпросмотр";
+    public string Title => "Документация";
     public int Order => 10;
 
     public FrameworkElement Create(PanelContext context)

@@ -97,3 +97,5 @@
 ## Что построили таски
 
 <!-- исполнитель дописывает «выставлено» своего таска сюда -->
+
+- T02: `SketchPanelProvider : IRightPanelProvider` (`sketch.panel`, «Эскиз», Order 5) → `SketchPanelView(doc, shell, platform, kompas, open?, post?)` (`ShownOperation`, `Caption`, `IsNoTarget`, `IsEmptyState`, `Counter`, `Step(int)`, `ViewModel`); `PreviewPanelProvider.Title` = «Документация»; `WindowLayout.RightPanelTab : string?`; `MainViewModel.RightPanelTab` (умолчание `DefaultRightPanelTab` = `documents.preview`); `IShell.ShowRightPanel(string panelId)` (у заглушек — только `RightPanelVisible = true`); `DocumentView.RightPanelTabs` (internal, `TabItem.Tag` = Id). `OperationSketchPanel`, `IAttributeSidePanel`, `AttributeGrid.SidePanel` удалены.

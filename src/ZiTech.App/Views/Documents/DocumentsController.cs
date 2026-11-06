@@ -101,13 +101,13 @@ public sealed class DocumentsRibbon(IShell shell, DocumentsController controller
         };
     }
 
-    /// <summary>Открыть вкладку «Предпросмотр карт» (нет окна — правую панель) и сразу пересобрать листы активного документа.</summary>
+    /// <summary>Открыть вкладку «Предпросмотр карт» (нет окна — правую панель на «Документации») и сразу пересобрать листы активного документа.</summary>
     internal void ShowPreview()
     {
         if (shell.ActiveDocument is not { } doc) return;
         var shown = Application.Current is { } app && app.CheckAccess() && app.MainWindow is MainWindow { IsVisible: true } main && main.ShowsDocument(doc)
                     && EditorTabSelector.SelectInMainWindow(PreviewTabProvider.TabTitle);
-        if (!shown) shell.RightPanelVisible = true;
+        if (!shown) shell.ShowRightPanel(PreviewPanelProvider.PanelId);
         hub.Refresh(doc);
     }
 }

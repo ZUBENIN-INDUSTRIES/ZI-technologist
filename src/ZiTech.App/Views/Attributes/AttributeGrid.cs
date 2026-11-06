@@ -19,7 +19,7 @@ namespace ZiTech.App.Views.Attributes;
 
 /// <summary>
 /// Карточка из разделов «подпись — поле» (или раздел-таблица), сверху поиск атрибута и «Заполнить из справочника»,
-/// справа — необязательная панель (<see cref="SidePanel"/>, эскиз операции). Разделы тянутся по ширине; при ширине
+/// разделы тянутся на всю ширину вкладки; при ширине
 /// ≥ <see cref="WideWidth"/> — две колонки разделов. Заполненный раздел (<see cref="AttributeGroup.IsComplete"/>) на узкой
 /// карточке свёрнут в строку-сводку; клик по заголовку сворачивает и раскрывает, фокус в поле свёрнутого раздела раскрывает его.
 /// Поле — стиль <c>ZsInput</c>, кнопка справочника — внутри поля справа. Значение пишется по потере фокуса или Enter;
@@ -36,10 +36,8 @@ public sealed class AttributeGrid : Control
     private Grid? _columns;
     private StackPanel? _col0, _col1;
     private ScrollViewer? _scroll;
-    private ContentControl? _side;
     private Wpf.Ui.Controls.TextBox? _search;
     private Button? _fill;
-    private FrameworkElement? _sidePanel;
     private IReadOnlyList<AttributeGroup> _data = [];
     private readonly List<RowView> _rows = [];
     private readonly List<CardView> _cards = [];
@@ -76,13 +74,6 @@ public sealed class AttributeGrid : Control
     /// <summary>Документ и объект вкладки — для автодополнения полей (строка ресурса берёт свой объект из <see cref="AttributeRow.Target"/>).</summary>
     public ZiTech.App.ViewModels.DocumentViewModel? Document { get; init; }
     public object? Target { get; init; }
-
-    /// <summary>Панель справа от разделов (эскиз операции); null — нет.</summary>
-    public FrameworkElement? SidePanel
-    {
-        get => _sidePanel;
-        set { _sidePanel = value; if (_side is not null) PlaceSide(); }
-    }
 
     /// <summary>Показывать ли кнопку «Заполнить из справочника».</summary>
     public bool CanFill
@@ -129,7 +120,6 @@ public sealed class AttributeGrid : Control
         _root = GetTemplateChild("PART_Root") as Border;
         if (_root is null) return;
         _root.Child = BuildFrame();
-        PlaceSide();
         Rebuild();
     }
 
@@ -198,10 +188,6 @@ public sealed class AttributeGrid : Control
         bar.Children.Add(_fill);
         dock.Children.Add(bar);
 
-        _side = new ContentControl { Focusable = false, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(16, 0, 0, 0) };
-        DockPanel.SetDock(_side, Dock.Right);
-        dock.Children.Add(_side);
-
         _col0 = new StackPanel();
         _col1 = new StackPanel();
         // Справа — место под полосу прокрутки (она поверх содержимого и не должна закрывать рамку раздела).
@@ -216,13 +202,6 @@ public sealed class AttributeGrid : Control
         _scroll.SizeChanged += (_, _) => UpdateMode();
         dock.Children.Add(_scroll);
         return dock;
-    }
-
-    private void PlaceSide()
-    {
-        if (_side is null) return;
-        _side.Content = _sidePanel;
-        _side.Visibility = _sidePanel is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Rebuild()

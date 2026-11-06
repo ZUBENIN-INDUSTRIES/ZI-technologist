@@ -50,6 +50,8 @@ public sealed class DocumentView : Grid, IDisposable
     private readonly Dictionary<string, TabItem> _persistent = new(StringComparer.Ordinal);
     private readonly Border _banner;
     private Func<FrameworkElement>? _buildRight;
+    private TabControl? _rightTabs;
+    private Type? _editorTargetType;
 
     public DocumentView(DocumentViewModel doc, MainViewModel shell, DocumentViewParts parts)
     {
@@ -108,9 +110,9 @@ public sealed class DocumentView : Grid, IDisposable
             _rightSplitter = Splitter(vertical: true, column: 3);
             _rightSplitter.DragCompleted += (_, _) => { _layout.RightPanelWidth = _rightColumn.ActualWidth; };
             middle.Children.Add(_rightSplitter);
-            var tabs = parts.RightPanels.Select(p => (p.Title, (Func<PanelContext, FrameworkElement>)p.Create)).ToList();
+            var tabs = parts.RightPanels.Select(p => (p.Id, p.Title, (Func<PanelContext, FrameworkElement>)p.Create)).ToList();
             // Правая панель строится при первом показе: скрытая не держит свой предпросмотр и не пересобирает его после каждой правки.
-            _buildRight = () => BuildPanel(tabs, () => shell.RightPanelVisible = false);
+            _buildRight = () => BuildPanel(tabs, () => shell.RightPanelVisible = false, out _rightTabs, remember: true);
             _rightPanel = Area(null, 4, "Zs.Panel", new Thickness(1, 0, 0, 0), new Thickness(10));
             middle.Children.Add(_rightPanel);
         }
@@ -122,12 +124,12 @@ public sealed class DocumentView : Grid, IDisposable
             SetRow(_bottomSplitter, 2);
             _bottomSplitter.DragCompleted += (_, _) => { _layout.BottomPanelHeight = _bottomRow.ActualHeight; };
             Children.Add(_bottomSplitter);
-            var tabs = parts.BottomPanels.Select(p => (p.Title, (Func<PanelContext, FrameworkElement>)p.Create)).ToList();
+            var tabs = parts.BottomPanels.Select(p => (p.Id, p.Title, (Func<PanelContext, FrameworkElement>)p.Create)).ToList();
             var bottom = new Border
             {
                 Padding = new Thickness(10, 2, 10, 4),
                 BorderThickness = new Thickness(0, 1, 0, 0),
-                Child = BuildPanel(tabs, () => shell.BottomPanelVisible = false),
+                Child = BuildPanel(tabs, () => shell.BottomPanelVisible = false, out _, remember: false),
             };
             bottom.SetResourceReference(Border.BackgroundProperty, "Zs.Panel");
             bottom.SetResourceReference(Border.BorderBrushProperty, "Zs.Border");
@@ -147,6 +149,9 @@ public sealed class DocumentView : Grid, IDisposable
 
     /// <summary>Вкладки редактора выбранного объекта (для проверок и <see cref="EditorTabSelector"/>).</summary>
     internal TabControl EditorTabs => _editorTabs;
+
+    /// <summary>Вкладки правой панели («Эскиз», «Документация»); null — панель ещё не показывалась. <see cref="TabItem.Tag"/> — Id провайдера.</summary>
+    internal TabControl? RightPanelTabs => _rightTabs;
 
     /// <summary>Звенья строки пути.</summary>
     internal IReadOnlyList<PathSegment> CurrentPath { get; private set; } = [];
@@ -175,20 +180,33 @@ public sealed class DocumentView : Grid, IDisposable
         return s;
     }
 
-    /// <summary>Вкладки панели + кнопка «Свернуть».</summary>
-    private FrameworkElement BuildPanel(IReadOnlyList<(string Title, Func<PanelContext, FrameworkElement> Create)> providers, Action collapse)
+    /// <summary>
+    /// Вкладки панели + кнопка «Свернуть». <paramref name="remember"/> — выбранная вкладка берётся из
+    /// <see cref="MainViewModel.RightPanelTab"/> и пишется туда при смене (правая панель).
+    /// </summary>
+    private FrameworkElement BuildPanel(IReadOnlyList<(string Id, string Title, Func<PanelContext, FrameworkElement> Create)> providers, Action collapse,
+        out TabControl tabControl, bool remember)
     {
         var grid = new Grid();
         var tabs = new TabControl { Style = (Style)Application.Current.FindResource("ZsPanelTabs") };
-        foreach (var (title, create) in providers)
+        foreach (var (id, title, create) in providers)
         {
-            var item = new TabItem { Header = title };
+            var item = new TabItem { Header = title, Tag = id };
             var view = create(new PanelContext(_doc, _shell, t => item.Header = t));
             item.Content = view;
             _panelViews.Add(view);
             tabs.Items.Add(item);
         }
         tabs.SelectedIndex = 0;
+        if (remember)
+        {
+            SelectPanelTab(tabs, _shell.RightPanelTab);
+            tabs.SelectionChanged += (_, e) =>
+            {
+                if (ReferenceEquals(e.OriginalSource, tabs) && tabs.SelectedItem is TabItem { Tag: string id }) _shell.RightPanelTab = id;
+            };
+        }
+        tabControl = tabs;
         grid.Children.Add(tabs);
         var close = new Button
         {
@@ -203,6 +221,11 @@ public sealed class DocumentView : Grid, IDisposable
         close.Click += (_, _) => collapse();
         grid.Children.Add(close);
         return grid;
+    }
+
+    private static void SelectPanelTab(TabControl tabs, string id)
+    {
+        if (tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Tag as string == id) is { } item) tabs.SelectedItem = item;
     }
 
     private Border BuildBanner()
@@ -310,7 +333,10 @@ public sealed class DocumentView : Grid, IDisposable
     private void RebuildEditor()
     {
         UpdatePath();
-        var selectedHeader = (_editorTabs.SelectedItem as TabItem)?.Header as string;
+        // Вкладка помнится только между объектами одного типа (переход → переход); иначе — первая по OrderFor (у перехода «Текст перехода»).
+        var sameType = _doc.SelectedObject?.GetType() is { } type && type == _editorTargetType;
+        _editorTargetType = _doc.SelectedObject?.GetType();
+        var selectedHeader = sameType ? (_editorTabs.SelectedItem as TabItem)?.Header as string : null;
         foreach (TabItem old in _editorTabs.Items)
             if (!_persistent.ContainsValue(old)) DisposeView(old.Content);
         _editorTabs.Items.Clear();
@@ -347,6 +373,7 @@ public sealed class DocumentView : Grid, IDisposable
     private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(MainViewModel.RightPanelVisible) or nameof(MainViewModel.BottomPanelVisible)) ApplyPanels();
+        else if (e.PropertyName == nameof(MainViewModel.RightPanelTab) && _rightTabs is { } tabs) SelectPanelTab(tabs, _shell.RightPanelTab);
     }
 
     private void OnLayoutChanged(object? sender, EventArgs e) => ApplyPanels();

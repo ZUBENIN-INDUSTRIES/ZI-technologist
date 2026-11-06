@@ -32,15 +32,12 @@ public sealed class AttributesTabProvider : IEditorTabProvider
     private readonly IReadOnlyList<IAttributeSource> _sources;
     private readonly ICatalogPicker? _catalog;
     private readonly IResourceCatalogPicker? _resources;
-    private readonly IReadOnlyList<IAttributeSidePanel> _panels;
 
-    public AttributesTabProvider(IEnumerable<IAttributeSource> sources, IEnumerable<ICatalogPicker> catalogs, IEnumerable<IResourceCatalogPicker> resources,
-        IEnumerable<IAttributeSidePanel>? panels = null)
+    public AttributesTabProvider(IEnumerable<IAttributeSource> sources, IEnumerable<ICatalogPicker> catalogs, IEnumerable<IResourceCatalogPicker> resources)
     {
         _sources = sources.ToList();
         _catalog = catalogs.LastOrDefault();
         _resources = resources.LastOrDefault();
-        _panels = panels?.ToList() ?? [];
     }
 
     public string Id => TabId;
@@ -51,8 +48,6 @@ public sealed class AttributesTabProvider : IEditorTabProvider
     public FrameworkElement Create(EditorContext context)
     {
         var vm = new AttributesViewModel(context, _sources.Where(s => s.AppliesTo(context.Target)).ToList(), _catalog, _resources);
-        // Панель справа в той же вкладке (эскиз операции); освобождается вместе с вкладкой.
-        if (_panels.LastOrDefault(p => p.AppliesTo(context.Target)) is { } panel) vm.SidePanel = panel.Create(context);
         return vm.Grid;
     }
 }
@@ -83,13 +78,6 @@ public sealed class AttributesViewModel : IDisposable
     }
 
     public AttributeGrid Grid { get; }
-
-    /// <summary>Панель справа от карточки (эскиз операции); её DataContext освобождается вместе с вкладкой.</summary>
-    public FrameworkElement? SidePanel
-    {
-        get => Grid.SidePanel;
-        set => Grid.SidePanel = value;
-    }
 
     /// <summary>Строки всех источников; кнопка справочника остаётся, только если справочники подключены.</summary>
     public IReadOnlyList<AttributeGroup> Build() => _sources.SelectMany(s => s.Build(_ctx))
@@ -176,7 +164,6 @@ public sealed class AttributesViewModel : IDisposable
 
     public void Dispose()
     {
-        if (SidePanel is { DataContext: IDisposable side } && !ReferenceEquals(side, this)) side.Dispose();
         _ctx.Document.Changed -= OnChanged;
         _ctx.Document.PropertyChanged -= OnDocPropertyChanged;
     }

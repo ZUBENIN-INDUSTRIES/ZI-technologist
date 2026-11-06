@@ -153,6 +153,106 @@ public sealed class MainWindowLayoutTests(WpfApp wpf) : IDisposable
         });
     }
 
+    private static string? SelectedHeader(TabControl tabs) => (tabs.SelectedItem as TabItem)?.Header as string;
+
+    private static void SelectHeader(TabControl tabs, string header) =>
+        tabs.SelectedItem = tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == header);
+
+    [Fact]
+    public void Step_opens_on_step_text_after_other_objects_and_keeps_tab_from_step_to_step()
+    {
+        WithWindow((window, _, doc, _) =>
+        {
+            var (op, step, machine) = Fill(doc);
+            var step2 = new Step { Number = "2" };
+            doc.Execute(ZiTech.Core.Ops.ResourceOps.Add(op.Children, (ProcessNode)step2));
+            var material = new MaterialRow { Grade = "Сталь 45" };
+            doc.Process.Source.Materials.Add(material);
+            var view = Descendants(window).OfType<DocumentView>().Single();
+
+            // Операция на «Карточке» (она есть и у перехода) → переход открывается на «Текст перехода».
+            doc.SelectedObject = op;
+            Assert.Equal("Карточка", SelectedHeader(view.EditorTabs));
+            doc.SelectedObject = step;
+            Assert.Equal("Текст перехода", SelectedHeader(view.EditorTabs));
+
+            // Переход → переход: выбранная вкладка остаётся.
+            SelectHeader(view.EditorTabs, "Режимы");
+            doc.SelectedObject = step2;
+            Assert.Equal("Режимы", SelectedHeader(view.EditorTabs));
+
+            // ТП, ресурс, материал, операция — на вкладке, которая есть и у перехода, → переход всё равно на «Текст перехода».
+            foreach (var other in new object[] { doc.Process, machine, material, op })
+            {
+                doc.SelectedObject = other;
+                var shared = view.EditorTabs.Items.Cast<TabItem>().Select(t => (string)t.Header).FirstOrDefault(h => h is "Карточка" or "Исходные данные");
+                if (shared is not null) SelectHeader(view.EditorTabs, shared);
+                doc.SelectedObject = step;
+                Assert.Equal("Текст перехода", SelectedHeader(view.EditorTabs));
+            }
+
+            // Явный выбор после пересборки побеждает.
+            doc.SelectedObject = op;
+            doc.SelectedObject = step2;
+            Assert.True(EditorTabSelector.Select(view, "Нормирование"));
+            Assert.Equal("Нормирование", SelectedHeader(view.EditorTabs));
+        });
+    }
+
+    [Fact]
+    public void Right_panel_shows_sketch_and_documentation_remembers_tab_and_f5_opens_documentation()
+    {
+        WithWindow((window, vm, doc, sp) =>
+        {
+            var (op, step, machine) = Fill(doc);
+            var view = Descendants(window).OfType<DocumentView>().Single();
+            Assert.Null(vm.Settings.Layout.RightPanelTab);                     // первый запуск — «Документация»
+            vm.RightPanelVisible = true;
+            window.UpdateLayout();
+            var tabs = Assert.IsType<TabControl>(view.RightPanelTabs);
+            Assert.Equal(["Эскиз", "Документация"], tabs.Items.Cast<TabItem>().Select(t => (string)t.Header));
+            Assert.Equal(["sketch.panel", "documents.preview"], tabs.Items.Cast<TabItem>().Select(t => (string)t.Tag));
+            Assert.Equal("Документация", SelectedHeader(tabs));
+
+            SelectHeader(tabs, "Эскиз");
+            Assert.Equal("sketch.panel", vm.Settings.Layout.RightPanelTab);
+            var sketch = Assert.IsType<ZiTech.App.Views.Sketches.SketchPanelView>(((TabItem)tabs.SelectedItem).Content);
+            doc.SelectedObject = op;
+            Assert.Same(op, sketch.ShownOperation);
+            Assert.Equal("", sketch.Caption);
+            doc.SelectedObject = step;
+            Assert.Same(op, sketch.ShownOperation);
+            Assert.StartsWith("эскиз операции", sketch.Caption);
+            doc.SelectedObject = machine;
+            Assert.True(sketch.IsNoTarget);
+            Assert.Same(sketch, ((TabItem)tabs.SelectedItem).Content);           // вкладка не пересоздаётся
+
+            // F5 без вкладки «Предпросмотр карт» в главном окне — правая панель на «Документации».
+            vm.RightPanelVisible = false;
+            var main = Application.Current.MainWindow;
+            Application.Current.MainWindow = null;                             // окна с вкладкой «Предпросмотр карт» нет
+            try { sp.GetServices<IRibbonContributor>().OfType<ZiTech.App.Views.Documents.DocumentsRibbon>().Single().ShowPreview(); }
+            finally { Application.Current.MainWindow = main; }
+            Assert.True(vm.RightPanelVisible);
+            Assert.Equal("Документация", SelectedHeader(tabs));
+            Assert.Equal("documents.preview", vm.Settings.Layout.RightPanelTab);
+        });
+    }
+
+    [Fact]
+    public void Old_settings_without_right_panel_tab_open_on_documentation()
+    {
+        Directory.CreateDirectory(_dir);
+        var path = Path.Combine(_dir, "old.json");
+        File.WriteAllText(path, """{ "Layout": { "RightPanelVisible": true, "RightPanelWidth": 400 } }""");
+        var settings = ZiTech.Storage.AppSettings.Load(path);
+        Assert.Null(settings.Layout.RightPanelTab);
+        Assert.True(settings.Layout.RightPanelVisible);
+        settings.Layout.RightPanelTab = "sketch.panel";
+        settings.Save();
+        Assert.Equal("sketch.panel", ZiTech.Storage.AppSettings.Load(path).Layout.RightPanelTab);
+    }
+
     [Fact]
     public void Sidebar_and_bottom_panels_follow_the_mockup_and_global_search_is_in_the_ribbon()
     {

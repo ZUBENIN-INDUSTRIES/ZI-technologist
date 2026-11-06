@@ -60,6 +60,28 @@ public sealed partial class MainViewModel : ObservableObject, IShell
         set { _settings.Layout.RightPanelVisible = value; OnPropertyChanged(); ShellCommand.Refresh(); }
     }
 
+    /// <summary>Вкладка правой панели по умолчанию — «Документация» (предпросмотр карт).</summary>
+    public const string DefaultRightPanelTab = "documents.preview";
+
+    /// <summary>Id выбранной вкладки правой панели; помнится в настройках между запусками.</summary>
+    public string RightPanelTab
+    {
+        get => _settings.Layout.RightPanelTab ?? DefaultRightPanelTab;
+        set
+        {
+            if (_settings.Layout.RightPanelTab == value) return;
+            _settings.Layout.RightPanelTab = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Развернуть правую панель на вкладке <paramref name="panelId"/>.</summary>
+    public void ShowRightPanel(string panelId)
+    {
+        RightPanelTab = panelId;
+        RightPanelVisible = true;
+    }
+
     /// <summary>Нижняя панель окна документа развёрнута.</summary>
     public bool BottomPanelVisible
     {
