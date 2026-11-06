@@ -94,11 +94,18 @@ public sealed class AttributeGrid : Control
     /// <summary>Кнопка справочника строки с этим ключом (первая).</summary>
     public Button? CatalogButton(string key) => _rows.FirstOrDefault(r => r.Row.Key == key && r.Pick is not null)?.Pick;
 
-    /// <summary>Поле ввода строки с этим ключом (первое).</summary>
-    public TextBox? Editor(string key) => _rows.FirstOrDefault(r => r.Row.Key == key)?.Box;
+    /// <summary>Поле ввода строки с этим ключом (первое); у строки-списка — null (см. <see cref="Choice"/>).</summary>
+    public TextBox? Editor(string key) => _rows.FirstOrDefault(r => r.Row.Key == key && r.Box is not null)?.Box;
 
-    /// <summary>Поля ввода по порядку строк.</summary>
-    public IReadOnlyList<TextBox> Editors => _rows.Select(r => r.Box).ToList();
+    /// <summary>Выпадающий список строки с этим ключом (первый): строка с <see cref="AttributeRow.Choices"/> или значок вида в таблице.</summary>
+    public ComboBox? Choice(string key) => _rows.FirstOrDefault(r => r.Row.Key == key && r.Combo is not null)?.Combo;
+
+    /// <summary>Расшифровка выбранного пункта для подсказки закрытого списка («РИ — Режущий инструмент»); не выбран — null.</summary>
+    public static string? ChoiceToolTip(ComboBox combo) =>
+        combo.SelectedItem is ComboBoxItem { Content: string label, ToolTip: string title } ? $"{label} — {title}" : null;
+
+    /// <summary>Текстовые поля ввода по порядку строк.</summary>
+    public IReadOnlyList<TextBox> Editors => _rows.Select(r => r.Box).OfType<TextBox>().ToList();
 
     /// <summary>Колонок разделов сейчас: 2 при ширине ≥ <see cref="WideWidth"/>, иначе 1.</summary>
     public int ColumnCount => _wide ? 2 : 1;
@@ -155,8 +162,17 @@ public sealed class AttributeGrid : Control
             foreach (var r in _rows)
             {
                 var value = r.Row.Get() ?? "";
-                if (!r.Box.IsKeyboardFocused && r.Box.Text != value) r.Box.Text = value;
-                r.Box.IsReadOnly = IsReadOnly || r.Row.Set is null;
+                if (r.Combo is { } combo)
+                {
+                    var item = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag as string == value);
+                    if (!ReferenceEquals(combo.SelectedItem, item)) combo.SelectedItem = item;
+                    combo.IsEnabled = !IsReadOnly && r.Row.Set is not null;
+                    UpdateChoiceTip(combo);
+                    continue;
+                }
+                var box = r.Box!;
+                if (!box.IsKeyboardFocused && box.Text != value) box.Text = value;
+                box.IsReadOnly = IsReadOnly || r.Row.Set is null;
             }
         }
         finally { _refreshing = was; }
@@ -208,7 +224,7 @@ public sealed class AttributeGrid : Control
     {
         if (_col0 is null || _col1 is null) return;
         // Поле, где стоял курсор: после пересборки (ресурс создан из заготовки) курсор вернётся в то же поле.
-        var focused = _rows.FirstOrDefault(r => r.Box.IsKeyboardFocusWithin);
+        var focused = _rows.FirstOrDefault(r => r.Input.IsKeyboardFocusWithin);
         (int Card, string Key)? focusKey = focused is null ? null : (_cards.FindIndex(c => c.Rows.Contains(focused)), focused.Row.Key);
 
         _col0.Children.Clear();
@@ -229,9 +245,9 @@ public sealed class AttributeGrid : Control
         if (focusKey is { } f && f.Card >= 0 && f.Card < _cards.Count && _cards[f.Card].Rows.FirstOrDefault(r => r.Row.Key == f.Key) is { } again)
             Dispatcher.BeginInvoke(() =>
             {
-                if (!again.Box.IsLoaded) return;
-                again.Box.Focus();
-                again.Box.CaretIndex = again.Box.Text.Length;
+                if (!again.Input.IsLoaded) return;
+                again.Input.Focus();
+                if (again.Box is { } box) box.CaretIndex = box.Text.Length;
             }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
@@ -290,6 +306,7 @@ public sealed class AttributeGrid : Control
 
     private CardView BuildCard(AttributeGroup group)
     {
+        CardView? self = null;
         var chevron = new SymbolIcon { Symbol = SymbolRegular.ChevronRight16, FontSize = 14, RenderTransformOrigin = new Point(0.5, 0.5), Margin = new Thickness(0, 0, 8, 0) }
             .Themed(Control.ForegroundProperty, "Zs.Muted");
         var status = new SymbolIcon { Symbol = SymbolRegular.CheckmarkCircle16, FontSize = 16, Margin = new Thickness(0, 0, 8, 0) }
@@ -312,10 +329,16 @@ public sealed class AttributeGrid : Control
         header.Padding = new Thickness(12, 0, 12, 0);
         header.MinHeight = 40;
         Hint.SetKey(header, "attributes.section");
+        // Раздел ресурса (оснастка перехода): двойной щелчок по заголовку открывает карточку ресурса, одиночный — сворачивает.
+        header.MouseDoubleClick += (_, e) =>
+        {
+            if (self?.Group.Resource is not { } resource || Document is not { } doc) return;
+            e.Handled = true;
+            ResourceNavigator.OpenCard(doc, resource, this);
+        };
         var headerBox = new Border { Child = header }.Themed(Border.BorderBrushProperty, "Zs.Border");
 
         var views = new List<RowView>();
-        CardView? self = null;
         var content = new StackPanel { Margin = new Thickness(16, 12, 16, 16) };
         content.Children.Add(group.Table is { } table ? BuildTable(table, views) : BuildRows(group.Rows, views));
         if (group.Actions.Count > 0)
@@ -375,7 +398,7 @@ public sealed class AttributeGrid : Control
             Grid.SetRow(view.Field, i);
             Grid.SetColumn(view.Field, 1);
             grid.Children.Add(view.Field);
-            var cells = new List<FrameworkElement> { text, view.Field, view.Box };
+            var cells = new List<FrameworkElement> { text, view.Field, view.Input };
             if (row.Unit is { Length: > 0 } u)
             {
                 var unit = new TextBlock { Text = u, Margin = new Thickness(8, gap.Top, 0, 0), VerticalAlignment = VerticalAlignment.Center, MinWidth = 36 }
@@ -396,7 +419,8 @@ public sealed class AttributeGrid : Control
     {
         var grid = new Grid();
         var columns = table.Count == 0 ? 0 : table.Max(r => r.Cells.Count);
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
+        // Значок вида: выпадающий список сокращений (с «СОЖ» и стрелкой) или, без списка, только код.
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(table.Any(r => r.Kind is not null) ? 84 : 44) });
         for (var c = 0; c < columns; c++)
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = c == 0 ? new GridLength(2, GridUnitType.Star) : c == columns - 1 ? new GridLength(72) : new GridLength(1, GridUnitType.Star), MinWidth = c == 0 ? 120 : 0 });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
@@ -424,13 +448,26 @@ public sealed class AttributeGrid : Control
             Grid.SetColumnSpan(sep, columns + 2);
             grid.Children.Add(sep);
 
-            var kind = new TextBlock { Text = line.KindGlyph, ToolTip = line.KindTitle, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold }
-                .Themed(TextBlock.ForegroundProperty, "Zs.TextSecondary");
-            AutomationProperties.SetName(kind, line.KindTitle);
+            var lineCells = new List<FrameworkElement> { sep };
+            var lineViews = new List<RowView>();
+            FrameworkElement kind;
+            if (line.Kind is { } kindRow)
+            {
+                var kindView = BuildField(kindRow, compact: true);
+                kindView.Field.Margin = new Thickness(4, 6, 0, 6);
+                kind = kindView.Field;
+                lineCells.Add(kindView.Input);
+                lineViews.Add(kindView);
+            }
+            else
+            {
+                kind = new TextBlock { Text = line.KindGlyph, ToolTip = line.KindTitle, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold }
+                    .Themed(TextBlock.ForegroundProperty, "Zs.TextSecondary");
+                AutomationProperties.SetName(kind, line.KindTitle);
+            }
             Grid.SetRow(kind, index);
             grid.Children.Add(kind);
-            var lineCells = new List<FrameworkElement> { sep, kind };
-            var lineViews = new List<RowView>();
+            lineCells.Add(kind);
             for (var c = 0; c < line.Cells.Count; c++)
             {
                 var view = BuildField(line.Cells[c], compact: true);
@@ -439,8 +476,17 @@ public sealed class AttributeGrid : Control
                 Grid.SetColumn(view.Field, c + 1);
                 grid.Children.Add(view.Field);
                 lineCells.Add(view.Field);
-                lineCells.Add(view.Box);
+                lineCells.Add(view.Input);
                 lineViews.Add(view);
+                // Двойной щелчок по строке — карточка этого оснащения (у заготовки открывать нечего).
+                if (line.Resource is { } resource)
+                    view.Input.MouseDoubleClick += (_, e) =>
+                    {
+                        if (Document is not { } doc) return;
+                        e.Handled = true;
+                        Commit(view);
+                        ResourceNavigator.OpenCard(doc, resource, this);
+                    };
             }
             if (line.Remove is { } remove)
             {
@@ -472,6 +518,7 @@ public sealed class AttributeGrid : Control
     /// <summary>Поле строки: TextBox стиля <c>ZsInput</c> и, если у строки есть справочник, кнопка 24×24 внутри поля справа.</summary>
     private RowView BuildField(AttributeRow row, bool compact)
     {
+        if (row.Choices is { } choices) return BuildChoice(row, choices, compact);
         var multiline = row.Key.EndsWith(".note", StringComparison.Ordinal);
         var box = new TextBox
         {
@@ -538,6 +585,57 @@ public sealed class AttributeGrid : Control
         if (pick is not null)
             pick.Click += (_, _) => { if (!IsReadOnly) { Commit(view); CatalogRequested?.Invoke(this, row); } };
         return view;
+    }
+
+    /// <summary>
+    /// Строка-список: <c>ComboBox</c> в цветах поля и с <c>Hint.Key</c> строки; у пункта подсказка — расшифровка,
+    /// у закрытого списка — расшифровка выбранного над текстом подсказки поля. Выбор пишется сразу, одной правкой.
+    /// </summary>
+    private RowView BuildChoice(AttributeRow row, IReadOnlyList<AttributeChoice> choices, bool compact)
+    {
+        var combo = new ComboBox { MinWidth = 0, MinHeight = compact ? 28 : 32, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center }
+            .Themed(Control.BackgroundProperty, "Zs.Input").Themed(Control.ForegroundProperty, "Zs.Text").Themed(Control.BorderBrushProperty, "Zs.Border");
+        if (compact) combo.Padding = new Thickness(8, 2, 4, 2);
+        foreach (var c in choices)
+        {
+            var item = new ComboBoxItem { Content = c.Label, Tag = c.Value, ToolTip = c.ToolTip };
+            ToolTipService.SetInitialShowDelay(item, Hint.DelayMs);
+            combo.Items.Add(item);
+        }
+        AutomationProperties.SetName(combo, row.Label);
+        Hint.SetKey(combo, row.Key);
+        // Обработчик подсказки пересобирает её при открытии; этот идёт после и дописывает расшифровку выбранного.
+        combo.ToolTipOpening += (_, _) => UpdateChoiceTip(combo);
+
+        var field = new Grid();
+        field.Children.Add(combo);
+        var view = new RowView(row, field, combo, null);
+        combo.SelectionChanged += (_, _) => CommitChoice(view);
+        return view;
+    }
+
+    /// <summary>Подсказка закрытого списка: первой строкой «РИ — Режущий инструмент», ниже — текст подсказки поля.</summary>
+    private static void UpdateChoiceTip(ComboBox combo)
+    {
+        if (combo.ToolTip is not ToolTip tip || ChoiceToolTip(combo) is not { } title) return;
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap }.Themed(TextBlock.ForegroundProperty, "Zs.Text"));
+        if (Hint.Describe(combo) is { Body.Length: > 0 } hint)
+            panel.Children.Add(new TextBlock { Text = hint.Body, Margin = new Thickness(0, 3, 0, 0), TextWrapping = TextWrapping.Wrap }.Themed(TextBlock.ForegroundProperty, "Zs.TextSecondary"));
+        tip.Content = panel;
+    }
+
+    private void CommitChoice(RowView view)
+    {
+        if (_refreshing || IsReadOnly || view.Row.Set is null || view.Combo?.SelectedItem is not ComboBoxItem { Tag: string value }) return;
+        if (value != (view.Row.Get() ?? ""))
+        {
+            _refreshing = true;
+            try { view.Row.Set(value); }
+            finally { _refreshing = false; }
+        }
+        Refresh();
+        RowCommitted?.Invoke(this, view.Row);
     }
 
     // ── Кнопки ──
@@ -615,15 +713,15 @@ public sealed class AttributeGrid : Control
 
     private void Commit(RowView view)
     {
-        if (_refreshing || view.Row.Set is null || IsReadOnly) return;
-        if (view.Box.Text != (view.Row.Get() ?? ""))
+        if (_refreshing || view.Row.Set is null || IsReadOnly || view.Box is not { } box) return;
+        if (box.Text != (view.Row.Get() ?? ""))
         {
             _refreshing = true;
-            try { view.Row.Set(view.Box.Text); }
+            try { view.Row.Set(box.Text); }
             finally { _refreshing = false; }
         }
         // Принятое значение могло измениться (обрезка, номер), отвергнутое — вернуться на место.
-        view.Box.Text = view.Row.Get() ?? "";
+        box.Text = view.Row.Get() ?? "";
         Refresh();
         RowCommitted?.Invoke(this, view.Row);
     }
@@ -650,11 +748,14 @@ public sealed class AttributeGrid : Control
         }
     }
 
-    private sealed class RowView(AttributeRow row, FrameworkElement field, TextBox box, Button? pick)
+    private sealed class RowView(AttributeRow row, FrameworkElement field, Control input, Button? pick)
     {
         public AttributeRow Row { get; } = row;
         public FrameworkElement Field { get; } = field;
-        public TextBox Box { get; } = box;
+        /// <summary>Поле строки: <see cref="TextBox"/> или <see cref="ComboBox"/> (строка с вариантами).</summary>
+        public Control Input { get; } = input;
+        public TextBox? Box => Input as TextBox;
+        public ComboBox? Combo => Input as ComboBox;
         public Button? Pick { get; } = pick;
         /// <summary>Что прятать поиском (подпись, поле, единица; у строки таблицы — вся строка).</summary>
         public IReadOnlyList<FrameworkElement> Cells { get; set; } = [];

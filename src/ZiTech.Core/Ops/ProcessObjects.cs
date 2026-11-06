@@ -35,8 +35,16 @@ public static class ToolingKinds
         ToolingKind.Special => "Специальный инструмент",
         ToolingKind.Locksmith => "Слесарный инструмент",
         ToolingKind.Material => "Материал",
-        _ => "СОЖ",
+        _ => "Смазочно-охлаждающая жидкость",
     };
+
+    private static readonly IReadOnlyList<ToolingKind> ToolKinds =
+        [ToolingKind.Fixture, ToolingKind.CuttingTool, ToolingKind.AuxTool, ToolingKind.MeasuringTool, ToolingKind.Special, ToolingKind.Locksmith];
+
+    private static readonly IReadOnlyList<ToolingKind> MaterialKinds = [ToolingKind.Material, ToolingKind.Coolant];
+
+    /// <summary>Виды, на которые можно сменить вид этой оснастки: у материала — ВМ и СОЖ, у инструмента — шесть остальных.</summary>
+    public static IReadOnlyList<ToolingKind> Allowed(Tooling t) => IsMaterial(t.Kind) ? MaterialKinds : ToolKinds;
 
     /// <summary>Материал или СОЖ (карточка материала), а не приспособление/инструмент.</summary>
     public static bool IsMaterial(ToolingKind k) => k is ToolingKind.Material or ToolingKind.Coolant;

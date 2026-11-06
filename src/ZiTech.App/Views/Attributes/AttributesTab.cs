@@ -29,6 +29,9 @@ public sealed class AttributesTabProvider : IEditorTabProvider
 {
     public const string TabId = "attributes";
 
+    /// <summary>Заголовок вкладки — по нему её выбирает <see cref="EditorTabSelector"/>.</summary>
+    public const string TabTitle = "Карточка";
+
     private readonly IReadOnlyList<IAttributeSource> _sources;
     private readonly ICatalogPicker? _catalog;
     private readonly IResourceCatalogPicker? _resources;
@@ -41,7 +44,7 @@ public sealed class AttributesTabProvider : IEditorTabProvider
     }
 
     public string Id => TabId;
-    public string Title => "Карточка";
+    public string Title => TabTitle;
     public int Order => 0;
     public bool AppliesTo(object target) => _sources.Any(s => s.AppliesTo(target));
 

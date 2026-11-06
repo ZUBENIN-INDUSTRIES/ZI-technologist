@@ -66,13 +66,12 @@ public sealed class ProcessRibbonContributor(IShell shell, NodeClipboard clipboa
         return null;
     }
 
-    /// <summary>«Ресурсы»: новый пустой ресурс в операцию одной командой; он выбирается, и его атрибуты заполняются с подсказками.</summary>
+    /// <summary>«Ресурсы»: новый пустой ресурс в операцию одной командой; открывается его «Карточка» с курсором в первом поле.</summary>
     private ShellCommand AddResource<T>(Func<Operation, List<T>> list, Func<T> create) where T : class =>
         new(() =>
         {
             if (shell.ActiveDocument is not { IsReadOnly: false } doc || TargetOperation(doc) is not { } op) return;
-            var item = create();
-            if (doc.Execute(ResourceOps.Add(list(op), item))) doc.SelectedObject = item;
+            ZiTech.App.Views.Attributes.ResourceNavigator.AddAndOpen(doc, list(op), create());
         }, () => shell.ActiveDocument is { IsReadOnly: false } doc && TargetOperation(doc) is not null);
 
     private ShellCommand Cmd(Action<ProcessActions> run, Func<ProcessActions, bool> can) =>

@@ -189,9 +189,13 @@ public sealed class ResourceListViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Добавить одной правкой; оснащение сразу открывается в «Карточке» (курсор в «Наименовании»).</summary>
     private void Add<T>(List<T> list, T item) where T : class
     {
-        if (!Document.Execute(ResourceOps.Add(list, item))) return;
+        var added = _kind == ResourceListKind.Tooling
+            ? ZiTech.App.Views.Attributes.ResourceNavigator.AddAndOpen(Document, list, item)
+            : Document.Execute(ResourceOps.Add(list, item));
+        if (!added) return;
         Selected = Cards.FirstOrDefault(c => ReferenceEquals(c.Model, item));
     }
 

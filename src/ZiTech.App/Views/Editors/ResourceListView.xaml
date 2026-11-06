@@ -54,6 +54,7 @@
                     <Style TargetType="ListBoxItem">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                         <Setter Property="Margin" Value="0,0,0,6"/>
+                        <EventSetter Event="MouseDoubleClick" Handler="OnCardDoubleClick"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">

@@ -112,7 +112,7 @@ internal static class AttributeRows
     {
         var rows = new List<AttributeRow>
         {
-            new("tooling.kind", "Вид оснастки", () => ToolingKinds.Code(t.Kind), v => SetKind(doc, t, v)),
+            KindRow(doc, t),
             Text(doc, t, FieldKeys.ToolingName, "Наименование", nameof(Tooling.Name), true),
         };
         if (ToolingKinds.IsMaterial(t.Kind))
@@ -131,14 +131,21 @@ internal static class AttributeRows
         return new AttributeGroup(title ?? ToolingTitle(t), rows);
     }
 
+    /// <summary>
+    /// «Вид оснастки» — выпадающий список сокращений из <see cref="ToolingKinds.Allowed"/>, у пункта подсказка — расшифровка
+    /// (<see cref="ToolingKinds.Title"/>). Та же строка — значок вида в таблице оснастки операции.
+    /// </summary>
+    public static AttributeRow KindRow(DocumentViewModel doc, Tooling t) =>
+        new("tooling.kind", "Вид оснастки", () => ToolingKinds.Code(t.Kind), v => SetKind(doc, t, v), Target: t)
+        {
+            Choices = ToolingKinds.Allowed(t).Select(k => new AttributeChoice(ToolingKinds.Code(k), ToolingKinds.Code(k), ToolingKinds.Title(k))).ToList(),
+        };
+
     /// <summary>Вид оснастки: код (РИ, ВИ…) или название; материал переключается только между «ВМ» и «СОЖ».</summary>
     private static void SetKind(DocumentViewModel doc, Tooling t, string? text)
     {
         var s = (text ?? "").Trim();
-        var allowed = ToolingKinds.IsMaterial(t.Kind)
-            ? new[] { ToolingKind.Material, ToolingKind.Coolant }
-            : new[] { ToolingKind.CuttingTool, ToolingKind.AuxTool, ToolingKind.MeasuringTool, ToolingKind.Special, ToolingKind.Fixture, ToolingKind.Locksmith };
-        foreach (var k in allowed)
+        foreach (var k in ToolingKinds.Allowed(t))
             if (string.Equals(s, ToolingKinds.Code(k), StringComparison.CurrentCultureIgnoreCase)
                 || string.Equals(s, ToolingKinds.Title(k), StringComparison.CurrentCultureIgnoreCase))
             {
@@ -151,9 +158,10 @@ internal static class AttributeRows
     public static IEnumerable<AttributeGroup> ResourceGroups(DocumentViewModel doc, IReadOnlyList<Equipment> equipment,
         IReadOnlyList<Worker> workers, IReadOnlyList<Tooling> tooling)
     {
-        for (var i = 0; i < equipment.Count; i++) yield return EquipmentGroup(doc, equipment[i], Numbered("Оборудование", i, equipment.Count));
-        for (var i = 0; i < workers.Count; i++) yield return WorkerGroup(doc, workers[i], Numbered("Профессия", i, workers.Count));
-        for (var i = 0; i < tooling.Count; i++) yield return ToolingGroup(doc, tooling[i], Numbered(ToolingTitle(tooling[i]), i, tooling.Count, "Оснастка"));
+        // Двойной щелчок по заголовку раздела открывает карточку самого ресурса.
+        for (var i = 0; i < equipment.Count; i++) yield return EquipmentGroup(doc, equipment[i], Numbered("Оборудование", i, equipment.Count)) with { Resource = equipment[i] };
+        for (var i = 0; i < workers.Count; i++) yield return WorkerGroup(doc, workers[i], Numbered("Профессия", i, workers.Count)) with { Resource = workers[i] };
+        for (var i = 0; i < tooling.Count; i++) yield return ToolingGroup(doc, tooling[i], Numbered(ToolingTitle(tooling[i]), i, tooling.Count, "Оснастка")) with { Resource = tooling[i] };
     }
 
     private static string Numbered(string title, int index, int count, string? prefix = null) =>
@@ -330,19 +338,20 @@ public sealed class OperationAttributeSource : IAttributeSource
         var items = op.Tooling.ToList();
         var table = new List<AttributeTableRow>();
         foreach (var t in items)
-            table.Add(TableRow(doc, t, new("operation.tooling.remove", "Убрать из операции", Run(doc, () => ResourceOps.Remove(op.Tooling, t)))));
+            table.Add(TableRow(doc, t, new("operation.tooling.remove", "Убрать из операции", Run(doc, () => ResourceOps.Remove(op.Tooling, t)))) with { Resource = t });
         // Пустая строка: выбор приспособления из подсказки добавляет его в операцию.
         if (items.Count == 0) table.Add(TableRow(doc, Pending(op.Tooling, new Tooling { Kind = ToolingKind.Fixture }), null));
 
+        // Добавленное оснащение сразу открывается в своей «Карточке» (курсор в «Наименовании»).
         GroupAction AddKind(string label, ToolingKind kind) =>
-            new("operation.tooling.add.item", label, Run(doc, () => ResourceOps.Add(op.Tooling, new Tooling { Kind = kind })));
+            new("operation.tooling.add.item", label, AddAndOpen(doc, op, () => new Tooling { Kind = kind }));
         // «Из ТП» — только оснастка других операций: станок или профессия в списке оснастки — не тот вид ресурса.
         var fromProcess = doc.Process.Operations().Where(o => !ReferenceEquals(o, op))
             .SelectMany(o => o.Tooling)
             .Select(t => (Label: ProcessObjects.Label(t), Item: t))
             .Where(x => x.Label is not null)
             .DistinctBy(x => x.Label, StringComparer.Ordinal)
-            .Select(x => new GroupAction("operation.tooling.add.item", x.Label!, Run(doc, () => ResourceOps.Add(op.Tooling, ResourceOps.Copy(x.Item)))))
+            .Select(x => new GroupAction("operation.tooling.add.item", x.Label!, AddAndOpen(doc, op, () => ResourceOps.Copy(x.Item))))
             .ToList();
         var add = new GroupAction("operation.tooling.add", "Добавить", Run(doc, () => null),
         [
@@ -363,6 +372,9 @@ public sealed class OperationAttributeSource : IAttributeSource
         };
     }
 
+    private static ICommand AddAndOpen(DocumentViewModel doc, Operation op, Func<Tooling> create) =>
+        new ShellCommand(() => { if (!doc.IsReadOnly) ResourceNavigator.AddAndOpen(doc, op.Tooling, create()); }, () => !doc.IsReadOnly);
+
     private static AttributeTableRow TableRow(DocumentViewModel doc, Tooling t, GroupAction? remove) => new(
         ToolingKinds.Code(t.Kind), ToolingKinds.Title(t.Kind),
         [
@@ -370,7 +382,10 @@ public sealed class OperationAttributeSource : IAttributeSource
             AttributeRows.Text(doc, t, FieldKeys.ToolingDesignation, "Обозначение", nameof(Tooling.Designation), true),
             AttributeRows.Number(doc, t, "tooling.quantity", "Кол.", nameof(Tooling.Quantity), required: true),
         ],
-        remove);
+        remove)
+    {
+        Kind = AttributeRows.KindRow(doc, t) with { Label = "Вид" },
+    };
 
     private static AttributeGroup PlacementGroup(DocumentViewModel doc, Operation op) => new("Размещение",
     [

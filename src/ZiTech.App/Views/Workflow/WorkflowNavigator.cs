@@ -45,23 +45,32 @@ public sealed class WorkflowNavigator(IReadOnlyList<IEditorTabProvider> editorTa
     /// <summary>Перейти к цели шага в документе <paramref name="doc"/>. Ничего не блокирует: не нашлось — остаёмся где были.</summary>
     public void Navigate(DocumentViewModel doc, WorkflowTarget target)
     {
-        doc.SelectedObject = Resolve(doc.Process, target.NodeId);
-        if (target.EditorTabId is { } id && editorTabs.FirstOrDefault(t => t.Id == id) is { } tab)
-            EditorTabSelector.Select(root(), tab.Title);
-        FocusLater(target.FieldKey, attempts: 10);
+        var tab = target.EditorTabId is { } id ? editorTabs.FirstOrDefault(t => t.Id == id)?.Title : null;
+        Open(doc, Resolve(doc.Process, target.NodeId), tab, target.FieldKey, root);
+    }
+
+    /// <summary>
+    /// Выбрать <paramref name="target"/>, вкладку редактора с заголовком <paramref name="tabTitle"/> (null — какая откроется)
+    /// и поставить курсор в поле <paramref name="fieldKey"/> под <paramref name="root"/>. Общий код маршрута и карточек ресурсов.
+    /// </summary>
+    public static void Open(DocumentViewModel doc, object target, string? tabTitle, string? fieldKey, Func<DependencyObject?> root)
+    {
+        doc.SelectedObject = target;
+        if (tabTitle is not null) EditorTabSelector.Select(root(), tabTitle);
+        FocusLater(root, fieldKey, attempts: 10);
     }
 
     /// <summary>Фокус — когда вкладка построена и показана: несколько попыток в простое диспетчера.</summary>
-    private void FocusLater(string? key, int attempts)
+    private static void FocusLater(Func<DependencyObject?> root, string? key, int attempts)
     {
         Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            if (TryFocus(key) || attempts <= 1) return;
-            FocusLater(key, attempts - 1);
+            if (TryFocus(root, key) || attempts <= 1) return;
+            FocusLater(root, key, attempts - 1);
         });
     }
 
-    private bool TryFocus(string? key)
+    private static bool TryFocus(Func<DependencyObject?> root, string? key)
     {
         if (root() is not { } r) return true;
         var all = EditorTabSelector.Descendants(r).OfType<FrameworkElement>().Where(e => e.IsVisible).ToList();

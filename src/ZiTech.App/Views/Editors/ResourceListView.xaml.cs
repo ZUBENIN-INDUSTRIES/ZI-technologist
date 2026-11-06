@@ -19,6 +19,14 @@ public partial class ResourceListView : UserControl
         menu.IsOpen = true;
     }
 
+    /// <summary>Двойной щелчок по карточке — её «Карточка» с курсором в первом поле; одиночный только выделяет.</summary>
+    private void OnCardDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is not ListBoxItem { DataContext: CardViewModel card } || DataContext is not ResourceListViewModel vm) return;
+        e.Handled = true;
+        ZiTech.App.Views.Attributes.ResourceNavigator.OpenCard(vm.Document, card.Model, this);
+    }
+
     private static MenuItem Build(AddMenuEntry entry)
     {
         var item = new MenuItem { Header = entry.Header };
