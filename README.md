@@ -88,7 +88,7 @@ tests/ZiTech.App.Tests     xUnit: сборка ленты, провайдеры,
 Inno Setup ставится один раз: `winget install JRSoftware.InnoSetup`. `publish.ps1 -Installer` сам находит `ISCC.exe`
 (в `%LOCALAPPDATA%\Programs\Inno Setup 6`, `Program Files` или в PATH). Вручную: `ISCC.exe /DSourceDir=<папка с exe> installer\ZI-technologist.iss`.
 
-Иконка (`installer\ZI-technologist.ico`) нарисована для проекта; пересоздаётся `installer\make-icon.ps1`.
+Иконка (`installer\ZI-technologist.ico`) нарисована для проекта; пересоздаётся `python installer/make_icon.py` (нужен Pillow).
 
 ## КОМПАС-3D
 

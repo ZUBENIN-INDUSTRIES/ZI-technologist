@@ -108,7 +108,7 @@ public sealed class RibbonBar : Grid
 
     private static readonly Dictionary<string, string> TabHintKeys = new()
     {
-        [RibbonTabs.File] = "ribbon.tab.file", [RibbonTabs.Process] = "ribbon.tab.process", [RibbonTabs.Cards] = "ribbon.tab.cards",
+        [RibbonTabs.File] = "ribbon.tab.file", [RibbonTabs.Process] = "ribbon.tab.process",
         [RibbonTabs.Kompas] = "ribbon.tab.kompas", [RibbonTabs.Service] = "ribbon.tab.service",
     };
 

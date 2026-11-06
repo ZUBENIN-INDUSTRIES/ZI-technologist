@@ -18,7 +18,7 @@ using ZiTech.Storage;
 namespace ZiTech.App.Tests.Shell;
 
 /// <summary>
-/// Короткая лента (история 12–15, 18): Файл · Техпроцесс · Карты · КОМПАС · Сервис, панель быстрого доступа в заголовке,
+/// Короткая лента (история 12–15, 18): Файл · Техпроцесс · КОМПАС · Сервис, панель быстрого доступа в заголовке,
 /// ни одной команды дважды, ничего из прежней ленты не потеряно, поиск Ctrl+K в строке вкладок, «Компоновки» нет.
 /// </summary>
 [Collection(WpfCollection.Name)]
@@ -61,10 +61,10 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
-    public void Tabs_are_file_process_cards_kompas_service_and_quick_access_has_six_commands()
+    public void Tabs_are_file_process_kompas_service_and_quick_access_has_six_commands()
     {
         var c = Compose();
-        Assert.Equal(["Файл", "Техпроцесс", "Карты", "КОМПАС", "Сервис"], RibbonTabs.Order);
+        Assert.Equal(["Файл", "Техпроцесс", "КОМПАС", "Сервис"], RibbonTabs.Order);
         Assert.Equal(RibbonTabs.Order, c.Tabs.Select(t => t.Name));
         Assert.Equal(["file.new", "file.open", "file.save", "edit.undo", "edit.redo", "documents.generate.pdf"], c.QuickAccess.Select(i => i.Id));
         Assert.Equal([Key.N, Key.O, Key.S, Key.Z, Key.Y], c.QuickAccess.Take(5).Select(i => i.Gesture!.Key));
@@ -113,7 +113,7 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
                 new ShellCommand(() => { })) { Id = "service.catalogsAgain" };
             yield return new RibbonItem(RibbonTabs.ContextOperation, "Операция", "Эскизы", Wpf.Ui.Controls.SymbolRegular.Image24,
                 new ShellCommand(() => { })) { Id = "context.operation.sketchesAgain" };
-            yield return new RibbonItem(RibbonTabs.Cards, "Карты", "Предпросмотр", Wpf.Ui.Controls.SymbolRegular.Eye24,
+            yield return new RibbonItem(RibbonTabs.Process, "Карты", "Предпросмотр", Wpf.Ui.Controls.SymbolRegular.Eye24,
                 new ShellCommand(() => { })) { Id = "documents.previewAgain" };
         }
     }
@@ -220,6 +220,9 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
             c.Context.Single(t => t.Tab.Id == RibbonTabs.ContextStep).Groups.SelectMany(g => g.Items).Select(i => i.Id));
         var documents = Find("documents.generate");
         Assert.Equal(["documents.generate.xlsx", "documents.generate.both"], documents.MenuItems!.Select(i => i.Id));
+        Assert.Equal(RibbonTabs.Process, documents.Tab);
+        Assert.Equal("Карты", documents.Group);
+        Assert.Equal("Карты", c.Tabs.Single(x => x.Name == RibbonTabs.Process).Groups.Last().Name);
         Assert.Equal(["ribbon.view.workflowGuide", "ribbon.view.rightPanel", "ribbon.view.bottomPanel"],
             c.Tabs.Single(t => t.Name == RibbonTabs.Service).Groups.Single(g => g.Name == "Вид").Items.Select(i => i.HintKey));
     }

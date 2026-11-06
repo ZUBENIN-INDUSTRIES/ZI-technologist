@@ -60,14 +60,14 @@ public sealed class DocumentsController(IShell shell, AppSettings settings)
 }
 
 /// <summary>
-/// Вкладка «Карты»: «Сформировать ▾» (Ctrl+P; меню — XLSX, PDF и XLSX), «Предпросмотр» (F5) («Комплект карт» — значок боковой панели);
+/// Группа «Карты» вкладки «Техпроцесс» (последняя): «Сформировать ▾» (Ctrl+P; меню — XLSX, PDF и XLSX), «Предпросмотр» (F5) («Комплект карт» — значок боковой панели);
 /// «Сформировать карты (PDF)» — в панели быстрого доступа (на вкладке не повторяется).
 /// </summary>
 public sealed class DocumentsRibbon(IShell shell, DocumentsController controller, PreviewHub hub) : IRibbonContributor
 {
     public IEnumerable<RibbonItem> GetItems()
     {
-        const string tab = RibbonTabs.Cards;
+        const string tab = RibbonTabs.Process;
         var has = () => shell.ActiveDocument is not null;
         RibbonItem Item(string label, ExportFormats? f, string id, SymbolRegular icon) =>
             new(tab, "Карты", label, icon, new ShellCommand(() => controller.Generate(shell.ActiveDocument, f), has)) { Id = id };
@@ -81,7 +81,7 @@ public sealed class DocumentsRibbon(IShell shell, DocumentsController controller
             new ShellCommand(() => controller.Generate(shell.ActiveDocument), has))
         {
             Id = "documents.generate",
-            Order = 0,
+            Order = 60,   // после «Поиска» (40) и «Расчёта» (50): группа «Карты» последняя
             Gesture = new KeyGesture(Key.P, ModifierKeys.Control),
             ToolTip = "Сформировать комплект карт в форматах прошлого раза (PDF по умолчанию) в папку ТП",
             MenuItems =
@@ -94,7 +94,7 @@ public sealed class DocumentsRibbon(IShell shell, DocumentsController controller
             new ShellCommand(ShowPreview, has))
         {
             Id = "documents.preview",
-            Order = 1,
+            Order = 61,
             Gesture = new KeyGesture(Key.F5),
             KeyOnly = true,   // кнопки нет: вкладка «Предпросмотр карт» уже в редакторе
             ToolTip = "Открыть вкладку «Предпросмотр карт», обновить её и показать лист выбранного объекта",

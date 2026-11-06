@@ -35,7 +35,7 @@ public interface IRibbonContextContributor
 }
 
 /// <summary>
-/// Вкладки ленты в порядке показа: Файл · Техпроцесс · Карты · КОМПАС · Сервис (+ контекстные справа).
+/// Вкладки ленты в порядке показа: Файл · Техпроцесс · КОМПАС · Сервис (+ контекстные справа).
 /// Своя вкладка вне списка встаёт после них. Частые команды (Создать, Открыть, Сохранить, Отменить, Вернуть,
 /// Сформировать PDF) — не на вкладках, а в панели быстрого доступа (<see cref="RibbonItem.QuickAccess"/>).
 /// </summary>
@@ -43,11 +43,10 @@ public static class RibbonTabs
 {
     public const string File = "Файл";
     public const string Process = "Техпроцесс";
-    public const string Cards = "Карты";
     public const string Kompas = "КОМПАС";
     public const string Service = "Сервис";
 
-    public static readonly IReadOnlyList<string> Order = [File, Process, Cards, Kompas, Service];
+    public static readonly IReadOnlyList<string> Order = [File, Process, Kompas, Service];
 
     /// <summary>Id встроенных контекстных вкладок.</summary>
     public const string ContextOperation = "context.operation";

@@ -22,7 +22,7 @@ public sealed class ViewRibbonContributor(MainViewModel shell) : IRibbonContribu
             new ShellCommand(() => shell.RightPanelVisible = !shell.RightPanelVisible))
         {
             Id = "view.rightPanel", Order = 21, Large = false, IsToggle = true, IsChecked = () => shell.RightPanelVisible,
-            ToolTip = "Предпросмотр карт справа от редактора",
+            ToolTip = "Правая панель: эскиз операции или перехода и предпросмотр карт",
         };
         yield return new RibbonItem(tab, "Вид", "Нижняя панель", SymbolRegular.PanelBottom20,
             new ShellCommand(() => shell.BottomPanelVisible = !shell.BottomPanelVisible))
