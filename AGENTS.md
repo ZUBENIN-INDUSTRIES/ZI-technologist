@@ -68,12 +68,13 @@
 - Лента — 4 вкладки (`RibbonTabs.Order`: Файл, Техпроцесс, КОМПАС, Сервис; «Сформировать» — группа «Карты» на «Техпроцессе»), панель быстрого доступа в заголовке окна (`RibbonItem.QuickAccess/KeyOnly/IsToggle`); `App/Shell/Ribbon.cs`, `Shell/BuiltIn/FileRibbon.cs`; тест `tests/ZiTech.App.Tests/Shell/RibbonLayoutTests.cs`.
 - Боковая панель — единственный вход в Справочники, Настройки и Комплект карт (вкладок ленты для них нет).
 - Общие контролы — `App/UI/Controls` (`Required`, `PanelTabStrip`, `ColumnsPanel`), стили `ZsInput`/`ZsCard`.
-- Карточка (вкладка `attributes`) — `App/Views/Attributes` (`IAttributeSource`, `AttributeGroup` с разделами, `AttributeGrid`, `PendingResources`); эскиз — вкладка «Эскиз» правой панели (`Views/Sketches/SketchPanelView`, `sketch.panel`; рядом «Документация» `documents.preview`, выбор — `AppSettings.Layout.RightPanelTab`, `IShell.ShowRightPanel`); ресурсы операции в дереве — группа «Ресурсы · N» (`Views/Navigator`, `NavigatorTree`). Заготовка и материал — `Core/Calc/BlankAdvisor`; советы «что дальше» — `App/Views/Check` (`AdviceOps`) + `StandardData/NextOperation.json`.
+- Карточка (вкладка `attributes`) — `App/Views/Attributes` (`IAttributeSource`, `AttributeGroup` с разделами, `AttributeGrid`, `PendingResources`); эскиз — вкладка «Эскиз» правой панели (`Views/Sketches/SketchPanelView`, `sketch.panel`; рядом «Документация» `documents.preview`, выбор — `AppSettings.Layout.RightPanelTab`, `IShell.ShowRightPanel`); ресурсы операции в дереве — группа «Ресурсы · N» (`Views/Navigator`, `NavigatorTree`). Открыть карточку ресурса — `Attributes/ResourceNavigator` (`OpenCard`/`AddAndOpen`) поверх `WorkflowNavigator.Open`. Вариант строки «выпадающий список» — `AttributeRow.Choices` (стиль `ZsChoice`, пример — `ToolingKinds.Allowed` в `AttributeSources.cs`). Заготовка и материал — `Core/Calc/BlankAdvisor`; советы «что дальше» — `App/Views/Check` (`AdviceOps`) + `StandardData/NextOperation.json`.
 - Подсказочный маршрут: логика `Core/Workflow` (`WorkflowGuide.Evaluate`), UI `App/Views/Workflow` (`WorkflowBar`, `WorkflowNavigator`), настройка `AppSettings.ShowWorkflowGuide`.
-- `src/ZiTech.Documents` — карты ГОСТ → `Page` → PDF/XLSX; сетки форм — `docs/forms/*.json` (вшиты в сборку).
+- `src/ZiTech.Documents` — карты ГОСТ → `Page` → PDF/XLSX; сетки форм — `docs/forms/*.json` (вшиты в сборку). Шрифт карт: GOST type A → GOST type B → Arial (`Documents/Fonts/FontCatalog.cs`, `CardFonts.Choose`).
+- Иконка приложения — `installer/make_icon.py` (Python + Pillow, не в сборке) → `installer/ZI-technologist.ico` (+ `-256.png`); подключена как `ApplicationIcon` и `Resource` в `ZiTech.App.csproj`, `Icon` в `MainWindow.xaml`.
 - `src/ZiTech.Kompas` — мост КОМПАС-3D; `src/ZiTech.App` — WPF: `Shell/` (точки расширения), `Views/<модуль>/`, `ViewModels/`, `UI/` (тема ZI-scope).
 - `tests/ZiTech.App.Tests` — UI-тесты (`WpfFixture.cs`); почему так решено — `docs/adr/`, термины — `CONTEXT.md`.
-- Агенту написать или проверить ТП — скилл `.claude/skills/zi-technologist/SKILL.md` + помощник `tools/ZitAgent` (`zitagent pack|check|find|unpack|modes`: JSON → `.zit`, проверка правилами программы, коды из стандартных справочников). Меняешь модель или проверку — сверь `format.md` скилла.
+- Агенту написать или проверить ТП — скилл `.claude/skills/zi-technologist/SKILL.md` + помощник `tools/ZitAgent` (`zitagent pack|check|find|unpack|modes`: JSON → `.zit`, проверка правилами программы, коды из стандартных справочников). Меняешь модель или проверку — сверь `format.md` скилла. Скилл: `SKILL.md` + `reference/` (21 тема) + `examples/val.json`.
 
 ## Подводные камни
 
@@ -85,6 +86,10 @@
 - Неявный стиль `TextBox` (`ZsInput`) даёт `MinHeight 32` / `Padding 10,6`: в ячейках таблиц и плотных местах переопределяй. Фон полей — `Zs.Input` (= фон окна). Обязательное поле — `Required.IsRequired`; `IsMissing` не работает для `AutoSuggestBox`.
 - Новый ресурс (станок, исполнитель, оснастка) из пустого поля создавай через `PendingResources`, иначе два шага отмены.
 - Вкладки панелей — только `ZsPanelTabs` (`PanelTabStrip`: одна строка + «Ещё ▾»); фиксированные ширины/`MaxWidth` у контейнеров экранов не ставить — тянутся, `MaxWidth` только у абзацев.
+- Геометрия: один радиус отдельных карточек — `Zs.RadiusCard` (`Theme.RadiusCard`), заполненные блоки без рамки; `ThemeTests` это проверяет.
+- Вкладка редактора по умолчанию — первая по `OrderFor`; `DocumentView.RebuildEditor` помнит выбор только между объектами одного типа, постоянные вкладки (`IPersistentEditorTab`) сохраняются всегда.
+- Открытие карточки ресурса — только через `ResourceNavigator`/`WorkflowNavigator.Open`; второй механизм фокуса не делать.
+- `Required.IsRequired` работает и на `RichTextEditor`. Пункты меню групп и «Добавить» тоже обязаны иметь `Hint.Key` — `HintCoverageTests` обходит меню.
 - Подсказочный маршрут — подсказка, не мастер и не часть дерева; не делать его обязательным.
 - Снимки окна: свою копию с `--settings <файл во временной папке>`, не завершать чужие `ZI-technologist.exe`; в окне «Восстановление» отвечать «Нет». Снимок — `PrintWindow`, не `CopyFromScreen`.
 - `UI/Hints/hints.ru.json` — общий файл: правь точечно (Edit), удалённые кнопки — удаляй их ключи.
