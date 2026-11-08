@@ -90,8 +90,8 @@ public enum ResourceListKind
     Tooling,
 }
 
-/// <summary>Пункт меню «Добавить ▾» (с подменю «Объекты из ТП ▸»).</summary>
-public sealed record AddMenuEntry(string Header, Action? Run, IReadOnlyList<AddMenuEntry>? Children = null);
+/// <summary>Пункт меню «Добавить ▾» (с подменю «Объекты из ТП ▸»); <paramref name="Key"/> — ключ подсказки (<c>Hint.Key</c>).</summary>
+public sealed record AddMenuEntry(string Header, string Key, Action? Run, IReadOnlyList<AddMenuEntry>? Children = null);
 
 /// <summary>
 /// Список карточек с панелью «Добавить ▾ / Удалить / Выше / Ниже / Из справочника (F2)».
@@ -161,20 +161,20 @@ public sealed class ResourceListViewModel : ObservableObject, IDisposable
         var entries = new List<AddMenuEntry>();
         if (_kind == ResourceListKind.EquipmentAndWorkers)
         {
-            entries.Add(new AddMenuEntry("Оборудование", () => Add(_equipment()!, new Equipment())));
-            entries.Add(new AddMenuEntry("Профессию", () => Add(_workers()!, new Worker())));
+            entries.Add(new AddMenuEntry("Оборудование", "resources.add.equipment", () => Add(_equipment()!, new Equipment())));
+            entries.Add(new AddMenuEntry("Профессию", "resources.add.worker", () => Add(_workers()!, new Worker())));
         }
         else
         {
-            entries.Add(new AddMenuEntry("Приспособление", () => Add(_tooling()!, new Tooling { Kind = ToolingKind.Fixture })));
-            entries.Add(new AddMenuEntry("Инструмент", () => Add(_tooling()!, new Tooling { Kind = ToolingKind.CuttingTool })));
-            entries.Add(new AddMenuEntry("Материал", () => Add(_tooling()!, new Tooling { Kind = ToolingKind.Material })));
+            entries.Add(new AddMenuEntry("Приспособление", "resources.add.fixture", () => Add(_tooling()!, new Tooling { Kind = ToolingKind.Fixture })));
+            entries.Add(new AddMenuEntry("Инструмент", "resources.add.tool", () => Add(_tooling()!, new Tooling { Kind = ToolingKind.CuttingTool })));
+            entries.Add(new AddMenuEntry("Материал", "resources.add.material", () => Add(_tooling()!, new Tooling { Kind = ToolingKind.Material })));
         }
         var objects = ProcessObjects.Collect(Document.Process)
             .Where(o => _kind == ResourceListKind.Tooling ? o.Item is Tooling : o.Item is Equipment or Worker)
-            .Select(o => new AddMenuEntry(o.Label, () => AddCopy(o.Item)))
+            .Select(o => new AddMenuEntry(o.Label, "resources.add.process.item", () => AddCopy(o.Item)))
             .ToList();
-        entries.Add(new AddMenuEntry("Объекты из ТП", null, objects));
+        entries.Add(new AddMenuEntry("Объекты из ТП", "resources.add.process", null, objects));
         return entries;
     }
 

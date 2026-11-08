@@ -101,4 +101,36 @@ public sealed class NavigatorTreeViewTests(WpfApp wpf)
             finally { host.Close(); }
         });
     }
+    [Fact]
+    public void Empty_state_of_process_without_operations_stays_below_source_data_nodes()
+    {
+        wpf.Run(() =>
+        {
+            using var d = new DocumentViewModel(TechProcess.CreateNew(), new ZitAssets(), null, null, null);
+            d.Process.Source.Materials.Add(new MaterialRow { Name = "Сталь", Grade = "45" });
+            using var nav = new ProcessNavigator(d, _dialogs, _clip);
+            var host = new System.Windows.Window { Content = nav, Width = 400, Height = 500, Left = -20000, ShowActivated = false };
+            host.Show();
+            try
+            {
+                foreach (var i in nav.Items()) i.IsExpanded = true;
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+                host.UpdateLayout();
+                var add = Walk(nav).OfType<System.Windows.Controls.Button>()
+                    .Single(b => System.Windows.Automation.AutomationProperties.GetAutomationId(b) == "navigator.empty.addOperation");
+                Assert.True(add.IsVisible, "кнопка «+ Операция» пустого ТП не видна");
+                var text = Walk(nav).OfType<System.Windows.Controls.TextBlock>().Single(t => t.Text == "Операций пока нет.");
+                var emptyTop = text.TransformToAncestor(nav).Transform(new System.Windows.Point(0, 0)).Y;
+                var headers = nav.Items().Where(i => i.IsVisible).ToList();
+                Assert.Contains(headers, i => i.Kind == NavItemKind.Material);
+                foreach (var item in headers)
+                {
+                    var header = Walk(item).OfType<System.Windows.FrameworkElement>().First(e => e.Name == "PART_Header" || e is System.Windows.Controls.ContentPresenter);
+                    var bottom = header.TransformToAncestor(nav).TransformBounds(new System.Windows.Rect(0, 0, header.ActualWidth, header.ActualHeight)).Bottom;
+                    Assert.True(bottom <= emptyTop + 0.5, $"узел «{item.Kind}» до {bottom:0.#}, «Операций пока нет» с {emptyTop:0.#}");
+                }
+            }
+            finally { host.Close(); }
+        });
+    }
 }

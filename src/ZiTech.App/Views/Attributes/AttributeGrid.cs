@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using Wpf.Ui.Controls;
@@ -308,6 +309,7 @@ public sealed class AttributeGrid : Control
         if (shown) c.Body.ClearValue(MaxHeightProperty);
         else c.Body.MaxHeight = 0;
         c.HeaderBox.BorderThickness = new Thickness(0, 0, 0, shown ? 1 : 0);
+        SetRadius(c.Header, HeaderRadius(shown));
         c.Chevron.RenderTransform = new RotateTransform(shown ? 90 : 0);
         UpdateHeader(c);
     }
@@ -343,7 +345,9 @@ public sealed class AttributeGrid : Control
         }
         line.Children.Add(summary);
 
-        var header = FlatButton(line, "Zs.RaisedHover", new CornerRadius(Theme.RadiusCard.TopLeft, Theme.RadiusCard.TopRight, 0, 0));
+        var header = FlatButton(line, "Zs.RaisedHover", HeaderRadius(shown: true));
+        // Подсветка — на всю строку заголовка: неявный стиль кнопки WPF-UI прижимает её влево по ширине текста.
+        header.HorizontalAlignment = HorizontalAlignment.Stretch;
         header.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         header.Padding = new Thickness(12, 0, 12, 0);
         header.MinHeight = 40;
@@ -665,7 +669,7 @@ public sealed class AttributeGrid : Control
     {
         var bd = new FrameworkElementFactory(typeof(Border), "Bd");
         bd.SetValue(Border.BackgroundProperty, Brushes.Transparent);
-        bd.SetValue(Border.CornerRadiusProperty, radius);
+        bd.SetBinding(Border.CornerRadiusProperty, new Binding { Path = new PropertyPath(RadiusProperty), RelativeSource = RelativeSource.TemplatedParent });
         bd.SetValue(Border.PaddingProperty, new TemplateBindingExtension(PaddingProperty));
         var cp = new FrameworkElementFactory(typeof(ContentPresenter));
         cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, new TemplateBindingExtension(HorizontalContentAlignmentProperty));
@@ -675,7 +679,7 @@ public sealed class AttributeGrid : Control
         template.Triggers.Add(new Trigger { Property = IsMouseOverProperty, Value = true, Setters = { new Setter(Border.BackgroundProperty, new DynamicResourceExtension(hover), "Bd") } });
         template.Triggers.Add(new Trigger { Property = IsKeyboardFocusedProperty, Value = true, Setters = { new Setter(Border.BackgroundProperty, new DynamicResourceExtension(hover), "Bd") } });
         template.Triggers.Add(new Trigger { Property = IsEnabledProperty, Value = false, Setters = { new Setter(OpacityProperty, 0.45) } });
-        return new Button
+        var button = new Button
         {
             Template = template,
             Content = content,
@@ -684,7 +688,22 @@ public sealed class AttributeGrid : Control
             FocusVisualStyle = null,
             Cursor = Cursors.Hand,
         };
+        SetRadius(button, radius);
+        return button;
     }
+
+    /// <summary>Скругление подложки плоской кнопки (заголовок раздела меняет его при сворачивании).</summary>
+    private static readonly DependencyProperty RadiusProperty =
+        DependencyProperty.RegisterAttached("Radius", typeof(CornerRadius), typeof(AttributeGrid), new PropertyMetadata(new CornerRadius()));
+
+    private static void SetRadius(DependencyObject d, CornerRadius value) => d.SetValue(RadiusProperty, value);
+
+    /// <summary>
+    /// Подложка заголовка раздела совпадает с карточкой: раскрытый — верхние углы карточки (ниже линия и поля),
+    /// свёрнутый — заголовок и есть вся карточка, все четыре угла.
+    /// </summary>
+    private static CornerRadius HeaderRadius(bool shown) =>
+        shown ? new CornerRadius(Theme.RadiusCard.TopLeft, Theme.RadiusCard.TopRight, 0, 0) : Theme.RadiusCard;
 
     /// <summary>Кнопка раздела «+ ещё станок»; с меню — «+ Добавить ▾».</summary>
     private Button ActionButton(GroupAction action, Func<GroupAction> current)

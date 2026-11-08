@@ -15,9 +15,12 @@ public partial class ResourceListView : UserControl
     {
         if (DataContext is not ResourceListViewModel vm) return;
         var menu = new ContextMenu { PlacementTarget = AddButton, Placement = PlacementMode.Bottom };
-        foreach (var entry in vm.AddMenu()) menu.Items.Add(Build(entry));
+        foreach (var item in AddMenuItems(vm)) menu.Items.Add(item);
         menu.IsOpen = true;
     }
+
+    /// <summary>Пункты меню «Добавить ▾» списка (с подменю «Объекты из ТП ▸»).</summary>
+    internal static IEnumerable<MenuItem> AddMenuItems(ResourceListViewModel vm) => vm.AddMenu().Select(Build);
 
     /// <summary>Двойной щелчок по карточке — её «Карточка» с курсором в первом поле; одиночный только выделяет.</summary>
     private void OnCardDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -30,10 +33,16 @@ public partial class ResourceListView : UserControl
     private static MenuItem Build(AddMenuEntry entry)
     {
         var item = new MenuItem { Header = entry.Header };
+        ZiTech.App.UI.Hints.Hint.SetKey(item, entry.Key);
         if (entry.Children is { } children)
         {
             foreach (var c in children) item.Items.Add(Build(c));
-            if (children.Count == 0) item.Items.Add(new MenuItem { Header = "В этом ТП ещё ничего нет", IsEnabled = false });
+            if (children.Count == 0)
+            {
+                var none = new MenuItem { Header = "В этом ТП ещё ничего нет", IsEnabled = false };
+                ZiTech.App.UI.Hints.Hint.SetKey(none, "resources.add.process.none");
+                item.Items.Add(none);
+            }
         }
         else if (entry.Run is { } run) item.Click += (_, _) => run();
         return item;

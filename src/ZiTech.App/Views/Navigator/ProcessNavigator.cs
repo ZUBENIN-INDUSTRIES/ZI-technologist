@@ -159,6 +159,7 @@ public sealed class ProcessNavigator : Grid, IDisposable
     private readonly TreeView _tree = new();
     private readonly HashSet<string> _expandedGroups = new(StringComparer.Ordinal);
     private readonly FrameworkElement _empty;
+    private readonly Grid _treeHost = new();
     private readonly Dictionary<string, NavTreeItem> _items = new(StringComparer.Ordinal);
     private readonly Button _addButton, _upButton, _downButton, _deleteButton;
     private bool _rebuildPending, _syncing;
@@ -207,11 +208,16 @@ public sealed class ProcessNavigator : Grid, IDisposable
         _tree.BorderThickness = new Thickness(0);
         ScrollViewer.SetHorizontalScrollBarVisibility(_tree, ScrollBarVisibility.Disabled);
         _tree.AllowDrop = true;
-        SetRow(_tree, 2);
-        Children.Add(_tree);
+        // Дерево и пустое состояние — в одной колонке: «Операций пока нет» стоит под последним узлом, а не поверх узлов.
+        _treeHost.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        _treeHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _tree.SetBinding(MaxHeightProperty, new System.Windows.Data.Binding(nameof(ActualHeight)) { Source = _treeHost });
+        _treeHost.Children.Add(_tree);
         _empty = EmptyState();
-        SetRow(_empty, 2);
-        Children.Add(_empty);
+        SetRow(_empty, 1);
+        _treeHost.Children.Add(_empty);
+        SetRow(_treeHost, 2);
+        Children.Add(_treeHost);
         _tree.AddHandler(TreeViewItem.ExpandedEvent, new RoutedEventHandler((_, e) => TrackGroup(e.OriginalSource, true)));
         _tree.AddHandler(TreeViewItem.CollapsedEvent, new RoutedEventHandler((_, e) => TrackGroup(e.OriginalSource, false)));
         _tree.SelectedItemChanged += OnTreeSelectionChanged;
@@ -240,7 +246,7 @@ public sealed class ProcessNavigator : Grid, IDisposable
         if (expanded) _expandedGroups.Add(g.Key); else _expandedGroups.Remove(g.Key);
     }
 
-    /// <summary>Пустой ТП: «Операций пока нет» и кнопка «+ Операция» под корнем дерева.</summary>
+    /// <summary>Пустой ТП: «Операций пока нет» и кнопка «+ Операция» под узлами дерева.</summary>
     private FrameworkElement EmptyState()
     {
         var text = new TextBlock { Text = "Операций пока нет.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
@@ -262,7 +268,7 @@ public sealed class ProcessNavigator : Grid, IDisposable
         Hint.SetKey(add, "navigator.empty.addOperation");
         System.Windows.Automation.AutomationProperties.SetAutomationId(add, "navigator.empty.addOperation");
         add.Click += (_, _) => Actions.Add(NodeKind.Operation);
-        return new StackPanel { Margin = new Thickness(24, 40, 8, 0), VerticalAlignment = VerticalAlignment.Top, Children = { text, add } };
+        return new StackPanel { Margin = new Thickness(24, 12, 8, 0), VerticalAlignment = VerticalAlignment.Top, Children = { text, add } };
     }
 
     /// <summary>Элементы дерева (для проверок).</summary>
@@ -351,9 +357,20 @@ public sealed class ProcessNavigator : Grid, IDisposable
                 _doc.SelectedObject = _doc.Process;
             SyncSelection();
             UpdateButtons();
-            _empty.Visibility = _doc.Process.Operations().Any() ? Visibility.Collapsed : Visibility.Visible;
+            ShowEmptyState(!_doc.Process.Operations().Any());
         }
         finally { _syncing = false; }
+    }
+
+    /// <summary>
+    /// Пустой ТП: дерево по высоте узлов (не выше колонки — дальше прокрутка), под ним «Операций пока нет» и «+ Операция».
+    /// Есть операции — дерево на всю высоту, пустое состояние скрыто.
+    /// </summary>
+    private void ShowEmptyState(bool show)
+    {
+        _empty.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        _treeHost.RowDefinitions[0].Height = show ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        _treeHost.RowDefinitions[1].Height = show ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
     }
 
     private NavTreeItem Materialize(NavItem item, HashSet<string> used, List<(ItemsControl, List<NavTreeItem>)> desired)
@@ -438,8 +455,8 @@ public sealed class ProcessNavigator : Grid, IDisposable
         menu.IsOpen = true;
     }
 
-    /// <summary>Пункты «Добавить» по типу выбранного узла (как в Timeline §3.3).</summary>
-    private IEnumerable<MenuItem> AddItems()
+    /// <summary>Пункты «Добавить» по типу выбранного узла (как в Timeline §3.3); меню кнопки «+» и подменю «Добавить».</summary>
+    internal IEnumerable<MenuItem> AddItems()
     {
         var a = Actions;
         IEnumerable<(NodeKind, string)> kinds = a.Selected switch
@@ -454,10 +471,26 @@ public sealed class ProcessNavigator : Grid, IDisposable
             foreach (var hint in a.SuggestedAfter())
             {
                 var h = hint;
-                yield return Item($"{h.Name} — обычно после «{current.Name}»", SymbolRegular.Lightbulb24, null, a.CanAdd(NodeKind.Operation), () => Actions.AddSuggested(h));
+                yield return Hinted(Item($"{h.Name} — обычно после «{current.Name}»", SymbolRegular.Lightbulb24, null, a.CanAdd(NodeKind.Operation), () => Actions.AddSuggested(h)),
+                    "tree.add.suggested");
             }
         foreach (var (kind, title) in kinds)
-            yield return Item(title, IconOf(kind), null, a.CanAdd(kind), () => Actions.Add(kind));
+            yield return Hinted(Item(title, IconOf(kind), null, a.CanAdd(kind), () => Actions.Add(kind)), AddHintKey(kind));
+    }
+
+    /// <summary>Ключ подсказки пункта «Добавить …» (меню «+» и подменю «Добавить» дерева).</summary>
+    private static string AddHintKey(NodeKind k) => k switch
+    {
+        NodeKind.Operation => "tree.add.operation",
+        NodeKind.Step => "tree.add.step",
+        NodeKind.Instruction => "tree.add.instruction",
+        _ => "tree.add.comment",
+    };
+
+    private static MenuItem Hinted(MenuItem item, string key)
+    {
+        Hint.SetKey(item, key);
+        return item;
     }
 
     private static SymbolRegular IconOf(NodeKind k) => k switch

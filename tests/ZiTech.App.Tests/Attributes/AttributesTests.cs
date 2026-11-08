@@ -400,6 +400,52 @@ public sealed class AttributeGridTests(WpfApp wpf) : IDisposable
             });
         });
     }
+
+    [Fact]
+    public void Section_header_highlight_spans_the_whole_card_width_with_the_card_radius()
+    {
+        var op = AddOp();
+        op.Equipment.Add(new Equipment { Name = "Станок" });
+        wpf.Run(() =>
+        {
+            using var vm = Create(op);
+            Show(vm.Grid, () =>
+            {
+                var headers = Descendants(vm.Grid).OfType<System.Windows.Controls.Button>().Where(b => Hint.GetKey(b) == "attributes.section").ToList();
+                Assert.True(headers.Count >= 2, "разделов: " + headers.Count);
+                var r = ZiTech.App.UI.Effects.Theme.RadiusCard;
+                foreach (var header in headers)
+                {
+                    var card = Ancestors(header).OfType<System.Windows.Controls.Border>().First(b => b.CornerRadius == r);
+                    var title = System.Windows.Automation.AutomationProperties.GetName(header);
+                    Assert.True(Math.Abs(header.ActualWidth - card.ActualWidth) < 1, $"«{title}»: подсветка {header.ActualWidth:0}, карточка {card.ActualWidth:0}");
+                    var bd = (System.Windows.Controls.Border)header.Template.FindName("Bd", header);
+                    var group = vm.Grid.Groups.First(g => title.StartsWith(g.Title, StringComparison.Ordinal));
+                    var expected = vm.Grid.IsCollapsed(group) ? r : new CornerRadius(r.TopLeft, r.TopRight, 0, 0);
+                    Assert.True(bd.CornerRadius == expected, $"«{title}»: скругление {bd.CornerRadius}, ожидалось {expected}");
+                    vm.Grid.Toggle(group);
+                    vm.Grid.UpdateLayout();
+                    expected = vm.Grid.IsCollapsed(group) ? r : new CornerRadius(r.TopLeft, r.TopRight, 0, 0);
+                    Assert.True(bd.CornerRadius == expected, $"«{title}» после переключения: скругление {bd.CornerRadius}, ожидалось {expected}");
+                }
+            });
+        });
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            yield return c;
+            foreach (var d in Descendants(c)) yield return d;
+        }
+    }
+
+    private static IEnumerable<DependencyObject> Ancestors(DependencyObject d)
+    {
+        for (var p = System.Windows.Media.VisualTreeHelper.GetParent(d); p is not null; p = System.Windows.Media.VisualTreeHelper.GetParent(p)) yield return p;
+    }
 }
 
 /// <summary>Состав как в программе: у каждого объекта первая вкладка — «Атрибуты», прежних вкладок нет.</summary>

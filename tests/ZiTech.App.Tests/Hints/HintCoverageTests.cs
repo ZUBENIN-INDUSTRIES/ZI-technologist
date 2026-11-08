@@ -54,6 +54,51 @@ public sealed class HintCoverageTests(WpfApp wpf) : IDisposable
         Assert.Contains(group.Actions[0].Menu!, m => m.Key == "operation.tooling.add.process");
     }
 
+    [Fact]
+    public void Add_menus_of_tooling_list_and_process_tree_have_hint_keys_with_texts()
+    {
+        var step = new Step { Number = "1" };
+        var op = new Operation { Number = "005", Name = "Токарная", Children = { step } };
+        var other = new Operation
+        {
+            Number = "010", Name = "Фрезерная",
+            Equipment = { new Equipment { Name = "Станок" } }, Workers = { new Worker { Profession = "Фрезеровщик" } },
+            Tooling = { new Tooling { Kind = ToolingKind.CuttingTool, Name = "Фреза" } },
+        };
+        using var doc = new DocumentViewModel(TechProcess.CreateNew(), new ZiTech.Storage.ZitAssets(), null, null, null);
+        doc.Execute(ZiTech.Core.Editing.ProcessOps.AddOperation(op));
+        doc.Execute(ZiTech.Core.Editing.ProcessOps.AddOperation(other));
+        var missing = new List<string>();
+        var visited = 0;
+        void Visit(MenuItem item)
+        {
+            visited++;
+            CheckItem(item, missing);
+            foreach (var c in item.Items.OfType<MenuItem>()) Visit(c);
+        }
+        wpf.Run(() =>
+        {
+            // «Добавить ▾» на «Оснащении» перехода и в списке оборудования операции, с подменю «Объекты из ТП ▸»
+            using (var tooling = ZiTech.App.Views.Editors.ResourceListViewModel.ForTooling(doc, () => step.Tooling, null, null))
+                foreach (var item in ZiTech.App.Views.Editors.ResourceListView.AddMenuItems(tooling)) Visit(item);
+            using (var empty = ZiTech.App.Views.Editors.ResourceListViewModel.ForEquipment(
+                       new DocumentViewModel(TechProcess.CreateNew(), new ZiTech.Storage.ZitAssets(), null, null, null), new Operation(), null, null))
+                foreach (var item in ZiTech.App.Views.Editors.ResourceListView.AddMenuItems(empty)) Visit(item);   // «В этом ТП ещё ничего нет»
+            using (var equipment = ZiTech.App.Views.Editors.ResourceListViewModel.ForEquipment(doc, op, null, null))
+                foreach (var item in ZiTech.App.Views.Editors.ResourceListView.AddMenuItems(equipment)) Visit(item);
+            // «+» на панели дерева ТП: корень, операция (с советом «обычно после …»), переход
+            var advisor = new ZiTech.Catalogs.NextOperationAdvisor(new ZiTech.Catalogs.EmbeddedStandardCatalog());
+            using var nav = new ZiTech.App.Views.Navigator.ProcessNavigator(doc, new QuietDialogs(), new ZiTech.App.Views.Navigator.NodeClipboard(useSystemClipboard: false), advisor);
+            foreach (var target in new object[] { doc.Process, op, step })
+            {
+                doc.SelectedObject = target;
+                foreach (var item in nav.AddItems()) Visit(item);
+            }
+        });
+        Assert.True(visited >= 20, "обойдено пунктов: " + visited);
+        Assert.Empty(missing);
+    }
+
     private static void CheckItem(MenuItem item, List<string> missing)
     {
         if (Hint.GetKey(item) is not { Length: > 0 } key) missing.Add("[меню] пункт без Hint.Key: " + item.Header);
