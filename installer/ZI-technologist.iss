@@ -3,7 +3,7 @@
 ; Файл — в UTF-8 с BOM (нужен для русских строк).
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "0.1.0-alpha"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist\ZI-technologist"

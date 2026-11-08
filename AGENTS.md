@@ -56,7 +56,7 @@
 | запуск со своими настройками (не трогает `%AppData%`) | `dotnet run --project src/ZiTech.App -- --settings <путь>` |
 | открыть файл при запуске | `src/ZiTech.App/bin/x64/Debug/net8.0-windows/ZI-technologist.exe --settings <путь> <файл.zit>` |
 | то же из exe | `src/ZiTech.App/bin/x64/Debug/net8.0-windows/ZI-technologist.exe --settings <путь>` |
-| переносная сборка + установщик (нужен Inno Setup 6) | `powershell -File .\publish.ps1 -Installer` → `dist\ZI-technologist\ZI-technologist.exe`, `dist\ZI-technologist-Setup-1.0.0.exe` |
+| переносная сборка + установщик (нужен Inno Setup 6) | `powershell -File .\publish.ps1 -Installer` → `dist\ZI-technologist\ZI-technologist.exe`, `dist\ZI-technologist-Setup-<версия>.exe` (версия — `<Version>` в `Directory.Build.props`) |
 
 ## Где что
 

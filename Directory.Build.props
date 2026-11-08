@@ -8,6 +8,8 @@
     <Platforms>x64</Platforms>
     <Company>ZUBENIN INDUSTRIES</Company>
     <Product>ZI-технолог</Product>
+    <!-- Альфа: продукт сырой, формат и интерфейс ещё меняются -->
+    <Version>0.1.0-alpha</Version>
     <NeutralLanguage>ru-RU</NeutralLanguage>
     <SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
