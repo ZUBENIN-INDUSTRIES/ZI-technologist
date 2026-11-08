@@ -1,0 +1,245 @@
+{
+  "info": {
+    "productDesignation": "АБВГ.715121.003",
+    "productName": "Вал",
+    "documentDesignation": "АБВГ.02141.00003",
+    "organization": "ZI Industries",
+    "note": "Пример скилла: шпоночный паз, резьба М24, улучшение. Режимы — по таблицам reference/*.md (точение МУН-2000 с поправкой на HB > 210, после улучшения — ТНТУ карты 21 и 40, шлифование — ОМН ч. 3 карта 6); режим шпоночной фрезы и нормы Тв не-токарных операций — допущены, проверить; размеры чертежа условные."
+  },
+  "source": {
+    "materials": [
+      { "name": "Круг горячекатаный", "grade": "40Х", "standard": "ГОСТ 4543-2016", "shape": "round", "blankSize": "Ø56×245" }
+    ],
+    "part": { "mass": 2.1 }
+  },
+  "children": [
+    {
+      "$type": "operation", "code": "4280", "name": "Отрезная",
+      "equipment": [ { "code": "87", "name": "Станок ножовочный отрезной", "model": "8725", "maxPowerKw": 2.12 } ],
+      "workers": [ { "professionCode": "17928", "profession": "Резчик на пилах, ножовках и станках", "grade": "2" } ],
+      "children": [
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Отрезать заготовку Ø56, выдерживая размер 245±1" } ] },
+          "tooling": [
+            { "kind": "cuttingTool", "name": "Полотно ножовочное для металла", "standard": "ГОСТ Р 53411-2009", "quantity": 1 },
+            { "kind": "measuringTool", "name": "Штангенциркуль ШЦ-II-250-0,05", "standard": "ГОСТ 166-89", "quantity": 1 } ] }
+      ],
+      "norm": { "tv": 0.5, "tpz": 5, "batchSize": 50 }
+    },
+    {
+      "$type": "operation", "code": "4110", "name": "Токарная",
+      "equipment": [ { "code": "16", "name": "Станок токарно-винторезный", "model": "16К20", "maxSpindleRpm": 1600, "maxPowerKw": 11 } ],
+      "workers": [ { "professionCode": "19149", "profession": "Токарь", "grade": "3" } ],
+      "tooling": [ { "kind": "fixture", "name": "Патрон токарный трехкулачковый самоцентрирующий", "standard": "ГОСТ 2675-80", "quantity": 1 } ],
+      "children": [
+        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Установить заготовку в патрон и закрепить" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Подрезать торец 1, выдерживая размер 242,5" } ] },
+          "tooling": [ { "kind": "cuttingTool", "name": "Резец токарный подрезной отогнутый Т15К6", "standard": "ГОСТ 18880-73", "quantity": 1 } ],
+          "mode": { "kind": "turning", "values": {
+            "D": { "value": 56, "unit": "мм" }, "L": { "value": 28, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
+            "t": { "value": 2.5, "unit": "мм" }, "i": { "value": 1, "unit": "" },
+            "So": { "value": 0.4, "unit": "мм/об" }, "V": { "value": 80, "unit": "м/мин" } } } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Центровать торец 1, отверстие центровое В3,15 ГОСТ 14034-74" } ] },
+          "tooling": [ { "kind": "cuttingTool", "name": "Сверло центровочное", "designation": "3,15", "standard": "ГОСТ 14952-75", "quantity": 1 } ],
+          "mode": { "kind": "drilling", "values": {
+            "D": { "value": 3.15, "unit": "мм" }, "L": { "value": 7, "unit": "мм" }, "l1": { "value": 1, "unit": "мм" },
+            "t": { "value": 1.6, "unit": "мм" }, "i": { "value": 1, "unit": "" },
+            "So": { "value": 0.05, "unit": "мм/об" }, "V": { "value": 15, "unit": "м/мин" } } } },
+        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Переустановить заготовку" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Подрезать торец 2, выдерживая размер 240" } ] },
+          "tooling": [ { "kind": "measuringTool", "name": "Штангенциркуль ШЦ-II-250-0,05", "standard": "ГОСТ 166-89", "quantity": 1 } ],
+          "mode": { "kind": "turning", "values": {
+            "D": { "value": 56, "unit": "мм" }, "L": { "value": 28, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
+            "t": { "value": 2.5, "unit": "мм" }, "i": { "value": 1, "unit": "" },
+            "So": { "value": 0.4, "unit": "мм/об" }, "V": { "value": 80, "unit": "м/мин" } } } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Центровать торец 2, отверстие центровое В3,15 ГОСТ 14034-74" } ] },
+          "mode": { "kind": "drilling", "values": {
+            "D": { "value": 3.15, "unit": "мм" }, "L": { "value": 7, "unit": "мм" }, "l1": { "value": 1, "unit": "мм" },
+            "t": { "value": 1.6, "unit": "мм" }, "i": { "value": 1, "unit": "" },
+            "So": { "value": 0.05, "unit": "мм/об" }, "V": { "value": 15, "unit": "м/мин" } } } }
+      ],
+      "norm": { "tv": 1.8, "tpz": 10, "batchSize": 50 }
+    },
+    {
+      "$type": "operation", "code": "4110", "name": "Токарная",
+      "equipment": [ { "code": "16", "name": "Станок токарно-винторезный", "model": "16К20", "maxSpindleRpm": 1600, "maxPowerKw": 11 } ],
+      "workers": [ { "professionCode": "19149", "profession": "Токарь", "grade": "3" } ],
+      "tooling": [
+        { "kind": "fixture", "name": "Патрон токарный поводковый", "standard": "ГОСТ 2571-71", "quantity": 1 },
+        { "kind": "auxTool", "name": "Центр вращающийся", "standard": "ГОСТ 8742-75", "quantity": 1 },
+        { "kind": "auxTool", "name": "Хомутик поводковый", "standard": "ГОСТ 2578-70", "quantity": 1 } ],
+      "children": [
+        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Установить заготовку в центры и закрепить" } ] } },
+        { "$type": "step", "text": { "segments": [
+            { "$type": "run", "text": "Точить поверхность " },
+            { "$type": "dimension", "nominal": 52, "diameter": true, "deviation": "h14", "grade": 14 },
+            { "$type": "run", "text": " на длину 120 окончательно" } ] },
+          "tooling": [ { "kind": "cuttingTool", "name": "Резец токарный проходной отогнутый Т15К6", "standard": "ГОСТ 18877-73", "quantity": 1 } ],
+          "mode": { "kind": "turning", "values": {
+            "D": { "value": 56, "unit": "мм" }, "L": { "value": 120, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
+            "t": { "value": 2, "unit": "мм" }, "i": { "value": 1, "unit": "" },
+            "So": { "value": 0.5, "unit": "мм/об" }, "V": { "value": 80, "unit": "м/мин" } } } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Точить поверхность Ø45 предварительно до Ø47 на длину 90" } ] },
+          "mode": { "kind": "turning", "values": {
+            "D": { "value": 52, "unit": "мм" }, "L": { "value": 90, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
+            "t": { "value": 2.5, "unit": "мм" }, "i": { "value": 1, "unit": "" },
+            "So": { "value": 0.5, "unit": "мм/об" }, "V": { "value": 80, "unit": "м/мин" } } } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Точить поверхность Ø30 предварительно до Ø32 на длину 40 и поверхность Ø24 до Ø26 на длину 30" } ] },
+          "mode": { "kind": "turning", "values": {
+            "D": { "value": 47, "unit": "мм" }, "L": { "value": 70, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
+            "t": { "value": 3, "unit": "мм" }, "i": { "value": 3, "unit": "" },
+            "So": { "value": 0.5, "unit": "мм/об" }, "V": { "value": 80, "unit": "м/мин" } } } },
+        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Переустановить заготовку" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Точить поверхность Ø36 предварительно до Ø38 на длину 70 и поверхность Ø30 до Ø32 на длину 40" } ] },
+          "mode": { "kind": "turning", "values": {
+            "D": { "value": 56, "unit": "мм" }, "L": { "value": 70, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
+            "t": { "value": 3, "unit": "мм" }, "i": { "value": 4, "unit": "" },
+            "So": { "value": 0.5, "unit": "мм/об" }, "V": { "value": 80, "unit": "м/мин" } } } }
+      ],
+      "norm": { "tv": 2.4, "tpz": 10, "batchSize": 50 }
+    },
+    {
+      "$type": "operation", "code": "5000", "name": "Термическая обработка",
+      "equipment": [ { "name": "Электропечь камерная", "model": "СНО-6.12.4/10" } ],
+      "workers": [ { "professionCode": "19100", "profession": "Термист", "grade": "3" } ],
+      "children": [
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Закалить деталь: нагреть до температуры 860 °С, охладить в масле" } ] },
+          "tooling": [ { "kind": "material", "name": "Масло индустриальное И-20А", "standard": "ГОСТ 20799-88", "quantity": 1 } ] },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Отпустить при температуре 500 °С, твердость 241…285 НВ" } ] } }
+      ],
+      "norm": { "tv": 1, "tpz": 15, "batchSize": 50 }
+    },
+    {
+      "$type": "operation", "code": "0310", "name": "Контроль механических величин (твердость)",
+      "workers": [ { "professionCode": "13063", "profession": "Контролер станочных и слесарных работ", "grade": "4" } ],
+      "children": [
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Контролировать твердость 241…285 НВ на торце детали" } ] },
+          "tooling": [ { "kind": "measuringTool", "name": "Твердомер Роквелла ТК-2М", "standard": "ГОСТ 23677-79", "quantity": 1 } ] }
+      ],
+      "norm": { "tv": 0.5, "batchSize": 50 }
+    },
+    {
+      "$type": "operation", "code": "4110", "name": "Токарная",
+      "equipment": [ { "code": "16", "name": "Станок токарно-винторезный", "model": "16К20", "maxSpindleRpm": 1600, "maxPowerKw": 11 } ],
+      "workers": [ { "professionCode": "19149", "profession": "Токарь", "grade": "4" } ],
+      "tooling": [
+        { "kind": "fixture", "name": "Патрон токарный поводковый", "standard": "ГОСТ 2571-71", "quantity": 1 },
+        { "kind": "auxTool", "name": "Центр вращающийся", "standard": "ГОСТ 8742-75", "quantity": 1 },
+        { "kind": "auxTool", "name": "Хомутик поводковый", "standard": "ГОСТ 2578-70", "quantity": 1 } ],
+      "children": [
+        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Установить деталь в центры и закрепить" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Точить поверхность Ø45 под шлифование до Ø45,5 на длину 90" } ] },
+          "tooling": [ { "kind": "cuttingTool", "name": "Резец токарный проходной отогнутый Т15К6", "standard": "ГОСТ 18877-73", "quantity": 1 } ],
+          "mode": { "kind": "turning", "values": {
+            "D": { "value": 47, "unit": "мм" }, "L": { "value": 90, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
+            "t": { "value": 0.75, "unit": "мм" }, "i": { "value": 1, "unit": "" },
+            "So": { "value": 0.2, "unit": "мм/об" }, "V": { "value": 150, "unit": "м/мин" } } } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Точить поверхность Ø30 под шлифование до Ø30,5 на длину 40, поверхность под резьбу до Ø23,8 на длину 30, фаску 2×45°" } ] },
+          "mode": { "kind": "turning", "values": {
+            "D": { "value": 32, "unit": "мм" }, "L": { "value": 70, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
+            "t": { "value": 0.75, "unit": "мм" }, "i": { "value": 2, "unit": "" },
+            "So": { "value": 0.2, "unit": "мм/об" }, "V": { "value": 140, "unit": "м/мин" } } } },
+        { "$type": "step", "text": { "segments": [
+            { "$type": "run", "text": "Нарезать резьбу " },
+            { "$type": "thread", "type": "M", "diameter": 24, "pitch": 3, "tolerance": "6g", "length": 30 },
+            { "$type": "run", "text": " резцом" } ] },
+          "tooling": [
+            { "kind": "cuttingTool", "name": "Резец токарный резьбовой Т15К6", "standard": "ГОСТ 18885-73", "quantity": 1 },
+            { "kind": "measuringTool", "name": "Калибр-кольцо резьбовое ПР М24-6g", "standard": "ГОСТ 17763-72", "quantity": 1 },
+            { "kind": "measuringTool", "name": "Калибр-кольцо резьбовое НЕ М24-6g", "standard": "ГОСТ 17764-72", "quantity": 1 } ],
+          "mode": { "kind": "turning", "values": {
+            "D": { "value": 24, "unit": "мм" }, "L": { "value": 30, "unit": "мм" }, "l1": { "value": 6, "unit": "мм" },
+            "t": { "value": 1.62, "unit": "мм" }, "i": { "value": 12, "unit": "" },
+            "So": { "value": 3, "unit": "мм/об" }, "V": { "value": 87, "unit": "м/мин" } } } },
+        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Переустановить деталь" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Точить поверхность Ø36 окончательно на длину 30, поверхность Ø30 под шлифование до Ø30,5 на длину 40, фаски 1×45°" } ] },
+          "mode": { "kind": "turning", "values": {
+            "D": { "value": 38, "unit": "мм" }, "L": { "value": 70, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
+            "t": { "value": 0.75, "unit": "мм" }, "i": { "value": 2, "unit": "" },
+            "So": { "value": 0.2, "unit": "мм/об" }, "V": { "value": 140, "unit": "м/мин" } } } }
+      ],
+      "norm": { "tv": 2.6, "tpz": 12, "batchSize": 50 }
+    },
+    {
+      "$type": "operation", "code": "4261", "name": "Вертикально-фрезерная",
+      "equipment": [ { "code": "61", "name": "Станок вертикально-фрезерный консольный", "model": "6Р12", "maxSpindleRpm": 1600, "maxPowerKw": 7.5 } ],
+      "workers": [ { "professionCode": "19479", "profession": "Фрезеровщик", "grade": "3" } ],
+      "tooling": [ { "kind": "fixture", "name": "Тиски станочные с призматическими губками", "standard": "ГОСТ 16518-96", "quantity": 1 } ],
+      "children": [
+        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Установить деталь в тиски по Ø45 и упору в торец и закрепить" } ] } },
+        { "$type": "step", "text": { "segments": [
+            { "$type": "run", "text": "Фрезеровать паз " },
+            { "$type": "dimension", "nominal": 14, "deviation": "P9", "grade": 9 },
+            { "$type": "run", "text": ", выдерживая размеры 39,5 и 56" } ] },
+          "tooling": [
+            { "kind": "cuttingTool", "name": "Фреза шпоночная Ø14", "standard": "ГОСТ 9140-2015", "quantity": 1 },
+            { "kind": "measuringTool", "name": "Штангенглубиномер ШГ-160", "standard": "ГОСТ 162-90", "quantity": 1 } ],
+          "mode": { "kind": "milling", "values": {
+            "D": { "value": 14, "unit": "мм" }, "L": { "value": 42, "unit": "мм" }, "l1": { "value": 2, "unit": "мм" },
+            "t": { "value": 5.5, "unit": "мм" }, "i": { "value": 1, "unit": "" },
+            "So": { "value": 0.06, "unit": "мм/об" }, "V": { "value": 20, "unit": "м/мин" } } } }
+      ],
+      "norm": { "tv": 1.2, "tpz": 14, "batchSize": 50 }
+    },
+    {
+      "$type": "operation", "code": "4131", "name": "Круглошлифовальная",
+      "equipment": [ { "code": "31", "name": "Полуавтомат круглошлифовальный универсальный", "model": "3М151", "maxSpindleRpm": 1590 } ],
+      "workers": [ { "professionCode": "19630", "profession": "Шлифовщик", "grade": "4" } ],
+      "tooling": [
+        { "kind": "fixture", "name": "Центр упорный", "standard": "ГОСТ 13214-79", "quantity": 2 },
+        { "kind": "auxTool", "name": "Хомутик поводковый", "standard": "ГОСТ 2578-70", "quantity": 1 } ],
+      "children": [
+        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Установить деталь в центры" } ] } },
+        { "$type": "step", "text": { "segments": [
+            { "$type": "run", "text": "Шлифовать поверхность " },
+            { "$type": "dimension", "nominal": 45, "diameter": true, "deviation": "k6", "grade": 6 },
+            { "$type": "run", "text": " на длину 90" } ] },
+          "tooling": [
+            { "kind": "cuttingTool", "name": "Круг шлифовальный 1 600×63×305 25А 40 СМ2 К", "standard": "ГОСТ Р 52781-2007", "quantity": 1 },
+            { "kind": "measuringTool", "name": "Скоба рычажная СР 50", "standard": "ГОСТ 11098-75", "quantity": 1 } ],
+          "mode": { "kind": "grinding", "values": {
+            "D": { "value": 45.5, "unit": "мм" }, "L": { "value": 90, "unit": "мм" }, "l1": { "value": 0, "unit": "мм" },
+            "t": { "value": 0.006, "unit": "мм" }, "i": { "value": 42, "unit": "" },
+            "So": { "value": 27, "unit": "мм/об" }, "V": { "value": 22.9, "unit": "м/мин" } } } },
+        { "$type": "step", "text": { "segments": [
+            { "$type": "run", "text": "Шлифовать поверхности " },
+            { "$type": "dimension", "nominal": 30, "diameter": true, "deviation": "k6", "grade": 6 },
+            { "$type": "run", "text": " на длину 40 (2 поверхности)" } ] },
+          "mode": { "kind": "grinding", "values": {
+            "D": { "value": 30.5, "unit": "мм" }, "L": { "value": 80, "unit": "мм" }, "l1": { "value": 0, "unit": "мм" },
+            "t": { "value": 0.006, "unit": "мм" }, "i": { "value": 42, "unit": "" },
+            "So": { "value": 26.7, "unit": "мм/об" }, "V": { "value": 19.6, "unit": "м/мин" } } } }
+      ],
+      "norm": { "tv": 1.5, "tpz": 12, "batchSize": 50 }
+    },
+    {
+      "$type": "operation", "code": "0108", "name": "Слесарная",
+      "workers": [ { "professionCode": "18466", "profession": "Слесарь механосборочных работ", "grade": "2" } ],
+      "children": [
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Притупить острые кромки, зачистить заусенцы в шпоночном пазу" } ] } }
+      ],
+      "norm": { "tv": 0.8, "batchSize": 50 }
+    },
+    {
+      "$type": "operation", "code": "0125", "name": "Промывка",
+      "equipment": [ { "name": "Машина моечная" } ],
+      "workers": [ { "professionCode": "14525", "profession": "Мойщик-сушильщик металла", "grade": "2" } ],
+      "children": [
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Промыть деталь в водном моющем растворе, обдуть сжатым воздухом" } ] } }
+      ],
+      "norm": { "tv": 0.3, "batchSize": 50 }
+    },
+    {
+      "$type": "operation", "code": "0200", "name": "Контроль",
+      "workers": [ { "professionCode": "13063", "profession": "Контролер станочных и слесарных работ", "grade": "4" } ],
+      "children": [
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Контролировать размеры и шероховатость по чертежу" } ] },
+          "tooling": [
+            { "kind": "measuringTool", "name": "Микрометр гладкий МК 50-1", "standard": "ГОСТ 6507-90", "quantity": 1 },
+            { "kind": "measuringTool", "name": "Образцы шероховатости поверхности", "standard": "ГОСТ 9378-93", "quantity": 1 } ] },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Контролировать резьбу М24-6g калибрами" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Контролировать паз 14P9 калибром и симметричность паза" } ] } }
+      ],
+      "norm": { "tv": 1.5, "batchSize": 50 }
+    }
+  ]
+}
