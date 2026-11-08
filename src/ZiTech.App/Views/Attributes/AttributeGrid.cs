@@ -148,7 +148,26 @@ public sealed class AttributeGrid : Control
         for (var i = 0; i < _cards.Count && i < groups.Count; i++)
         {
             _cards[i].Group = groups[i];
+            UpdateRequired(_cards[i], groups[i]);
             UpdateHeader(_cards[i]);
+        }
+    }
+
+    /// <summary>Обновить «обязательно» построенных полей по новым строкам раздела (строки с одним ключом — по порядку).</summary>
+    private static void UpdateRequired(CardView card, AttributeGroup group)
+    {
+        var fresh = new Dictionary<string, Queue<AttributeRow>>();
+        foreach (var r in group.Rows)
+        {
+            if (!fresh.TryGetValue(r.Key, out var q)) fresh[r.Key] = q = new Queue<AttributeRow>();
+            q.Enqueue(r);
+        }
+        foreach (var view in card.Rows)
+        {
+            if (!fresh.TryGetValue(view.Row.Key, out var q) || q.Count == 0) continue;
+            var row = q.Dequeue();
+            view.Row = row;
+            Required.SetIsRequired(view.Input, row.Required);
         }
     }
 
@@ -698,9 +717,10 @@ public sealed class AttributeGrid : Control
         return b;
     }
 
-    private static MenuItem MenuItemOf(GroupAction a)
+    internal static MenuItem MenuItemOf(GroupAction a)
     {
         var item = new MenuItem { Header = a.Label };
+        Hint.SetKey(item, a.Key);
         if (a.Menu is { } children)
         {
             if (children.Count == 0) item.Items.Add(new MenuItem { Header = "В ТП пока нечего взять", IsEnabled = false });
@@ -751,7 +771,7 @@ public sealed class AttributeGrid : Control
 
     private sealed class RowView(AttributeRow row, FrameworkElement field, Control input, Button? pick)
     {
-        public AttributeRow Row { get; } = row;
+        public AttributeRow Row { get; set; } = row;
         public FrameworkElement Field { get; } = field;
         /// <summary>Поле строки: <see cref="TextBox"/> или <see cref="ComboBox"/> (строка с вариантами).</summary>
         public Control Input { get; } = input;

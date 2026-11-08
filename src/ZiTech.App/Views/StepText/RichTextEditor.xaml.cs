@@ -40,6 +40,8 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
         _timer.Tick += (_, _) => Flush();
 
         Box.TextChanged += OnTextChanged;
+        // Пустой текст перехода — «обязательно» (у комментария и ТИ текст не обязателен).
+        UI.Controls.Required.SetIsRequired(Box, session.Node is ZiTech.Core.Model.Step);
         Box.LostKeyboardFocus += (_, _) => Flush();
         Box.GotKeyboardFocus += (_, _) => _hub.Activate(this);
         Box.PreviewKeyDown += OnBoxPreviewKeyDown;
@@ -124,6 +126,7 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
             else Box.CaretPosition = Box.Document.ContentEnd;
         }
         finally { _loading = false; }
+        UI.Controls.Required.Refresh(Box);
     }
 
     // ── Объекты ──

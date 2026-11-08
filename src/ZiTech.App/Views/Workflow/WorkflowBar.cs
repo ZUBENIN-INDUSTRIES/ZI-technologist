@@ -11,6 +11,9 @@ using ZiTech.App.UI.Controls;
 using ZiTech.App.UI.Effects;
 using ZiTech.App.UI.Hints;
 using ZiTech.App.ViewModels;
+using ZiTech.App.Views.Navigator;
+using ZiTech.Core.Model;
+using ZiTech.Core.Ops;
 using ZiTech.Core.Workflow;
 using Button = System.Windows.Controls.Button;
 using TextBlock = System.Windows.Controls.TextBlock;
@@ -145,7 +148,24 @@ public sealed class WorkflowBar : Border
         Refresh();
         if (State is not { } s) return;
         var step = s.Current >= 0 ? s.Steps[s.Current] : s.Steps[^1];
+        if (step.Kind == WorkflowStepKind.Steps && TryAddStep(_doc, step.Target)) return;
         _navigator.Navigate(_doc, step.Target);
+    }
+
+    /// <summary>
+    /// Шаг «Переходы», цель — операция без переходов: та же команда, что у кнопки ленты «Переход» (<c>process.addStep</c>,
+    /// <see cref="ProcessActions.Add"/>), и открыть «Текст перехода» нового перехода.
+    /// </summary>
+    private bool TryAddStep(DocumentViewModel doc, WorkflowTarget target)
+    {
+        if (target.NodeId is not { } id || doc.Process.Find(id) is not Operation op) return false;
+        doc.SelectedObject = op;
+        var actions = new ProcessActions(doc, _shell.Dialogs, new NodeClipboard());
+        if (!actions.CanAdd(NodeKind.Step)) return false;
+        actions.Add(NodeKind.Step);
+        if (doc.SelectedObject is not Step added) return false;
+        _navigator.Navigate(doc, new WorkflowTarget(added.Id, "step.text", null));
+        return true;
     }
 
     private void OnShellChanged(object? sender, PropertyChangedEventArgs e)

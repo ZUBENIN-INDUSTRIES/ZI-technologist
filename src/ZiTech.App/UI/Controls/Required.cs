@@ -3,12 +3,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Documents;
 
 namespace ZiTech.App.UI.Controls;
 
 /// <summary>
 /// Обязательное поле: <c>c:Required.IsRequired="True"</c> на <see cref="TextBox"/> (в том числе <c>ui:TextBox</c>) или
-/// <see cref="ComboBox"/>. Пока текст пуст, <see cref="IsMissingProperty"/> = true — стиль поля (<c>ZsInput</c> и
+/// <see cref="ComboBox"/> или <see cref="RichTextBox"/>. Пока текст пуст, <see cref="IsMissingProperty"/> = true — стиль поля (<c>ZsInput</c> и
 /// неявные стили полей) рисует рамку <c>Zs.Warning</c>, а шаблон поля — пометку «обязательно» внутри справа поверх
 /// пустого места: раскладка не сдвигается.
 /// </summary>
@@ -41,6 +42,10 @@ public static class Required
                 box.TextChanged -= OnTextChanged;
                 if (e.NewValue is true) box.TextChanged += OnTextChanged;
                 break;
+            case RichTextBox rich:
+                rich.TextChanged -= OnTextChanged;
+                if (e.NewValue is true) rich.TextChanged += OnTextChanged;
+                break;
             case ComboBox combo:
                 combo.SelectionChanged -= OnSelectionChanged;
                 combo.RemoveHandler(TextBoxBase.TextChangedEvent, (TextChangedEventHandler)OnTextChanged);
@@ -63,8 +68,20 @@ public static class Required
         combo.Dispatcher.BeginInvoke(() => Update(combo), System.Windows.Threading.DispatcherPriority.DataBind);
     }
 
+    /// <summary>Пересчитать «пусто» (после смены документа <see cref="RichTextBox"/>).</summary>
+    public static void Refresh(DependencyObject d) => Update(d);
+
     private static void Update(DependencyObject d)
     {
+        if (d is RichTextBox rtb)
+        {
+            // Объект в тексте (размер, шероховатость) — не пустота, даже если видимого текста нет.
+            var empty = string.IsNullOrWhiteSpace(new TextRange(rtb.Document.ContentStart, rtb.Document.ContentEnd).Text)
+                && !rtb.Document.Blocks.OfType<Paragraph>().SelectMany(p => p.Inlines).OfType<InlineUIContainer>().Any();
+            if (GetIsRequired(d) && empty) d.SetValue(IsMissingKey, true);
+            else d.ClearValue(IsMissingKey);
+            return;
+        }
         var text = d switch
         {
             TextBox box => box.Text,

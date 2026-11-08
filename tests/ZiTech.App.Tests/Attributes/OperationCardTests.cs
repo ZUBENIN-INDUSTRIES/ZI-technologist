@@ -230,6 +230,37 @@ public sealed class OperationCardTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
+    public void Renaming_operation_to_control_clears_equipment_required_mark_in_place()
+    {
+        var op = new Operation { Name = "Токарная" };
+        _doc.Execute(ProcessOps.AddOperation(op));
+        InCard(op, 900, vm =>
+        {
+            var machine = vm.Grid.Editor(FieldKeys.EquipmentName)!;
+            Assert.True(ZiTech.App.UI.Controls.Required.GetIsMissing(machine));
+
+            _doc.Execute(ProcessOps.SetProperty(op, nameof(Operation.Name), "Контрольная"));
+            WpfApp.PumpUntil(() => !ZiTech.App.UI.Controls.Required.GetIsMissing(machine), TimeSpan.FromSeconds(2));
+
+            Assert.Same(machine, vm.Grid.Editor(FieldKeys.EquipmentName));   // поле то же, без пересборки
+            Assert.False(ZiTech.App.UI.Controls.Required.GetIsMissing(machine));
+
+            _doc.Execute(ProcessOps.SetProperty(op, nameof(Operation.Name), "Токарная"));
+            WpfApp.PumpUntil(() => ZiTech.App.UI.Controls.Required.GetIsMissing(machine), TimeSpan.FromSeconds(2));
+            Assert.True(ZiTech.App.UI.Controls.Required.GetIsMissing(machine));
+        });
+    }
+
+    [Fact]
+    public void Material_grade_row_is_required()
+    {
+        var row = new MaterialRow();
+        var group = ZiTech.App.Views.SourceData.SourceRows.MaterialGroup(_doc, row, "Материал", null);
+        Assert.True(group.Rows.Single(r => r.Key == FieldKeys.MaterialGrade).Required);
+        Assert.False(group.Rows.Single(r => r.Key == FieldKeys.MaterialStandard).Required);
+    }
+
+    [Fact]
     public void Required_rows_are_marked_and_grade_is_not()
     {
         var op = new Operation();

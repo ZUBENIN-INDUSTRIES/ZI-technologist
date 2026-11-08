@@ -1,5 +1,5 @@
 <UserControl
-        xmlns:hint="clr-namespace:ZiTech.App.UI.Hints" x:Class="ZiTech.App.Views.StepText.RichTextEditor"
+        xmlns:hint="clr-namespace:ZiTech.App.UI.Hints" xmlns:c="clr-namespace:ZiTech.App.UI.Controls" x:Class="ZiTech.App.Views.StepText.RichTextEditor"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
@@ -56,12 +56,39 @@
             <CheckBox hint:Hint.Key="richtext.wrap" x:Name="WrapBox" Content="Переносить по словам" IsChecked="True" Focusable="False" VerticalAlignment="Center"
                       Checked="OnWrapChanged" Unchecked="OnWrapChanged"/>
         </WrapPanel>
-        <RichTextBox hint:Hint.Key="richtext.box" x:Name="Box" Grid.Row="1" MinHeight="120" AcceptsReturn="True" AcceptsTab="False"
-                     IsUndoEnabled="False" IsDocumentEnabled="True"
-                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                     Background="{DynamicResource Zs.Input}" Foreground="{DynamicResource Zs.Text}"
-                     BorderBrush="{DynamicResource Zs.Border}" BorderThickness="1" Padding="6"
-                     FontFamily="{StaticResource Zs.Font}" FontSize="{DynamicResource ControlContentThemeFontSize}"
-                     SpellCheck.IsEnabled="False"/>
+        <Grid Grid.Row="1">
+            <RichTextBox hint:Hint.Key="richtext.box" x:Name="Box" MinHeight="120" AcceptsReturn="True" AcceptsTab="False"
+                         IsUndoEnabled="False" IsDocumentEnabled="True"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         Background="{DynamicResource Zs.Input}" Foreground="{DynamicResource Zs.Text}"
+                         BorderThickness="1" Padding="6"
+                         FontFamily="{StaticResource Zs.Font}" FontSize="{DynamicResource ControlContentThemeFontSize}"
+                         SpellCheck.IsEnabled="False">
+                <RichTextBox.Style>
+                    <Style TargetType="RichTextBox" BasedOn="{StaticResource {x:Type RichTextBox}}">
+                        <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
+                        <Style.Triggers>
+                            <Trigger Property="c:Required.IsMissing" Value="True">
+                                <Setter Property="BorderBrush" Value="{DynamicResource Zs.Warning}"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </RichTextBox.Style>
+            </RichTextBox>
+            <TextBlock x:Name="RequiredMark" Text="обязательно" HorizontalAlignment="Right" VerticalAlignment="Top"
+                       Margin="0,8,14,0" IsHitTestVisible="False" Foreground="{DynamicResource Zs.Warning}"
+                       FontSize="{Binding FontSize, ElementName=Box, Converter={x:Static c:Required.SmallerFont}}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Path=(c:Required.IsMissing), ElementName=Box}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Grid>
     </Grid>
 </UserControl>

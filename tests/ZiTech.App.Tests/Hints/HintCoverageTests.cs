@@ -29,6 +29,38 @@ public sealed class HintCoverageTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
+    public void Group_action_menu_items_have_hint_keys_with_texts()
+    {
+        var op = new Operation { Name = "Токарная" };
+        var other = new Operation { Name = "Фрезерная", Tooling = { new Tooling { Kind = ToolingKind.CuttingTool, Name = "Фреза" } } };
+        using var doc = new DocumentViewModel(TechProcess.CreateNew(), new ZiTech.Storage.ZitAssets(), null, null, null);
+        doc.Execute(ZiTech.Core.Ops.ResourceOps.Add(doc.Process.Children, (ProcessNode)other));
+        doc.Execute(ZiTech.Core.Ops.ResourceOps.Add(doc.Process.Children, (ProcessNode)op));
+        var group = new ZiTech.App.Views.Attributes.OperationAttributeSource().Build(new EditorContext(doc, op, new ZiTech.App.Tests.FakeShellStub()))
+            .Single(g => g.Key == "tooling");
+        var missing = new List<string>();
+        wpf.Run(() =>
+        {
+            void Visit(ZiTech.App.Views.Attributes.GroupAction a)
+            {
+                var item = ZiTech.App.Views.Attributes.AttributeGrid.MenuItemOf(a);
+                CheckItem(item, missing);
+                foreach (var c in a.Menu ?? []) Visit(c);
+            }
+            foreach (var a in group.Actions.SelectMany(x => x.Menu ?? [])) Visit(a);
+        });
+        Assert.Empty(missing);
+        Assert.Contains(group.Actions[0].Menu!, m => m.Key == "operation.tooling.add.item");
+        Assert.Contains(group.Actions[0].Menu!, m => m.Key == "operation.tooling.add.process");
+    }
+
+    private static void CheckItem(MenuItem item, List<string> missing)
+    {
+        if (Hint.GetKey(item) is not { Length: > 0 } key) missing.Add("[меню] пункт без Hint.Key: " + item.Header);
+        else if (Hint.Describe(item) is null) missing.Add("[меню] нет текста подсказки: " + key);
+    }
+
+    [Fact]
     public void Main_window_tabs_panels_and_every_selected_object_have_hints_on_all_buttons_and_fields()
     {
         Directory.CreateDirectory(_dir);

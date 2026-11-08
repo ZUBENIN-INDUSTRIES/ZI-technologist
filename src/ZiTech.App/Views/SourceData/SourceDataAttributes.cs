@@ -42,8 +42,8 @@ namespace ZiTech.App.Views.SourceData
                 if (BlankAuto.Edit(standard, row, doc.Process.Source.Part, change) is { } command) doc.Execute(command);
             }
 
-            AttributeRow Text(string key, string label, Func<string?> get, Action<MaterialRow, string> set, bool catalog = false, string? unit = null) =>
-                new(key, label, get, v => Edit(r => set(r, (v ?? "").Trim())), unit, catalog, row);
+            AttributeRow Text(string key, string label, Func<string?> get, Action<MaterialRow, string> set, bool catalog = false, string? unit = null, bool required = false) =>
+                new(key, label, get, v => Edit(r => set(r, (v ?? "").Trim())), unit, catalog, row) { Required = required };
 
             AttributeRow Number(string key, string label, Func<double?> get, Action<MaterialRow, double?> set, string? unit = null) =>
                 new(key, label, () => Numbers.Format(get()), v =>
@@ -57,7 +57,7 @@ namespace ZiTech.App.Views.SourceData
             return new(title,
             [
                 Text(FieldKeys.MaterialName, "Основной материал", () => row.Name, (r, v) => r.Name = v, true),
-                Text(FieldKeys.MaterialGrade, "Марка", () => row.Grade, (r, v) => r.Grade = v, true),
+                Text(FieldKeys.MaterialGrade, "Марка", () => row.Grade, (r, v) => r.Grade = v, true, required: true),
                 Text(FieldKeys.MaterialStandard, "ГОСТ или ТУ", () => row.Standard, (r, v) => r.Standard = v, true),
                 Text(FieldKeys.MaterialHardness, "Твёрдость", () => row.Hardness, (r, v) => r.Hardness = v, true),
                 Text(FieldKeys.MaterialKd, "КД", () => row.Kd, (r, v) => r.Kd = v),

@@ -135,6 +135,31 @@ public sealed class WorkflowBarTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
+    public void Next_on_steps_step_with_operation_without_steps_adds_step_in_one_undo_and_opens_its_text()
+    {
+        WithWindow((window, vm, _) =>
+        {
+            var (p, op) = WithoutProfession();
+            op.Workers.Add(new Worker { Profession = "Токарь", ProfessionCode = "19149" });
+            op.Children.Clear();
+            var doc = vm.OpenProcess(p, new ZitAssets(), null, markDirty: false);
+            window.UpdateLayout();
+            var bar = Bar(window);
+            Assert.Equal(WorkflowStepKind.Steps, bar.State!.Steps[bar.State.Current].Kind);
+
+            Press(ByAutomationId(bar, "workflow.next"));
+
+            var step = Assert.Single(op.Children.OfType<Step>());
+            Assert.Same(step, doc.SelectedObject);
+            var view = View(window);
+            Assert.True(WpfApp.PumpUntil(() => (view.EditorTabs.SelectedItem as TabItem)?.Header as string == "Текст перехода", TimeSpan.FromSeconds(2)));
+
+            doc.Undo();                                  // один шаг отмены убирает переход
+            Assert.Empty(op.Children.OfType<Step>());
+        });
+    }
+
+    [Fact]
     public void Bar_is_quiet_labelled_shows_eight_steps_and_follows_edits()
     {
         WithWindow((window, vm, _) =>
