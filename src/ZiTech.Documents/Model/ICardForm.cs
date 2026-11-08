@@ -30,12 +30,12 @@ public sealed class DocContext
     public Func<string, byte[]>? Asset { get; set; }
     /// <summary>Шрифт карт (семейство). По умолчанию — <see cref="CardFonts.Choose"/>.</summary>
     public string FontFamily { get; set; } = CardFonts.Choose(null).Family;
-    /// <summary>Горизонтальное сжатие шрифта (1 — GOST type B, меньше — для Arial).</summary>
+    /// <summary>Горизонтальное сжатие шрифта (1 — шрифты GOST type A/B, меньше — для Arial).</summary>
     public double Condense { get; set; } = CardFonts.Choose(null).Condense;
     /// <summary>Журнал хода формирования (сообщения для пользователя).</summary>
     public IProgress<string>? Log { get; set; }
 
-    /// <summary>Контекст со шрифтом из настроек (пусто — «GOST type B», если установлен, иначе Arial Italic со сжатием).</summary>
+    /// <summary>Контекст со шрифтом из настроек (пусто — «GOST type A», если установлен, иначе «GOST type B», иначе Arial Italic со сжатием).</summary>
     public static DocContext Create(string? cardFont)
     {
         var (family, condense) = CardFonts.Choose(cardFont);

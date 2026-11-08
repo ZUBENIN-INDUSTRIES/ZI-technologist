@@ -37,7 +37,7 @@ public sealed class AppSettings
     public bool DimensionsInBrackets { get; set; }
     /// <summary>Наименование предприятия для штампа (пусто, пока пользователь не впишет).</summary>
     public string Organization { get; set; } = "";
-    /// <summary>Шрифт карт; пусто — «GOST type B», если установлен, иначе Arial Italic.</summary>
+    /// <summary>Шрифт карт; пусто — «GOST type A», если установлен, иначе «GOST type B», иначе Arial Italic.</summary>
     public string CardFont { get; set; } = "";
 
     // ── КОМПАС ──

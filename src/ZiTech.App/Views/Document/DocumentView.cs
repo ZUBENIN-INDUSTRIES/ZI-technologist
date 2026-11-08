@@ -334,9 +334,12 @@ public sealed class DocumentView : Grid, IDisposable
     {
         UpdatePath();
         // Вкладка помнится только между объектами одного типа (переход → переход); иначе — первая по OrderFor (у перехода «Текст перехода»).
+        // Постоянная вкладка («Предпросмотр карт») остаётся выбранной при любой смене объекта.
         var sameType = _doc.SelectedObject?.GetType() is { } type && type == _editorTargetType;
         _editorTargetType = _doc.SelectedObject?.GetType();
-        var selectedHeader = sameType ? (_editorTabs.SelectedItem as TabItem)?.Header as string : null;
+        var selected = _editorTabs.SelectedItem as TabItem;
+        var keepSelected = sameType || (selected is not null && _persistent.ContainsValue(selected));
+        var selectedHeader = keepSelected ? selected?.Header as string : null;
         foreach (TabItem old in _editorTabs.Items)
             if (!_persistent.ContainsValue(old)) DisposeView(old.Content);
         _editorTabs.Items.Clear();

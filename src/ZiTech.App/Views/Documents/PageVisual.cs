@@ -116,7 +116,7 @@ public sealed class PageVisual : FrameworkElement
         var ft = new FormattedText(t.Text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
             t.Italic ? TypefaceFor(family) : new Typeface(new FontFamily(family), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
             emMm, Brushes.Black, pixelsPerDip);
-        // Знаки, которых нет в шрифте карт («×», «Ø» у GOST type B), — запасным шрифтом, как в PDF.
+        // Знаки, которых нет в шрифте карт («×», «Ø» у шрифтов GOST type A/B), — запасным шрифтом, как в PDF.
         var at = 0;
         foreach (var (run, fam) in ZiTech.Documents.CardFonts.Runs(t.Text, family))
         {

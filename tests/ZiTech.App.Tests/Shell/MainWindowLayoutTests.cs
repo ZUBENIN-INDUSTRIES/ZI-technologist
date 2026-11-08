@@ -159,6 +159,25 @@ public sealed class MainWindowLayoutTests(WpfApp wpf) : IDisposable
         tabs.SelectedItem = tabs.Items.Cast<TabItem>().Single(t => (string)t.Header == header);
 
     [Fact]
+    public void Card_preview_stays_selected_when_object_type_changes()
+    {
+        WithWindow((window, _, doc, _) =>
+        {
+            var (op, step, _) = Fill(doc);
+            var view = Descendants(window).OfType<DocumentView>().Single();
+
+            doc.SelectedObject = step;
+            SelectHeader(view.EditorTabs, "Предпросмотр карт");
+            doc.SelectedObject = op;
+            Assert.Equal("Предпросмотр карт", SelectedHeader(view.EditorTabs));
+            doc.SelectedObject = doc.Process;
+            Assert.Equal("Предпросмотр карт", SelectedHeader(view.EditorTabs));
+            doc.SelectedObject = step;
+            Assert.Equal("Предпросмотр карт", SelectedHeader(view.EditorTabs));
+        });
+    }
+
+    [Fact]
     public void Step_opens_on_step_text_after_other_objects_and_keeps_tab_from_step_to_step()
     {
         WithWindow((window, _, doc, _) =>
