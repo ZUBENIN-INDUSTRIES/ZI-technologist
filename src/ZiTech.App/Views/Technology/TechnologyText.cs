@@ -3,7 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Extensions.DependencyInjection;
 using ZiTech.App.Shell;
-using ZiTech.App.UI.Effects;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Navigator;
 using ZiTech.Core.Model;
@@ -103,16 +102,14 @@ public sealed class TechnologyTextView : ScrollViewer, IDisposable
         _text = text;
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        // Карточка ZsPanel на фоне редактора: отделена фоном — без контура, радиус Zs.RadiusCard.
         var card = new Border
         {
-            BorderThickness = new Thickness(1),
-            CornerRadius = Theme.RadiusPanel,
             Padding = new Thickness(0, 6, 0, 6),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Child = _rows,
         };
-        card.SetResourceReference(Border.BackgroundProperty, "Zs.Panel");
-        card.SetResourceReference(Border.BorderBrushProperty, "Zs.Border");
+        card.SetResourceReference(StyleProperty, "ZsPanel");
         Content = card;
         AutomationPropertiesName("Текст технологии");
         _doc.Changed += OnChanged;

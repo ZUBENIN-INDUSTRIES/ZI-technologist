@@ -111,6 +111,31 @@ public sealed class ThemeTests(WpfApp wpf) : IDisposable
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)
                         && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar));
 
+    // Т05 (R16, R17): у отдельных карточек один радиус из токена; поверхность с фоном (ZsPanel, ZsCard) — без рамки,
+    // контур остаётся только у прозрачной группы ZsGroup.
+    [Fact]
+    public void Large_blocks_share_one_card_radius_and_filled_surfaces_have_no_border()
+    {
+        wpf.Run(() =>
+        {
+            var r = Application.Current.Resources;
+            Setter Of(string style, DependencyProperty p)
+            {
+                for (var s = (Style?)r[style]; s is not null; s = s.BasedOn)
+                    if (s.Setters.OfType<Setter>().FirstOrDefault(x => x.Property == p) is { } found) return found;
+                throw new Xunit.Sdk.XunitException($"{style}: нет {p.Name}");
+            }
+            var card = Assert.IsType<CornerRadius>(r["Zs.RadiusCard"]);
+            Assert.Equal(Theme.RadiusCard, card);
+            Assert.InRange(card.TopLeft, 8, 12);
+            foreach (var style in new[] { "ZsPanel", "ZsGroup", "ZsCard" })
+                Assert.Equal(card, Assert.IsType<CornerRadius>(Of(style, Border.CornerRadiusProperty).Value));
+            Assert.Equal(new Thickness(0), Of("ZsPanel", Border.BorderThicknessProperty).Value);
+            Assert.Equal(new Thickness(0), Of("ZsCard", Border.BorderThicknessProperty).Value);
+            Assert.Equal(new Thickness(1), Of("ZsGroup", Border.BorderThicknessProperty).Value);
+        });
+    }
+
     [Fact]
     public void Sources_take_colors_only_through_dynamic_resources()
     {

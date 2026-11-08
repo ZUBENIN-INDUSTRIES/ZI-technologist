@@ -13,34 +13,38 @@
     <!-- Скругления Gemini: поля 8, панели 16 (источник — Theme.cs); кнопки и сегменты — «таблетки»: fx:Pill.IsPill="True" -->
     <x:Static x:Key="Zs.RadiusControl" Member="fx:Theme.RadiusControl"/>
     <x:Static x:Key="Zs.RadiusPanel" Member="fx:Theme.RadiusPanel"/>
-    <!-- Группа внутри панели — между полем и панелью -->
-    <CornerRadius x:Key="Zs.RadiusGroup">12</CornerRadius>
+    <!-- Один радиус отдельных карточек на фоне (источник — Theme.RadiusCard); Zs.RadiusGroup — прежнее имя того же значения -->
+    <x:Static x:Key="Zs.RadiusCard" Member="fx:Theme.RadiusCard"/>
+    <x:Static x:Key="Zs.RadiusGroup" Member="fx:Theme.RadiusCard"/>
 
     <!-- ═══ Поверхности ═══ -->
 
-    <!-- Панель/карточка: как в Gemini — поверхность без контура, отделена от фона цветом, радиус 16 -->
+    <!-- Панель/карточка: как в Gemini — поверхность без контура, отделена от фона цветом; радиус карточки (Zs.RadiusCard).
+         Ставится с отступом от краёв окна: блок, прилегающий к краю или к соседней панели, не скругляют -->
     <Style x:Key="ZsPanel" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Zs.Panel}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
         <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="CornerRadius" Value="{StaticResource Zs.RadiusPanel}"/>
+        <Setter Property="CornerRadius" Value="{StaticResource Zs.RadiusCard}"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
-    <!-- Группа внутри панели (калибровка, тайм-лапс): только контур, радиус 12 -->
+    <!-- Группа без своего фона (предпросмотр в диалоге, вложения): только контур — фоном она не отделена -->
     <Style x:Key="ZsGroup" TargetType="Border">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="{StaticResource Zs.RadiusGroup}"/>
+        <Setter Property="CornerRadius" Value="{StaticResource Zs.RadiusCard}"/>
         <Setter Property="Padding" Value="10,8"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
     </Style>
 
-    <!-- Раздел-карточка экрана (настройки, карты, режимы, исходные данные): панель с контуром, отступ 16,12.
+    <!-- Раздел-карточка экрана (настройки, карты, режимы, исходные данные): панель Zs.Panel на фоне окна, отступ 16,12.
+         Фоном уже отделена — контура нет (рамка вокруг поверхности другого цвета ничего не разделяет).
          Поля внутри (Zs.Input = фон окна) темнее и потому видны на любом экране -->
     <Style x:Key="ZsCard" TargetType="Border" BasedOn="{StaticResource ZsGroup}">
         <Setter Property="Background" Value="{DynamicResource Zs.Panel}"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="16,12"/>
         <Setter Property="Margin" Value="0,0,0,12"/>
     </Style>
@@ -194,6 +198,31 @@
     </Style>
 
     <!-- ═══ Поля ввода ═══ -->
+
+    <!-- Выпадающий список строки карточки (вид оснастки): шаблон WPF-UI, геометрия и цвета поля ZsInput — фон Zs.Input,
+         рамка Zs.Border, при наведении Zs.Muted, пустое обязательное Zs.Warning, фокус Zs.Accent.
+         В плотной таблице код переопределяет только MinHeight и Padding -->
+    <Style x:Key="ZsChoice" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+        <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
+        <Setter Property="Background" Value="{DynamicResource Zs.Input}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Zs.Border}"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource Zs.Muted}"/>
+            </Trigger>
+            <Trigger Property="c:Required.IsMissing" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource Zs.Warning}"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource Zs.Accent}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
 
     <!-- Поле ввода (TextBox): темнее панели (Zs.Input = фон окна), рамка 1px Zs.Border, при наведении — Zs.Muted,
          фокус — акцентное кольцо 2px поверх рамки (раскладка не сдвигается). Пустое обязательное поле

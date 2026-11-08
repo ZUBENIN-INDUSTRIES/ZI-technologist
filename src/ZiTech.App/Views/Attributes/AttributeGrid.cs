@@ -324,7 +324,7 @@ public sealed class AttributeGrid : Control
         }
         line.Children.Add(summary);
 
-        var header = FlatButton(line, "Zs.RaisedHover", new CornerRadius(11, 11, 0, 0));
+        var header = FlatButton(line, "Zs.RaisedHover", new CornerRadius(Theme.RadiusCard.TopLeft, Theme.RadiusCard.TopRight, 0, 0));
         header.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         header.Padding = new Thickness(12, 0, 12, 0);
         header.MinHeight = 40;
@@ -354,13 +354,9 @@ public sealed class AttributeGrid : Control
         var stack = new StackPanel();
         stack.Children.Add(headerBox);
         stack.Children.Add(body);
-        var card = new Border
-        {
-            Child = stack,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
-            Margin = new Thickness(0, 0, 0, 12),
-        }.Themed(Border.BackgroundProperty, "Zs.Panel").Themed(Border.BorderBrushProperty, "Zs.Border");
+        // Раздел — карточка ZsPanel на фоне редактора: отделена фоном, без контура; радиус — Zs.RadiusCard.
+        var card = new Border { Child = stack, Margin = new Thickness(0, 0, 0, 12) };
+        card.SetResourceReference(StyleProperty, "ZsPanel");
         AutomationProperties.SetName(card, group.Title);
 
         var view = self = new CardView(group, card, header, headerBox, body, chevron, status, summary, views);
@@ -593,9 +589,14 @@ public sealed class AttributeGrid : Control
     /// </summary>
     private RowView BuildChoice(AttributeRow row, IReadOnlyList<AttributeChoice> choices, bool compact)
     {
-        var combo = new ComboBox { MinWidth = 0, MinHeight = compact ? 28 : 32, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center }
-            .Themed(Control.BackgroundProperty, "Zs.Input").Themed(Control.ForegroundProperty, "Zs.Text").Themed(Control.BorderBrushProperty, "Zs.Border");
-        if (compact) combo.Padding = new Thickness(8, 2, 4, 2);
+        // Вид — стиль ZsChoice (Effects.xaml); в плотной таблице — только высота и отступы.
+        var combo = new ComboBox();
+        combo.SetResourceReference(StyleProperty, "ZsChoice");
+        if (compact)
+        {
+            combo.MinHeight = 28;
+            combo.Padding = new Thickness(8, 2, 4, 2);
+        }
         foreach (var c in choices)
         {
             var item = new ComboBoxItem { Content = c.Label, Tag = c.Value, ToolTip = c.ToolTip };

@@ -58,8 +58,10 @@
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
-                                    <Border x:Name="Card" Background="{DynamicResource Zs.Raised}" BorderBrush="{DynamicResource Zs.Border}"
-                                            BorderThickness="1" CornerRadius="{StaticResource Zs.RadiusControl}" Padding="12,8">
+                                    <!-- Карточка на фоне вкладки: отделена фоном Zs.Panel, как прочие карточки, — контур только у
+                                         выбранной (Zs.Accent); толщина 1 остаётся, чтобы выбор не сдвигал раскладку. Радиус — Zs.RadiusCard -->
+                                    <Border x:Name="Card" Background="{DynamicResource Zs.Panel}" BorderBrush="Transparent"
+                                            BorderThickness="1" CornerRadius="{StaticResource Zs.RadiusCard}" Padding="12,8">
                                         <ContentPresenter/>
                                     </Border>
                                     <ControlTemplate.Triggers>

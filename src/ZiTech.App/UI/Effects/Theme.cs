@@ -28,8 +28,13 @@ public static class Theme
 
     /// <summary>Скругление полей ввода, списков, всплывающих меню (Gemini: 8).</summary>
     public static readonly CornerRadius RadiusControl = new(8);
-    /// <summary>Скругление панелей и диалогов (Gemini: 16).</summary>
+    /// <summary>Скругление всплывающих окон и диалогов WPF-UI (Gemini: 16); большие блоки окна его не берут.</summary>
     public static readonly CornerRadius RadiusPanel = new(16);
+    /// <summary>
+    /// Один умеренный радиус отдельных карточек на фоне (ZsPanel, ZsGroup, ZsCard, разделы «Карточки», «Текст технологии»).
+    /// Блок, прилегающий к краю окна или соседней панели, скругления не имеет.
+    /// </summary>
+    public static readonly CornerRadius RadiusCard = new(12);
 
     /// <summary>Текущая тема (последний <see cref="Apply"/>).</summary>
     public static UiTheme Current { get; private set; } = UiTheme.Dark;

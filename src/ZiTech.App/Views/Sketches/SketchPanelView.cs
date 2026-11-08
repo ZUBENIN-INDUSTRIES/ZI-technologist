@@ -94,12 +94,11 @@ public sealed class SketchPanelView : Border, IDisposable
         _noTarget = new TextBlock { Text = NoTargetText, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12, 16, 12, 12), HorizontalAlignment = HorizontalAlignment.Center }
             .Themed(TextBlock.ForegroundProperty, "Zs.Muted");
 
-        var root = new StackPanel();
-        root.Children.Add(_head);
-        root.Children.Add(_caption);
-        root.Children.Add(_noTarget);
+        // Без прокрутки: заголовок сверху, тело занимает остаток — лист сжимается, кнопки листания остаются видны.
+        var root = new DockPanel { LastChildFill = true };
+        foreach (var e in new FrameworkElement[] { _head, _caption, _noTarget }) { DockPanel.SetDock(e, Dock.Top); root.Children.Add(e); }
         root.Children.Add(_body);
-        Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = root, Focusable = false };
+        Child = root;
 
         _doc.PropertyChanged += OnDocPropertyChanged;
         _doc.Changed += OnDocChanged;
@@ -218,9 +217,9 @@ public sealed class SketchPanelView : Border, IDisposable
         image.SetBinding(Image.SourceProperty, new Binding(nameof(SketchesViewModel.Preview)) { Source = vm });
         AutomationProperties.SetName(image, "Превью эскиза");
         // Эскиз — светлый лист на любой теме, как в карте.
-        var sheet = new Border { Child = image, Background = Brushes.White, CornerRadius = new CornerRadius(4), Padding = new Thickness(4), Margin = new Thickness(12), BorderThickness = new Thickness(1) }
+        var sheet = new Border { Child = image, Background = Brushes.White, CornerRadius = new CornerRadius(4), Padding = new Thickness(4), BorderThickness = new Thickness(1),
+                                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top }
             .Themed(BorderBrushProperty, "Zs.Border");
-        KeepSheetRatio(sheet);
 
         _prev = IconButton(SymbolRegular.ChevronLeft16, "operation.sketch.prev", "Предыдущий эскиз", () => Step(-1));
         _next = IconButton(SymbolRegular.ChevronRight16, "operation.sketch.next", "Следующий эскиз", () => Step(1));
@@ -235,9 +234,10 @@ public sealed class SketchPanelView : Border, IDisposable
         openButton.Click += (_, _) => _open();
         foreach (var e in new FrameworkElement[] { add, openButton }) { DockPanel.SetDock(e, Dock.Right); foot.Children.Add(e); }
         openButton.Margin = new Thickness(0, 0, 8, 0);
-        var filled = new StackPanel();
-        filled.Children.Add(sheet);
+        var filled = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(foot, Dock.Bottom);
         filled.Children.Add(foot);
+        filled.Children.Add(FitSheet(sheet));
         _filled = filled;
 
         // Эскиза нет: приглашение
@@ -255,26 +255,39 @@ public sealed class SketchPanelView : Border, IDisposable
         ToolTipService.SetShowOnDisabled(fromKompas, true);
         buttons.Children.Add(fromKompas);
         invite.Children.Add(buttons);
-        var emptyBox = new Grid { Margin = new Thickness(12) };
+        var emptyBox = new Grid { MinHeight = 96, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
         emptyBox.Children.Add(frame);
         emptyBox.Children.Add(invite);
-        KeepSheetRatio(emptyBox);
         var sub = new TextBlock { Text = $"Эскиз попадёт в карту эскизов (КЭ) операции {vm.Operation.Number}.", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12, 0, 12, 12) }
             .Themed(TextBlock.ForegroundProperty, "Zs.Muted");
-        var empty = new StackPanel();
-        empty.Children.Add(emptyBox);
+        var empty = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(sub, Dock.Bottom);
         empty.Children.Add(sub);
+        empty.Children.Add(FitSheet(emptyBox));
         _empty = empty;
 
-        var body = new StackPanel();
+        var body = new Grid();
         body.Children.Add(_filled);
         body.Children.Add(_empty);
         return body;
     }
 
-    /// <summary>Высота по ширине — лист A4 альбомный (297 × 210).</summary>
-    private static void KeepSheetRatio(FrameworkElement e) =>
-        e.SizeChanged += (_, a) => { if (a.WidthChanged) e.Height = Math.Round(a.NewSize.Width * 210 / 297); };
+    /// <summary>
+    /// Лист A4 альбомный (297 × 210) в оставшемся месте: по ширине панели, а если по высоте не помещается — меньше,
+    /// чтобы кнопки под листом не уходили под прокрутку.
+    /// </summary>
+    private static FrameworkElement FitSheet(FrameworkElement sheet)
+    {
+        var host = new Grid { Margin = new Thickness(12), ClipToBounds = true };
+        host.Children.Add(sheet);
+        host.SizeChanged += (_, a) =>
+        {
+            var width = Math.Max(0, Math.Min(a.NewSize.Width, a.NewSize.Height * 297 / 210));
+            sheet.Width = Math.Round(width);
+            sheet.Height = Math.Max(sheet.MinHeight, Math.Round(width * 210 / 297));
+        };
+        return host;
+    }
 
     private static Button IconButton(SymbolRegular symbol, string key, string name, Action click)
     {
