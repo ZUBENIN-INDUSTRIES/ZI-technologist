@@ -51,6 +51,7 @@ if ($LASTEXITCODE -ne 0) { Fail "dotnet publish завершился с кодо
 
 Step 'Кладу README'
 Copy-Item $readme (Join-Path $Output 'README.txt') -Force
+Copy-Item (Join-Path $root 'LICENSE') (Join-Path $Output 'LICENSE.txt') -Force
 
 $exe = Join-Path $Output 'ZI-technologist.exe'
 if (-not (Test-Path $exe)) { Fail "После сборки нет $exe" }

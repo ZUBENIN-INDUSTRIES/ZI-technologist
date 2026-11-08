@@ -31,6 +31,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 PrivilegesRequired=admin
 WizardStyle=modern
+LicenseFile=..\LICENSE
 DisableProgramGroupPage=yes
 ChangesAssociations=yes
 
@@ -44,6 +45,7 @@ Name: "assoc"; Description: "Открывать файлы .zit в {#AppName}"; 
 [Files]
 Source: "{#SourceDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\README.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ZI-technologist.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
