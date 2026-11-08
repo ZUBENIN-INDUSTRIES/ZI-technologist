@@ -9,21 +9,23 @@ using ZiTech.Documents;
 namespace ZiTech.Tests.Documents;
 
 /// <summary>
-/// Знаки в PDF при шрифте карт «GOST type B». Шрифт в раскладке cp1251: на месте «×» (U+00D7) и «Ø» (U+00D8)
+/// Знаки в PDF при шрифтах карт «GOST type A» и «GOST type B». Шрифты в раскладке cp1251: на месте «×» (U+00D7) и «Ø» (U+00D8)
 /// в нём нарисованы «Ч» и «Ш». Такие знаки должны уходить в запасной шрифт.
 /// </summary>
 public sealed class PdfSymbolTests
 {
     private const string Sample = "M10×1,5 Ø45×205 ⌀20 ±0,1 30° ≤ ≥ − ′ ″ ≈";
 
-    [Fact]
-    public void GostTypeB_SymbolsWithoutOwnGlyphs_GoToFallbackFont()
+    [Theory]
+    [InlineData(CardFonts.GostTypeA)]
+    [InlineData(CardFonts.GostTypeB)]
+    public void Gost_SymbolsWithoutOwnGlyphs_GoToFallbackFont(string family)
     {
-        if (!CardFonts.IsInstalled(CardFonts.GostTypeB)) return; // проверка имеет смысл только с этим шрифтом
-        var fonts = RenderAndReadFonts(Sample, CardFonts.GostTypeB);
+        if (!CardFonts.IsInstalled(family)) return; // проверка имеет смысл только с этим шрифтом
+        var fonts = RenderAndReadFonts(Sample, family);
 
         var gost = fonts.Where(f => f.BaseFont.Contains("GOST", StringComparison.OrdinalIgnoreCase)).SelectMany(f => f.Chars).ToHashSet();
-        // В GOST type B глиф U+00D7 — это «Ч», глиф U+00D8 — «Ш»: ими эти знаки рисовать нельзя.
+        // В шрифтах GOST type A/B глиф U+00D7 — это «Ч», глиф U+00D8 — «Ш»: ими эти знаки рисовать нельзя.
         Assert.DoesNotContain('×', gost);
         Assert.DoesNotContain('Ø', gost);
         // Каждый знак образца напечатан каким-то шрифтом, и только как он сам.
@@ -34,11 +36,13 @@ public sealed class PdfSymbolTests
         Assert.DoesNotContain('Ш', all);
     }
 
-    [Fact]
-    public void GostTypeB_CyrillicAndOwnSymbols_StayInMainFont()
+    [Theory]
+    [InlineData(CardFonts.GostTypeA)]
+    [InlineData(CardFonts.GostTypeB)]
+    public void Gost_CyrillicAndOwnSymbols_StayInMainFont(string family)
     {
-        if (!CardFonts.IsInstalled(CardFonts.GostTypeB)) return;
-        var fonts = RenderAndReadFonts("Точить Ø20 ±0,1 30° ЧШ", CardFonts.GostTypeB);
+        if (!CardFonts.IsInstalled(family)) return;
+        var fonts = RenderAndReadFonts("Точить Ø20 ±0,1 30° ЧШ", family);
         var gost = fonts.Where(f => f.BaseFont.Contains("GOST", StringComparison.OrdinalIgnoreCase)).SelectMany(f => f.Chars).ToHashSet();
         foreach (var c in "ТочитьЧШ±°0123,")
             Assert.Contains(c, gost);

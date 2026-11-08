@@ -85,9 +85,11 @@ internal static class FontCatalog
 /// <summary>Выбор шрифта карт.</summary>
 public static class CardFonts
 {
-    /// <summary>Шрифт ГОСТ 2.304 тип Б (ставится с КОМПАС-3D).</summary>
+    /// <summary>Шрифт ГОСТ 2.304 тип А (ставится с КОМПАС-3D) — шрифт карт по умолчанию.</summary>
+    public const string GostTypeA = "GOST type A";
+    /// <summary>Шрифт ГОСТ 2.304 тип Б (ставится с КОМПАС-3D) — если типа А нет.</summary>
     public const string GostTypeB = "GOST type B";
-    /// <summary>Запасной шрифт, если GOST type B не установлен.</summary>
+    /// <summary>Запасной шрифт, если шрифтов ГОСТ нет.</summary>
     public const string FallbackFamily = "Arial";
     /// <summary>Сжатие Arial Italic, чтобы ширина строки была близка к шрифту ГОСТ.</summary>
     public const double ArialCondense = 0.8;
@@ -99,13 +101,14 @@ public static class CardFonts
     internal static readonly HashSet<string> ObliqueByDesign = new(StringComparer.OrdinalIgnoreCase) { "GOST type B", "GOST type A" };
 
     /// <summary>
-    /// Семейство и сжатие: шрифт из настроек, если он установлен; иначе «GOST type B», если установлен;
-    /// иначе Arial Italic со сжатием <see cref="ArialCondense"/>.
+    /// Семейство и сжатие: шрифт из настроек, если он установлен; иначе «GOST type A», если установлен;
+    /// иначе «GOST type B»; иначе Arial Italic со сжатием <see cref="ArialCondense"/>.
     /// </summary>
     public static (string Family, double Condense) Choose(string? preferred)
     {
         if (!string.IsNullOrWhiteSpace(preferred) && FontCatalog.IsInstalled(preferred.Trim()))
             return (preferred.Trim(), CondenseFor(preferred.Trim()));
+        if (FontCatalog.IsInstalled(GostTypeA)) return (GostTypeA, 1.0);
         if (FontCatalog.IsInstalled(GostTypeB)) return (GostTypeB, 1.0);
         return (FallbackFamily, ArialCondense);
     }

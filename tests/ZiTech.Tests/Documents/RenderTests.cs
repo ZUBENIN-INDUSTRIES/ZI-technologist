@@ -30,10 +30,12 @@ public sealed class RenderTests : IDisposable
     }
 
     [Fact]
-    public void Font_IsGostTypeB_WhenInstalled_ElseCondensedArial()
+    public void Font_IsGostTypeA_ThenTypeB_WhenInstalled_ElseCondensedArial()
     {
         var (family, condense) = CardFonts.Choose(null);
-        if (CardFonts.IsInstalled("GOST type B"))
+        if (CardFonts.IsInstalled("GOST type A"))
+            Assert.Equal(("GOST type A", 1.0), (family, condense));
+        else if (CardFonts.IsInstalled("GOST type B"))
             Assert.Equal(("GOST type B", 1.0), (family, condense));
         else
             Assert.Equal(("Arial", CardFonts.ArialCondense), (family, condense));

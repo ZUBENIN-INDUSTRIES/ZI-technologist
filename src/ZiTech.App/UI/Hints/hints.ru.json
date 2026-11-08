@@ -347,7 +347,7 @@
   "settings.sizesLikeDrawing": {"title": "Размеры как на чертеже", "body": "Если отмечено, маркеры размеров печатаются в кружках, как в чертеже."},
   "settings.sizesInBrackets": {"title": "Размеры в скобках", "body": "Если отмечено, все размеры печатаются в скобках."},
   "settings.organization": {"title": "Предприятие", "body": "Название организации для основной надписи карт. В каждом ТП можно задать своё.", "example": "АО «Завод Прогресс»"},
-  "settings.cardFont": {"title": "Шрифт карт", "body": "Шрифт, которым печатаются карты. Если пусто, берётся «GOST type B», а если его нет, Arial курсивом.", "example": "GOST type B"},
+  "settings.cardFont": {"title": "Шрифт карт", "body": "Шрифт, которым печатаются карты. Если пусто, берётся «GOST type A», без него — «GOST type B», а если шрифтов ГОСТ нет — Arial курсивом.", "example": "GOST type A"},
   "settings.kompasPath": {"title": "Путь к КОМПАС", "body": "Папка или файл КОМПАС-3D. Если пусто, программа найдёт его сама.", "example": "C:\\Program Files\\ASCON\\KOMPAS-3D v21\\Bin\\kStudy.exe"},
   "settings.browseKompas": {"title": "Найти КОМПАС", "body": "Открывает окно выбора файла КОМПАС."},
   "settings.save": {"title": "Сохранить настройки", "body": "Записывает настройки и сразу применяет их."},
