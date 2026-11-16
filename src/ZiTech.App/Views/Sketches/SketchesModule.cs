@@ -1,6 +1,7 @@
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using ZiTech.App.Shell;
+using ZiTech.App.Views.Kompas;
 using ZiTech.App.Views.Sketches;
 using ZiTech.Core.Model;
 using ZiTech.Kompas;
@@ -22,18 +23,18 @@ public static class SketchesModule
 }
 
 /// <summary>Вкладка «Эскизы» операции.</summary>
-internal sealed class OperationSketchesTabProvider(ISketchPlatform platform, IKompasBridge kompas) : IEditorTabProvider
+internal sealed class OperationSketchesTabProvider(ISketchPlatform platform, IKompasBridge kompas, DrawingLinks? links = null) : IEditorTabProvider
 {
     public string Id => "operation.sketches";
     public string Title => "Эскизы";
     public int Order => 40;
     public bool AppliesTo(object target) => target is Operation;
 
-    public FrameworkElement Create(EditorContext c) => SketchesTab.Create(c, (Operation)c.Target, platform, kompas);
+    public FrameworkElement Create(EditorContext c) => SketchesTab.Create(c, (Operation)c.Target, platform, kompas, links);
 }
 
 /// <summary>У перехода — те же эскизы его операции.</summary>
-internal sealed class StepSketchesTabProvider(ISketchPlatform platform, IKompasBridge kompas) : IEditorTabProvider
+internal sealed class StepSketchesTabProvider(ISketchPlatform platform, IKompasBridge kompas, DrawingLinks? links = null) : IEditorTabProvider
 {
     public string Id => "step.sketches";
     public string Title => "Эскизы";
@@ -46,15 +47,15 @@ internal sealed class StepSketchesTabProvider(ISketchPlatform platform, IKompasB
         var op = SketchesTab.ParentOperation(c.Document.Process, step);
         if (op is null)
             return new System.Windows.Controls.TextBlock { Text = "Операция перехода не найдена.", Margin = new Thickness(0, 12, 0, 0) };
-        return SketchesTab.Create(c, op, platform, kompas);
+        return SketchesTab.Create(c, op, platform, kompas, links);
     }
 }
 
 internal static class SketchesTab
 {
-    public static FrameworkElement Create(EditorContext c, Operation op, ISketchPlatform platform, IKompasBridge kompas)
+    public static FrameworkElement Create(EditorContext c, Operation op, ISketchPlatform platform, IKompasBridge kompas, DrawingLinks? links = null)
     {
-        var vm = new SketchesViewModel(c.Document, op, c.Shell.Dialogs, platform, kompas, c.Shell.Log);
+        var vm = new SketchesViewModel(c.Document, op, c.Shell.Dialogs, platform, kompas, c.Shell.Log, links: links);
         return new SketchesView(vm);
     }
 

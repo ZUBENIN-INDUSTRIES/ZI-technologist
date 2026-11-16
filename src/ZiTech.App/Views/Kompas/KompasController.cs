@@ -95,7 +95,7 @@ public sealed class KompasController(IKompasBridge bridge, IShell shell)
 }
 
 /// <summary>Вкладка ленты «КОМПАС».</summary>
-internal sealed class KompasRibbon(KompasController kompas, IShell shell) : IRibbonContributor
+internal sealed class KompasRibbon(KompasController kompas, IShell shell, DrawingLinks links) : IRibbonContributor
 {
     public IEnumerable<RibbonItem> GetItems()
     {
@@ -125,6 +125,18 @@ internal sealed class KompasRibbon(KompasController kompas, IShell shell) : IRib
         {
             Id = "kompas.takeFile", Order = 11,
             ToolTip = "Взять обозначение, наименование, материал и массу из файла .m3d или .cdw",
+        };
+        yield return new RibbonItem(tab, "Размеры", "Размер из КОМПАС", SymbolRegular.Ruler24,
+            new ShellCommand(() => links.InsertSelectedAsync().Forget(shell), () => kompas.HasDocument))
+        {
+            Id = "kompas.selectedDimension", Order = 15,
+            ToolTip = "Вставить выделенный в КОМПАС размер в текст выбранного перехода — ссылкой на чертёж",
+        };
+        yield return new RibbonItem(tab, "Размеры", "Обновить из КОМПАС", SymbolRegular.ArrowSync24,
+            new ShellCommand(() => { if (shell.ActiveDocument is { } d) links.SyncAsync(d).Forget(shell); }, () => kompas.HasDocument))
+        {
+            Id = "kompas.syncDimensions", Order = 16,
+            ToolTip = "Сверить размеры-ссылки ТП с чертежами КОМПАС: обновить значения, отметить потерянные, переснять эскизы",
         };
         yield return new RibbonItem(tab, "Файл", "Открыть в КОМПАС", SymbolRegular.Open24,
             new ShellCommand(() => kompas.OpenInKompasAsync().Forget(shell)))

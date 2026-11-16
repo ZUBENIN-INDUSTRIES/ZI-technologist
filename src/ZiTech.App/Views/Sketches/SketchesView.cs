@@ -19,11 +19,14 @@ public sealed class SketchesView : UserControl
     private readonly ContentControl _host = new();
     private readonly Image _image = new() { Stretch = Stretch.Fill, SnapsToDevicePixels = true };
     private readonly ScrollViewer _scroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    private readonly DimensionPickLayer _layer;
 
     public SketchesView(SketchesViewModel vm)
     {
         _vm = vm;
         DataContext = vm;
+        _layer = new DimensionPickLayer(_image);
+        _layer.Picked += (sketch, id) => _ = _vm.PickAsync(sketch, id);
         SetResourceReference(ForegroundProperty, "Zs.Text");
 
         var root = new Grid { Margin = new Thickness(0, 4, 0, 8) };
@@ -44,9 +47,16 @@ public sealed class SketchesView : UserControl
 
         vm.PropertyChanged += OnVmChanged;
         ApplyMode();
+        SyncLayer();
     }
 
     public SketchesViewModel ViewModel => _vm;
+
+    /// <summary>Картинка со слоем «Размеры чертежа».</summary>
+    public DimensionPickLayer PickLayer => _layer;
+
+    /// <summary>Переключатель «Размеры чертежа» (null — режима нет).</summary>
+    public ToggleButton? PickToggle { get; private set; }
 
     private static Button Btn(string text, string commandPath, string hintKey, string? shortcut = null)
     {
@@ -70,6 +80,15 @@ public sealed class SketchesView : UserControl
 
         var kompas = Btn("Из КОМПАС…", nameof(SketchesViewModel.AddKompasCommand), "sketches.fromKompas");
         bar.Children.Add(kompas);
+        if (_vm.Links is not null)
+        {
+            PickToggle = new ToggleButton { Content = "Размеры чертежа", Margin = new Thickness(0, 0, 8, 6), Padding = new Thickness(12, 5, 12, 5) };
+            Hint.SetKey(PickToggle, "sketches.pickDimensions");
+            PickToggle.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(SketchesViewModel.PickDimensions)) { Mode = BindingMode.TwoWay });
+            PickToggle.SetBinding(IsEnabledProperty, new Binding(nameof(SketchesViewModel.HasDrawingSource)));
+            ToolTipService.SetShowOnDisabled(PickToggle, true);
+            bar.Children.Add(PickToggle);
+        }
 
         var sep = new Border { Width = 1, Margin = new Thickness(4, 2, 12, 8) };
         sep.SetResourceReference(Border.BackgroundProperty, "Zs.Border");
@@ -152,11 +171,20 @@ public sealed class SketchesView : UserControl
         top.Children.Add(zoom);
         right.Children.Add(top);
 
+        var pickHint = new TextBlock { Margin = new Thickness(0, 0, 0, 6), TextWrapping = TextWrapping.Wrap };
+        pickHint.SetResourceReference(TextBlock.ForegroundProperty, "Zs.Accent");
+        pickHint.SetBinding(TextBlock.TextProperty, new Binding(nameof(SketchesViewModel.PickHint)));
+        pickHint.SetBinding(VisibilityProperty, new Binding(nameof(SketchesViewModel.PickHint)) { Converter = EmptyToCollapsed.Instance });
+        DockPanel.SetDock(pickHint, Dock.Top);
+
         _image.SetBinding(Image.SourceProperty, new Binding(nameof(SketchesViewModel.Preview)));
         // Эскиз — светлый лист на любой теме, как в карте.
         var frame = new Border { Padding = new Thickness(6), Child = _host, Background = Brushes.White, CornerRadius = new CornerRadius(8) };
-        Grid.SetRow(frame, 1);
-        right.Children.Add(frame);
+        var column = new DockPanel { LastChildFill = true };
+        column.Children.Add(pickHint);
+        column.Children.Add(frame);
+        Grid.SetRow(column, 1);
+        right.Children.Add(column);
 
         _scroll.PreviewMouseWheel += OnWheel;
         _host.PreviewMouseWheel += OnWheel;
@@ -174,6 +202,15 @@ public sealed class SketchesView : UserControl
     {
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(SketchesViewModel.FitToWindow) or nameof(SketchesViewModel.ImageWidth) or nameof(SketchesViewModel.ImageHeight))
             ApplyMode();
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(SketchesViewModel.Selected) or nameof(SketchesViewModel.Preview)
+            or nameof(SketchesViewModel.PickDimensions) or nameof(SketchesViewModel.HasDrawingSource))
+            SyncLayer();
+    }
+
+    private void SyncLayer()
+    {
+        _layer.Sketch = _vm.Selected?.Sketch;
+        _layer.IsActive = _vm.PickDimensions && _vm.HasDrawingSource;
     }
 
     /// <summary>«По размеру» — картинка вписана в окно; иначе она в натуральном масштабе × zoom с прокруткой.</summary>
@@ -186,14 +223,14 @@ public sealed class SketchesView : UserControl
             _image.ClearValue(WidthProperty);
             _image.ClearValue(HeightProperty);
             _image.Stretch = Stretch.Uniform;
-            _host.Content = _image;
+            _host.Content = _layer;
         }
         else
         {
             _image.Stretch = Stretch.Fill;
             _image.Width = Math.Max(1, _vm.ImageWidth);
             _image.Height = Math.Max(1, _vm.ImageHeight);
-            _scroll.Content = _image;
+            _scroll.Content = _layer;
             _host.Content = _scroll;
         }
     }

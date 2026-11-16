@@ -18,6 +18,8 @@ namespace ZiTech.App.Views.StepText;
 public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposable
 {
     private readonly TextInsertService _hub;
+    private readonly IDimensionLinkActions? _links;
+    private string _shownLinks = "";
     private readonly DispatcherTimer _timer;
     private RichText? _shown;
     private bool _dirty;
@@ -31,11 +33,12 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
         EventManager.RegisterClassHandler(typeof(Window), PreviewKeyDownEvent, new KeyEventHandler(OnWindowPreviewKeyDown));
     }
 
-    public RichTextEditor(NodeTextSession session, TextInsertService hub)
+    public RichTextEditor(NodeTextSession session, TextInsertService hub, IDimensionLinkActions? links = null)
     {
         InitializeComponent();
         Session = session;
         _hub = hub;
+        _links = links;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         _timer.Tick += (_, _) => Flush();
 
@@ -94,11 +97,15 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
         }
         finally { _committing = false; }
         _shown = Session.Text;
+        _shownLinks = DimensionLinkMarks.Signature(_shown);
     }
 
     private void OnDocChanged(object? sender, EventArgs e)
     {
-        if (_committing || ReferenceEquals(Session.Text, _shown)) return;
+        if (_committing) return;
+        // Сверка с КОМПАС меняет размеры-ссылки на месте (тот же текст) — перерисовать по отпечатку.
+        if (ReferenceEquals(Session.Text, _shown) && DimensionLinkMarks.Signature(_shown) == _shownLinks) return;
+        if (_dirty && ReferenceEquals(Session.Text, _shown)) Flush();
         _dirty = false;
         Reload(keepCaret: true);
     }
@@ -118,6 +125,7 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
         try
         {
             _shown = Session.Text;
+            _shownLinks = DimensionLinkMarks.Signature(_shown);
             Box.Document = FlowTextMapper.ToDocument(_shown, o => CreateObjectInline(o, null), Box.FontSize);
             ApplyWrap();
             if (offset >= 0)
@@ -143,15 +151,29 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
             FontSize = Box.FontSize,
             FontFamily = Box.FontFamily,
         };
-        tb.SetResourceReference(TextBlock.ForegroundProperty, "Zs.Accent");
+        var link = (o as DimensionObj)?.Link;
+        var color = link is null ? "Zs.Accent" : DimensionLinkMarks.BrushKey(link);
+        tb.SetResourceReference(TextBlock.ForegroundProperty, color);
         if (o is MeasureObject { Underlined: true }) tb.TextDecorations = TextDecorations.Underline;
         UIElement child = o is MeasureObject { Framed: true }
-            ? new Border { BorderThickness = new Thickness(1), Padding = new Thickness(2, 0, 2, 0), Child = tb }.Themed(Border.BorderBrushProperty, "Zs.Accent")
+            ? new Border { BorderThickness = new Thickness(1), Padding = new Thickness(2, 0, 2, 0), Child = tb }.Themed(Border.BorderBrushProperty, color)
             : tb;
+        if (link is not null)
+        {
+            // Размер из чертежа КОМПАС: черта под ним (цвет — состояние ссылки), подсказка и меню ссылки.
+            var d = (DimensionObj)o;
+            tb.ToolTip = DimensionLinkMarks.ToolTip(d, _links?.ChangeNote(d.Id));
+            ToolTipService.SetShowDuration(tb, 20000);
+            if (o is not MeasureObject { Framed: true })
+                child = new Border { BorderThickness = new Thickness(0, 0, 0, DimensionLinkMarks.LineThickness(link)), Child = tb }
+                    .Themed(Border.BorderBrushProperty, color);
+            if (_links is not null) tb.ContextMenu = LinkMenu(d);
+        }
         var container = at is null ? new InlineUIContainer(child) : new InlineUIContainer(child, at);
         container.Tag = o;
         container.BaselineAlignment = BaselineAlignment.TextBottom;
         var id = o.Id;
+        tb.PreviewMouseRightButtonDown += (_, _) => Box.Selection.Select(container.ElementStart, container.ElementEnd);
         tb.MouseLeftButtonDown += (_, e) =>
         {
             if (e.ClickCount >= 2)
@@ -168,6 +190,35 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
         };
         return container;
     }
+
+    /// <summary>Меню размера-ссылки: «Перепривязать» и «Принять изменения» (все пометки «изменён» ТП).</summary>
+    private ContextMenu LinkMenu(DimensionObj d)
+    {
+        var menu = new ContextMenu();
+        var relink = new MenuItem { Header = DimensionLinkMarks.RelinkHeader, IsEnabled = !Session.IsReadOnly };
+        UI.Hints.Hint.SetKey(relink, "richtext.link.relink");
+        var id = d.Id;
+        relink.Click += (_, _) => { Flush(); _links!.BeginRelink(Session.Document, Session.Node, id); };
+        var accept = new MenuItem { Header = DimensionLinkMarks.AcceptHeader, IsEnabled = !Session.IsReadOnly && d.Link!.Status == ZiTech.Core.Drawings.DrawingLinkStatus.Changed };
+        UI.Hints.Hint.SetKey(accept, "richtext.link.accept");
+        accept.Click += (_, _) => { Flush(); _links!.Acknowledge(Session.Document); };
+        menu.Items.Add(relink);
+        menu.Items.Add(accept);
+        return menu;
+    }
+
+    /// <summary>Меню размера-ссылки (для тестов); null — у объекта нет ссылки или меню.</summary>
+    public ContextMenu? LinkMenuOf(Guid id) =>
+        FindContainer(id)?.Child switch
+        {
+            Border { Child: TextBlock tb } => tb.ContextMenu,
+            TextBlock tb => tb.ContextMenu,
+            _ => null,
+        };
+
+    /// <summary>Подсказка объекта в тексте (для тестов).</summary>
+    public string? ToolTipOf(Guid id) =>
+        (FindContainer(id)?.Child switch { Border { Child: TextBlock tb } => tb, TextBlock tb => tb, _ => null })?.ToolTip as string;
 
     private InlineUIContainer? FindContainer(Guid id) =>
         Box.Document.Blocks.OfType<Paragraph>().SelectMany(p => p.Inlines).OfType<InlineUIContainer>()
@@ -202,6 +253,18 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
         if (Session.Dialogs.Create(kind, Session.Text) is not { } obj) { Box.Focus(); return; }
         InsertSegments([obj]);
         Box.Focus();
+    }
+
+    /// <summary>Вставить готовый объект в позицию курсора одной правкой.</summary>
+    public bool InsertObject(InlineObject obj)
+    {
+        if (_disposed) return false;
+        Flush();
+        if (Session.IsReadOnly) return Session.Commit(RichTextOps.Append(Session.Text, obj));
+        // Вплотную к слову — через пробел, как при вставке в конец.
+        var before = Box.Selection.IsEmpty ? Box.Selection.Start.GetTextInRun(LogicalDirection.Backward) : "";
+        InsertSegments(before.Length > 0 && !char.IsWhiteSpace(before[^1]) ? [new TextRun { Text = " " }, obj] : [obj]);
+        return Session.Text.Objects.Any(x => x.Id == obj.Id);
     }
 
     /// <summary>Вставить простой текст (спецсимвол) в позицию курсора.</summary>

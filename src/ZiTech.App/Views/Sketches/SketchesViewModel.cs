@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using ZiTech.App.Shell;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Editors;
+using ZiTech.App.Views.Kompas;
 using ZiTech.Core.Editing;
 using ZiTech.Core.Model;
 using ZiTech.Kompas;
@@ -43,10 +44,13 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
     private readonly Dictionary<Guid, SketchEditSession> _sessions = [];
     private readonly Action<Action> _post;
 
+    /// <param name="links">Размеры чертежа как ссылки (режим «Размеры чертежа»); null — режима нет.</param>
     public SketchesViewModel(DocumentViewModel doc, Operation operation, IDialogService dialogs, ISketchPlatform platform,
-        IKompasBridge kompas, Action<string, MessageSeverity>? log = null, Action<Action>? post = null)
+        IKompasBridge kompas, Action<string, MessageSeverity>? log = null, Action<Action>? post = null, DrawingLinks? links = null)
         : base(doc)
     {
+        Links = links;
+        if (links is not null) links.PropertyChanged += OnLinksChanged;
         Operation = operation;
         _dialogs = dialogs;
         _platform = platform;
@@ -73,6 +77,37 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
     }
 
     public Operation Operation { get; }
+
+    /// <summary>Размеры чертежа как ссылки; null — режима «Размеры чертежа» нет.</summary>
+    public DrawingLinks? Links { get; }
+
+    /// <summary>У выбранного эскиза есть чертёж КОМПАС с надписями размеров — режим «Размеры чертежа» доступен.</summary>
+    public bool HasDrawingSource => Links is not null && Selected?.Sketch.Source is { Dimensions.Count: > 0 };
+
+    /// <summary>Режим «Размеры чертежа» (общий для вкладки «Эскизы» и правой панели).</summary>
+    public bool PickDimensions
+    {
+        get => Links?.PickMode == true;
+        set { if (Links is not null) Links.PickMode = value; }
+    }
+
+    /// <summary>Подсказка под эскизом в режиме «Размеры чертежа».</summary>
+    public string PickHint => !PickDimensions || !HasDrawingSource ? ""
+        : Links!.PendingRelink is not null ? "Щёлкните размер — к нему перепривяжется ссылка."
+        : "Щёлкните размер — он встанет в текст перехода ссылкой на чертёж.";
+
+    /// <summary>Щелчок по надписи размера <paramref name="dimensionId"/> на эскизе <paramref name="sketch"/>.</summary>
+    public Task<bool> PickAsync(Sketch sketch, long dimensionId) =>
+        Links is null ? Task.FromResult(false) : Links.PickAsync(Doc, sketch, dimensionId);
+
+    private void OnLinksChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(DrawingLinks.PickMode) or nameof(DrawingLinks.PendingRelink))
+        {
+            OnPropertyChanged(nameof(PickDimensions));
+            OnPropertyChanged(nameof(PickHint));
+        }
+    }
     public ObservableCollection<SketchItem> Items { get; } = [];
 
     /// <summary>Пауза между последним сохранением во внешней программе и обновлением эскиза.</summary>
@@ -189,21 +224,27 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
         if (path != null) await AddFromKompasAsync(path);
     }
 
-    /// <summary>Первый лист чертежа .cdw → картинка PNG.</summary>
+    /// <summary>
+    /// Лист чертежа .cdw → картинка PNG и (если мост прочитал размеры) <see cref="Sketch.Source"/> — по нему щелчок по
+    /// картинке находит размер чертежа.
+    /// </summary>
     public async Task<bool> AddFromKompasAsync(string cdwPath)
     {
         if (!KompasAvailable) return false;
+        if (Links?.IsBusy == true) { _log(DrawingLinks.BusyText, MessageSeverity.Warning); return false; }
         _log($"КОМПАС-3D: получаю лист чертежа «{Path.GetFileName(cdwPath)}»…", MessageSeverity.Info);
-        var png = await _kompas.ExportSheetPngAsync(cdwPath);
-        if (png is null || png.Length == 0)
+        var capture = Links is not null ? await Links.CaptureAsync(cdwPath) : await DrawingLinks.CaptureAsync(_kompas, cdwPath);
+        if (capture is null)
         {
             _dialogs.Error(_kompas.LastError ?? "КОМПАС-3D не смог выдать лист чертежа.");
             return false;
         }
-        return AddBytes(png, "png", Path.GetFileName(cdwPath));
+        if (capture.Source is null && capture.Snapshot is null && _kompas.LastError is { } err && capture.Png.Length > 0)
+            _log($"КОМПАС: размеры чертежа не прочитаны ({err}) — эскиз без ссылок.", MessageSeverity.Warning);
+        return AddBytes(capture.Png, "png", Path.GetFileName(cdwPath), capture.Source);
     }
 
-    private bool AddBytes(byte[] data, string ext, string source)
+    private bool AddBytes(byte[] data, string ext, string source, ZiTech.Core.Drawings.SketchDrawingSource? drawing = null)
     {
         if (!IsEditable) return false;
         if (!SketchImages.IsImage(data))
@@ -212,6 +253,7 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
             return false;
         }
         var cmd = SketchOps.Add(Operation.Id, data, ext, _storage);
+        cmd.Sketch.Source = drawing;      // новый эскиз целиком уходит при отмене — источник вместе с ним
         if (!Doc.Execute(cmd)) return false;
         _log($"Эскиз добавлен: {source}.", MessageSeverity.Info);
         Select(cmd.Sketch);
@@ -319,6 +361,8 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
         LoadPreview();
         OnPropertyChanged(nameof(SelectedTitle));
         OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(HasDrawingSource));
+        OnPropertyChanged(nameof(PickHint));
         ShellCommand.Refresh();
     }
 
@@ -357,6 +401,8 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
             if (_sessions.Remove(gone, out var s)) s.Dispose();
         OnPropertyChanged(nameof(Hint));
         OnPropertyChanged(nameof(SelectedTitle));
+        OnPropertyChanged(nameof(HasDrawingSource));
+        OnPropertyChanged(nameof(PickHint));
         ShellCommand.Refresh();
     }
 
@@ -370,6 +416,7 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
     public override void Dispose()
     {
         _kompas.StateChanged -= OnKompasState;
+        if (Links is not null) Links.PropertyChanged -= OnLinksChanged;
         foreach (var s in _sessions.Values) s.Dispose();
         _sessions.Clear();
         base.Dispose();

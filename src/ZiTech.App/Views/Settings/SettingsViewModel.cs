@@ -16,6 +16,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     public const double MinFontSize = 9, MaxFontSize = 24;
     public const int MinAutosaveMinutes = 1, MaxAutosaveMinutes = 240, MinRecent = 1, MaxRecent = 100;
+    public const int MaxKompasSyncMinutes = 240;
 
     private readonly AppSettings _settings;
     private readonly Action<AppSettings>? _applied;
@@ -43,6 +44,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _organization = "";
     [ObservableProperty] private string _cardFont = "";
     [ObservableProperty] private string _kompasPath = "";
+    [ObservableProperty] private int _kompasSyncMinutes;
     [ObservableProperty] private string _status = "";
 
     /// <summary>Вернуть поля к сохранённым значениям.</summary>
@@ -61,6 +63,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Organization = _settings.Organization;
         CardFont = _settings.CardFont;
         KompasPath = _settings.KompasPath;
+        KompasSyncMinutes = _settings.KompasSyncMinutes;
         Status = "";
     }
 
@@ -80,6 +83,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings.Organization = (Organization ?? "").Trim();
         _settings.CardFont = (CardFont ?? "").Trim();
         _settings.KompasPath = (KompasPath ?? "").Trim();
+        _settings.KompasSyncMinutes = Math.Clamp(KompasSyncMinutes, 0, MaxKompasSyncMinutes);
         try
         {
             _settings.Save();

@@ -44,6 +44,11 @@ public sealed class AppSettings
 
     // ── КОМПАС ──
     public string KompasPath { get; set; } = "";
+    /// <summary>
+    /// Как часто сверять размеры-ссылки активного ТП с чертежами КОМПАС, мин; 0 — не сверять по таймеру
+    /// (только кнопкой «Обновить из КОМПАС»). Нет в старом settings.json — 0.
+    /// </summary>
+    public int KompasSyncMinutes { get; set; }
 
     // ── Состояние окна ──
     public WindowLayout Layout { get; set; } = new();
@@ -87,6 +92,7 @@ public sealed class AppSettings
         if (string.IsNullOrWhiteSpace(s.UiTheme)) s.UiTheme = "dark";
         if (s.AutosaveMinutes < 1) s.AutosaveMinutes = 10;
         if (s.RecentCount < 1) s.RecentCount = 20;
+        if (s.KompasSyncMinutes < 0) s.KompasSyncMinutes = 0;
         return s;
     }
 

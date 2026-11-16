@@ -21,11 +21,11 @@ public static class StepTextModule
         services.AddSingleton<IInlineObjectDialogs, InlineObjectDialogs>();
         services.AddSingleton<TextInsertService>();
         services.AddSingleton<IEditorTabProvider>(sp => new RichTextTabProvider("step.text", "Текст перехода", t => t is Step, false,
-            sp.GetRequiredService<TextInsertService>(), sp.GetRequiredService<IInlineObjectDialogs>()));
+            sp.GetRequiredService<TextInsertService>(), sp.GetRequiredService<IInlineObjectDialogs>(), sp.GetService<IDimensionLinkActions>));
         services.AddSingleton<IEditorTabProvider>(sp => new RichTextTabProvider("comment.text", "Комментарий", t => t is Comment, true,
-            sp.GetRequiredService<TextInsertService>(), sp.GetRequiredService<IInlineObjectDialogs>()));
+            sp.GetRequiredService<TextInsertService>(), sp.GetRequiredService<IInlineObjectDialogs>(), sp.GetService<IDimensionLinkActions>));
         services.AddSingleton<IEditorTabProvider>(sp => new RichTextTabProvider("instruction.text", "Технологическая инструкция", t => t is TechInstruction, true,
-            sp.GetRequiredService<TextInsertService>(), sp.GetRequiredService<IInlineObjectDialogs>()));
+            sp.GetRequiredService<TextInsertService>(), sp.GetRequiredService<IInlineObjectDialogs>(), sp.GetService<IDimensionLinkActions>));
         services.AddSingleton<IEditorTabProvider, StepParametersTabProvider>();
         services.AddSingleton<IRibbonContributor, TextInsertRibbon>();
         return services;

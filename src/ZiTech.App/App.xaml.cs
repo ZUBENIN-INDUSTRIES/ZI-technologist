@@ -96,6 +96,7 @@ public partial class App : Application
         if (settings.AutosaveEnabled)
             _services.GetRequiredService<AutosaveService>()
                 .Start(vm.AutosaveTick, TimeSpan.FromMinutes(settings.AutosaveMinutes), SynchronizationContext.Current);
+        _services.GetRequiredService<ZiTech.App.Views.Kompas.KompasSyncTimer>().Apply(settings.KompasSyncMinutes);
     }
 
     protected override void OnExit(ExitEventArgs e)

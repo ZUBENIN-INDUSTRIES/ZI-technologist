@@ -11,6 +11,7 @@ using ZiTech.App.Shell;
 using ZiTech.App.UI.Effects;
 using ZiTech.App.UI.Hints;
 using ZiTech.App.ViewModels;
+using ZiTech.App.Views.Kompas;
 using ZiTech.Core.Model;
 using ZiTech.Kompas;
 using Button = System.Windows.Controls.Button;
@@ -20,14 +21,14 @@ using TextBlock = System.Windows.Controls.TextBlock;
 namespace ZiTech.App.Views.Sketches;
 
 /// <summary>Вкладка «Эскиз» правой панели (Id <c>sketch.panel</c>, перед «Документацией»).</summary>
-public sealed class SketchPanelProvider(ISketchPlatform platform, IKompasBridge kompas) : IRightPanelProvider
+public sealed class SketchPanelProvider(ISketchPlatform platform, IKompasBridge kompas, DrawingLinks? links = null) : IRightPanelProvider
 {
     public const string PanelId = "sketch.panel";
     public string Id => PanelId;
     public string Title => "Эскиз";
     public int Order => 5;
 
-    public FrameworkElement Create(PanelContext context) => new SketchPanelView(context.Document, context.Shell, platform, kompas);
+    public FrameworkElement Create(PanelContext context) => new SketchPanelView(context.Document, context.Shell, platform, kompas, links: links);
 }
 
 /// <summary>
@@ -52,6 +53,10 @@ public sealed class SketchPanelView : Border, IDisposable
     private readonly IKompasBridge _kompas;
     private readonly Func<bool> _open;
     private readonly Action<Action>? _post;
+    private readonly DrawingLinks? _links;
+    private DimensionPickLayer? _layer;
+    private System.Windows.Controls.Primitives.ToggleButton? _pick;
+    private TextBlock? _pickHint;
     private readonly TextBlock _title = new() { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _card = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
     private readonly TextBlock _caption = new() { Margin = new Thickness(12, 8, 12, 0), TextWrapping = TextWrapping.Wrap };
@@ -66,8 +71,9 @@ public sealed class SketchPanelView : Border, IDisposable
     /// <param name="open">«Открыть»: показать эскиз в полном просмотре; null — вкладка «Эскизы» главного окна.</param>
     /// <param name="post">Отложенный вызов для модели эскизов (тесты — синхронно); null — диспетчер.</param>
     public SketchPanelView(DocumentViewModel doc, IShell shell, ISketchPlatform platform, IKompasBridge kompas,
-        Func<bool>? open = null, Action<Action>? post = null)
+        Func<bool>? open = null, Action<Action>? post = null, DrawingLinks? links = null)
     {
+        _links = links;
         _doc = doc;
         _shell = shell;
         _platform = platform;
@@ -120,6 +126,12 @@ public sealed class SketchPanelView : Border, IDisposable
     /// <summary>Подпись «N из M» (пусто, если эскизов нет).</summary>
     public string Counter => _counter.Text;
 
+    /// <summary>Картинка со слоем «Размеры чертежа»; null — эскизов не показано.</summary>
+    public DimensionPickLayer? PickLayer => _layer;
+
+    /// <summary>Переключатель «Размеры чертежа»; null — режима нет.</summary>
+    public System.Windows.Controls.Primitives.ToggleButton? PickToggle => _pick;
+
     /// <summary>Показано приглашение «Эскиза нет».</summary>
     public bool IsEmptyState => _vm is not null && _empty?.Visibility == Visibility.Visible;
 
@@ -156,11 +168,12 @@ public sealed class SketchPanelView : Border, IDisposable
             DetachVm();
             if (op is not null)
             {
-                _vm = new SketchesViewModel(_doc, op, _shell.Dialogs, _platform, _kompas, _shell.Log, _post);
+                _vm = new SketchesViewModel(_doc, op, _shell.Dialogs, _platform, _kompas, _shell.Log, _post, _links);
                 _vm.PropertyChanged += OnVmChanged;
                 _vm.Items.CollectionChanged += OnItemsChanged;
                 _body.Content = BuildBody(_vm);
                 Update();
+                SyncLayer();
             }
         }
 
@@ -186,12 +199,31 @@ public sealed class SketchPanelView : Border, IDisposable
         _body.Content = null;
         _filled = _empty = null;
         _prev = _next = null;
+        _layer = null;
+        _pick = null;
+        _pickHint = null;
         _counter = new TextBlock();
     }
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(SketchesViewModel.Selected)) Update();
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(SketchesViewModel.Selected) or nameof(SketchesViewModel.Preview)
+            or nameof(SketchesViewModel.PickDimensions) or nameof(SketchesViewModel.HasDrawingSource) or nameof(SketchesViewModel.PickHint))
+            SyncLayer();
+    }
+
+    private void SyncLayer()
+    {
+        if (_vm is null || _layer is null) return;
+        _layer.Sketch = _vm.Selected?.Sketch;
+        _layer.IsActive = _vm.PickDimensions && _vm.HasDrawingSource;
+        if (_pick is not null) _pick.Visibility = _vm.HasDrawingSource ? Visibility.Visible : Visibility.Collapsed;
+        if (_pickHint is not null)
+        {
+            _pickHint.Text = _vm.PickHint;
+            _pickHint.Visibility = _pickHint.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => Update();
@@ -216,8 +248,10 @@ public sealed class SketchPanelView : Border, IDisposable
         var image = new Image { Stretch = Stretch.Uniform, SnapsToDevicePixels = true };
         image.SetBinding(Image.SourceProperty, new Binding(nameof(SketchesViewModel.Preview)) { Source = vm });
         AutomationProperties.SetName(image, "Превью эскиза");
+        _layer = new DimensionPickLayer(image);
+        _layer.Picked += (sketch, id) => _ = vm.PickAsync(sketch, id);
         // Эскиз — светлый лист на любой теме, как в карте.
-        var sheet = new Border { Child = image, Background = Brushes.White, CornerRadius = new CornerRadius(4), Padding = new Thickness(4), BorderThickness = new Thickness(1),
+        var sheet = new Border { Child = _layer, Background = Brushes.White, CornerRadius = new CornerRadius(4), Padding = new Thickness(4), BorderThickness = new Thickness(1),
                                  HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top }
             .Themed(BorderBrushProperty, "Zs.Border");
 
@@ -228,6 +262,20 @@ public sealed class SketchPanelView : Border, IDisposable
         AutomationProperties.SetAutomationId(_counter, "operation.sketch.counter");
         var foot = new DockPanel { Margin = new Thickness(12, 0, 12, 12), LastChildFill = false };
         foreach (var e in new FrameworkElement[] { _prev, _counter, _next }) { DockPanel.SetDock(e, Dock.Left); foot.Children.Add(e); }
+        if (vm.Links is not null)
+        {
+            _pick = new System.Windows.Controls.Primitives.ToggleButton
+            {
+                Content = new SymbolIcon { Symbol = SymbolRegular.Ruler16, FontSize = 16 }, Width = 28, Height = 28, Padding = new Thickness(0),
+                Margin = new Thickness(8, 0, 0, 0),
+            };
+            Hint.SetKey(_pick, "operation.sketch.pickDimensions");
+            AutomationProperties.SetName(_pick, "Размеры чертежа");
+            _pick.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
+                new Binding(nameof(SketchesViewModel.PickDimensions)) { Source = vm, Mode = BindingMode.TwoWay });
+            DockPanel.SetDock(_pick, Dock.Left);
+            foot.Children.Add(_pick);
+        }
         var add = TextButton(SymbolRegular.Add16, "Эскиз", "operation.sketch.add", vm.AddFileCommand);
         var openButton = TextButton(SymbolRegular.Open16, "Открыть", "operation.sketch.open", null);
         openButton.ToolTip = "Открыть на вкладке «Эскизы»";
@@ -237,6 +285,10 @@ public sealed class SketchPanelView : Border, IDisposable
         var filled = new DockPanel { LastChildFill = true };
         DockPanel.SetDock(foot, Dock.Bottom);
         filled.Children.Add(foot);
+        _pickHint = new TextBlock { Margin = new Thickness(12, 0, 12, 4), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed }
+            .Themed(TextBlock.ForegroundProperty, "Zs.Accent");
+        DockPanel.SetDock(_pickHint, Dock.Bottom);
+        filled.Children.Add(_pickHint);
         filled.Children.Add(FitSheet(sheet));
         _filled = filled;
 

@@ -10,7 +10,8 @@ namespace ZiTech.App.Views.Settings;
 /// Применяет настройки к работающей программе: тему, размер шрифта интерфейса и таймер автосохранения.
 /// Настройки документов (размеры, предприятие, шрифт карт) читают сами модули из <see cref="AppSettings"/>.
 /// </summary>
-public sealed class SettingsApplier(AppSettings settings, AutosaveService autosave, MainViewModel shell)
+public sealed class SettingsApplier(AppSettings settings, AutosaveService autosave, MainViewModel shell,
+    Kompas.KompasSyncTimer? kompasSync = null)
 {
     public AppSettings Settings => settings;
 
@@ -20,6 +21,7 @@ public sealed class SettingsApplier(AppSettings settings, AutosaveService autosa
         s ??= settings;
         ApplyAppearance(s);
         ApplyAutosave(s);
+        kompasSync?.Apply(s.KompasSyncMinutes);
     }
 
     /// <summary>Тема и размер шрифта из настроек программы — на все окна, без перезапуска.</summary>

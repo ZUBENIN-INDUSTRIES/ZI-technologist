@@ -36,9 +36,9 @@ public sealed class NodeTextView : UserControl, IDisposable
 {
     private readonly List<IDisposable> _owned = [];
 
-    public NodeTextView(NodeTextSession session, TextInsertService hub, bool withParameters)
+    public NodeTextView(NodeTextSession session, TextInsertService hub, bool withParameters, IDimensionLinkActions? links = null)
     {
-        Editor = new RichTextEditor(session, hub);
+        Editor = new RichTextEditor(session, hub, links);
         _owned.Add(Editor);
         var grid = new Grid();
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -96,7 +96,7 @@ public sealed class NodeTextView : UserControl, IDisposable
 /// регистрация модуля заменяет её.
 /// </summary>
 public sealed class RichTextTabProvider(string id, string title, Func<object, bool> appliesTo, bool withParameters,
-    TextInsertService hub, IInlineObjectDialogs dialogs) : IEditorTabProvider
+    TextInsertService hub, IInlineObjectDialogs dialogs, Func<IDimensionLinkActions?>? links = null) : IEditorTabProvider
 {
     public string Id => id;
     public string Title => title;
@@ -104,7 +104,7 @@ public sealed class RichTextTabProvider(string id, string title, Func<object, bo
     public bool AppliesTo(object target) => appliesTo(target);
 
     public FrameworkElement Create(EditorContext context) =>
-        new NodeTextView(new NodeTextSession(context.Document, (ProcessNode)context.Target, dialogs), hub, withParameters);
+        new NodeTextView(new NodeTextSession(context.Document, (ProcessNode)context.Target, dialogs), hub, withParameters, links?.Invoke());
 }
 
 /// <summary>Вкладка «Параметры» перехода (Id «step.params»).</summary>

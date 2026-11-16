@@ -96,6 +96,12 @@ public interface ITextInsertTarget
 {
     NodeTextSession Session { get; }
     void Insert(InlineKind kind);
+
+    /// <summary>Вставить готовый объект в позицию курсора одной правкой (размер из КОМПАС). false — не вставлен.</summary>
+    bool InsertObject(InlineObject obj);
+
+    /// <summary>Записать набранное в модель (перед правкой текста со стороны).</summary>
+    void Flush();
 }
 
 /// <summary>
@@ -129,6 +135,20 @@ public sealed class TextInsertService(IShell shell, IInlineObjectDialogs dialogs
 
     public bool CanInsert() =>
         shell.ActiveDocument is { IsReadOnly: false } doc && (TargetFor(doc) is not null || NodeTextSession.HasText(doc.SelectedObject));
+
+    /// <summary>
+    /// Вставить готовый объект в текст узла <paramref name="node"/>: в открытый редактор этого узла — в позицию курсора,
+    /// иначе — в конец текста. Одна правка (один шаг отмены). false — не вставлен (документ только для чтения…).
+    /// </summary>
+    public bool InsertObject(DocumentViewModel doc, ProcessNode node, InlineObject obj)
+    {
+        if (Active is { } a && a.Session.Document == doc && ReferenceEquals(a.Session.Node, node)) return a.InsertObject(obj);
+        var session = new NodeTextSession(doc, node, dialogs);
+        return session.Commit(RichTextOps.Append(session.Text, obj));
+    }
+
+    /// <summary>Записать набранное в открытом редакторе (перед правкой текстов документа со стороны).</summary>
+    public void FlushActive() => Active?.Flush();
 
     public void Insert(InlineKind kind)
     {
