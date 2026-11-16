@@ -17,6 +17,7 @@ AppId={{6E1B7C52-3B1F-4C0E-9D5A-5A1F2E7B9C41}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=ZUBENIN INDUSTRIES
+AppCopyright=Developed by ZUBENIN INDUSTRIES · GPL-3.0-only
 DefaultDirName={autopf}\ZI-technologist
 DefaultGroupName={#AppName}
 UninstallDisplayIcon={app}\{#AppExe}

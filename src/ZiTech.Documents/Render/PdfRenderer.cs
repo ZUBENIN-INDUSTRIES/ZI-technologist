@@ -10,10 +10,11 @@ public static class PdfRenderer
 
     /// <summary>Сохранить листы в PDF.</summary>
     /// <param name="fontFamily">Шрифт карт; пусто — <see cref="CardFonts.Choose"/>.</param>
-    public static void Save(IReadOnlyList<Page> pages, string path, string fontFamily)
+    /// <param name="image">Перевод картинки перед записью (эскизы в ЧБ — <c>MonochromeImage</c> приложения); null — как есть.</param>
+    public static void Save(IReadOnlyList<Page> pages, string path, string fontFamily, Func<byte[], byte[]>? image = null)
     {
         using var ms = new MemoryStream();
-        Save(pages, ms, fontFamily);
+        Save(pages, ms, fontFamily, image);
         var dir = Path.GetDirectoryName(Path.GetFullPath(path));
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         // Через временный файл: открытый в просмотрщике старый PDF не портится при ошибке.
@@ -23,8 +24,9 @@ public static class PdfRenderer
     }
 
     /// <summary>Записать PDF в поток.</summary>
-    public static void Save(IReadOnlyList<Page> pages, Stream output, string fontFamily)
+    public static void Save(IReadOnlyList<Page> pages, Stream output, string fontFamily, Func<byte[], byte[]>? image = null)
     {
+        var converted = new Dictionary<byte[], byte[]>(ReferenceEqualityComparer.Instance as IEqualityComparer<byte[]>);
         CardFontResolver.EnsureInstalled();
         if (string.IsNullOrWhiteSpace(fontFamily)) fontFamily = CardFonts.Choose(null).Family;
         using var doc = new PdfDocument();
@@ -48,6 +50,11 @@ public static class PdfRenderer
                         DrawText(gfx, t, fontFamily);
                         break;
                     case PImage im:
+                        if (image != null)
+                        {
+                            if (!converted.TryGetValue(im.Png, out var bytes)) converted[im.Png] = bytes = image(im.Png);
+                            im = im with { Png = bytes };
+                        }
                         DrawImage(gfx, im);
                         break;
                 }
@@ -77,13 +84,33 @@ public static class PdfRenderer
             gfx.TranslateTransform(x * MmToPt, t.Baseline * MmToPt);
         gfx.ScaleTransform(t.Condense, 1);
         double dx = 0;
-        foreach (var (run, fam) in TextMeasurer.Runs(CardText.Normalize(t.Text), family))
+        foreach (var piece in ZiTech.Core.Text.StackedText.Split(CardText.Normalize(t.Text)))
         {
-            var font = TextMeasurer.Font(fam, t.SizePt, t.Italic);
-            gfx.DrawString(run, font, XBrushes.Black, dx, 0, XStringFormats.BaseLineLeft);
-            dx += TextMeasurer.WidthMm(run, fam, t.SizePt, 1.0, t.Italic) * MmToPt;
+            if (!piece.IsStack)
+            {
+                dx += DrawRuns(gfx, piece.Text, family, t.SizePt, t.Italic, dx, 0);
+                continue;
+            }
+            // Отклонения столбиком: верхнее — верхним индексом, нижнее — нижним (ЕСКД).
+            var small = t.SizePt * TextMeasurer.StackScale;
+            var wu = DrawRuns(gfx, piece.Upper ?? "", family, small, t.Italic, dx, -TextMeasurer.StackRise * t.SizePt);
+            var wl = DrawRuns(gfx, piece.Lower ?? "", family, small, t.Italic, dx, TextMeasurer.StackDrop * t.SizePt);
+            dx += Math.Max(wu, wl);
         }
         gfx.Restore(state);
+    }
+
+    /// <summary>Строка без разметки с запасными шрифтами; возвращает ширину, pt.</summary>
+    private static double DrawRuns(XGraphics gfx, string text, string family, double sizePt, bool italic, double x, double y)
+    {
+        double dx = 0;
+        foreach (var (run, fam) in TextMeasurer.Runs(text, family))
+        {
+            var font = TextMeasurer.Font(fam, sizePt, italic);
+            gfx.DrawString(run, font, XBrushes.Black, x + dx, y, XStringFormats.BaseLineLeft);
+            dx += TextMeasurer.WidthMm(run, fam, sizePt, 1.0, italic) * MmToPt;
+        }
+        return dx;
     }
 
     private static void DrawImage(XGraphics gfx, PImage im)

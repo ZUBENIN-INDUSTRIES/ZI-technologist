@@ -143,10 +143,30 @@ public static class XlsxRenderer
         var range = ws.Range(r1 + 1, c1 + 1, r2, c2);
         var cell = range.FirstCell();
         if (!cell.IsEmpty()) return;
-        cell.Value = t.Text;
         var st = range.Style;
         st.Font.FontSize = t.SizePt * 0.8;
         st.Font.Italic = t.Italic;
+        if (ZiTech.Core.Text.StackedText.HasStack(t.Text))
+        {
+            // Отклонения: верхнее — верхним индексом, нижнее — нижним (столбик в ячейке Excel не собрать).
+            var rich = cell.CreateRichText();
+            void Add(string s, XLFontVerticalTextAlignmentValues v)
+            {
+                if (s.Length == 0) return;
+                var r = rich.AddText(s);
+                r.FontSize = t.SizePt * 0.8;
+                r.Italic = t.Italic;
+                r.VerticalAlignment = v;
+            }
+            foreach (var p in ZiTech.Core.Text.StackedText.Split(t.Text))
+            {
+                Add(p.Text, XLFontVerticalTextAlignmentValues.Baseline);
+                Add(p.Upper ?? "", XLFontVerticalTextAlignmentValues.Superscript);
+                Add(p.Lower ?? "", XLFontVerticalTextAlignmentValues.Subscript);
+            }
+        }
+        else
+            cell.Value = t.Text;
         st.Alignment.Horizontal = t.Align switch
         {
             HAlign.Center => XLAlignmentHorizontalValues.Center,

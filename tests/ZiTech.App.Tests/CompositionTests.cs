@@ -122,7 +122,6 @@ public sealed class CompositionTests(WpfApp wpf) : IDisposable
                     RibbonModel.ContextTabs(sp.GetServices<IRibbonContextContributor>()).Select(t => t.Id));
                 // «Операция» без кнопок не строится
                 Assert.Equal(3, RibbonModel.BuildContext(sp.GetServices<IRibbonContributor>(), RibbonModel.ContextTabs(sp.GetServices<IRibbonContextContributor>())).Count);
-                Assert.Equal(5, sp.GetServices<ISidebarItemProvider>().Select(p => p.Id).Distinct().Count());
                 Assert.NotNull(sp.GetService<IGlobalSearch>());
             });
         }

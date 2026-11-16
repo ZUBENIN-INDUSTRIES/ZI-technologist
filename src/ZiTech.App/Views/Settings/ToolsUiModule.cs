@@ -10,7 +10,7 @@ using ZiTech.App.Views.Settings;
 // Пространство имён ZiTech.App — чтобы App.ConfigureServices вызывал AddToolsUi() без правки блока using.
 namespace ZiTech.App;
 
-/// <summary>Проверка ТП, поиск и замена, настройки (таск 11): панель, окно поиска, вкладка «Настройки» (значок боковой панели).</summary>
+/// <summary>Проверка ТП, поиск и замена, настройки (таск 11): панель, окно поиска, вкладка «Настройки» (кнопка «Сервис → Настройки»).</summary>
 public static class ToolsUiModule
 {
     public static IServiceCollection AddToolsUi(this IServiceCollection services)
@@ -21,13 +21,11 @@ public static class ToolsUiModule
         services.AddSingleton<SettingsApplier>();
         services.AddSingleton<SettingsRibbon>();
         services.AddSingleton<IRibbonContributor>(sp => sp.GetRequiredService<SettingsRibbon>());
-        services.AddSingleton<ISidebarItemProvider>(sp => new ZiTech.App.Shell.BuiltIn.SidebarItem("sidebar.settings", "Настройки",
-            SymbolRegular.Settings24, 100, _ => sp.GetRequiredService<SettingsRibbon>().Open()));
         return services;
     }
 }
 
-/// <summary>«Сервис → Тема» и вкладка «Настройки»; при создании применяет тему и размер шрифта из settings.json.</summary>
+/// <summary>«Сервис → Настройки», «Сервис → Тема» и вкладка «Настройки»; при создании применяет тему и размер шрифта из settings.json.</summary>
 internal sealed class SettingsRibbon : IRibbonContributor
 {
     private readonly SettingsApplier _applier;
@@ -42,6 +40,11 @@ internal sealed class SettingsRibbon : IRibbonContributor
 
     public IEnumerable<RibbonItem> GetItems()
     {
+        yield return new RibbonItem(RibbonTabs.Service, "Программа", "Настройки", SymbolRegular.Settings24, new ShellCommand(Open))
+        {
+            Id = "service.settings", Order = 5,
+            ToolTip = "Тема, размер шрифта, папки, автосохранение, данные предприятия, карты и КОМПАС",
+        };
         yield return new RibbonItem(RibbonTabs.Service, "Программа", "Тема", SymbolRegular.DarkTheme24,
             new ShellCommand(() => _applier.SetTheme(Theme.Current == UiTheme.Dark ? UiTheme.Light : UiTheme.Dark)))
         {
@@ -56,7 +59,7 @@ internal sealed class SettingsRibbon : IRibbonContributor
         };
     }
 
-    /// <summary>Открыть вкладку «Настройки» (значок-шестерёнка боковой панели).</summary>
+    /// <summary>Открыть вкладку «Настройки» (кнопка «Сервис → Настройки»).</summary>
     public void Open() =>
         _shell.ShowToolTab("settings", "Настройки", () => new SettingsView(new SettingsViewModel(_applier.Settings, _applier.Apply)));
 }

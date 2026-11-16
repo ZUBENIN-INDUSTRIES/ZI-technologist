@@ -158,17 +158,23 @@ public sealed class HintCoverageTests(WpfApp wpf) : IDisposable
                 }
 
                 // служебные вкладки: настройки, справочники, поиск и замена (окно не модальное), нумерация
-                var sidebar = sp.GetServices<ISidebarItemProvider>().ToList();
-                foreach (var id in new[] { "sidebar.settings", "sidebar.catalogs" })
+                var registry = sp.GetRequiredService<RibbonRegistry>();
+                foreach (var id in new[] { "service.settings", "service.catalogs" })
                 {
-                    sidebar.Last(s => s.Id == id).Activate(sp.GetRequiredService<IShell>());
+                    Assert.True(registry.Execute(id));
                     window.UpdateLayout();
                     WpfApp.PumpUntil(() => false, TimeSpan.FromMilliseconds(150));
-                    var expected = id == "sidebar.settings" ? "settings.save" : "catalogs.addItem";
-                    Assert.Contains(HintAudit.Walk(window), o => Hint.GetKey(o) == expected);   // вкладка открылась и обойдена
+                    // Настройки — вкладка главного окна, Справочники — своё окно
+                    Window host = id == "service.catalogs"
+                        ? Application.Current.Windows.OfType<ZiTech.App.Views.Catalogs.CatalogsWindow>().Single()
+                        : window;
+                    host.UpdateLayout();
+                    var expected = id == "service.settings" ? "settings.save" : "catalogs.addItem";
+                    Assert.Contains(HintAudit.Walk(host), o => Hint.GetKey(o) == expected);   // открылось и обойдено
                     var found = new SortedSet<string>(StringComparer.Ordinal);
-                    HintAudit.VisitTabs(window, found);
+                    HintAudit.VisitTabs(host, found);
                     foreach (var m in found) missing.Add($"[{id}] {m}");
+                    if (host != window) host.Close();
                 }
                 // диалог нумерации: открывается отдельным окном
                 var numbering = new ZiTech.App.Views.Navigator.NumberingDialog(new NumberingSettings());

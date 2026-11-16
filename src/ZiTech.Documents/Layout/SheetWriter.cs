@@ -184,7 +184,7 @@ internal sealed class SheetWriter
             if (row == null) continue;
             foreach (var c in row.Cells)
                 Text(c.X1, rowTop, c.X2 - c.X1, rowH, c.Text, pt, c.Align, pad: 0.5);
-            _rows.Add(new RowInfo(i + 1, symbol, string.Join(" ", row.Cells.Select(c => c.Text).Where(t => t.Length > 0)), row.SourceId));
+            _rows.Add(new RowInfo(i + 1, symbol, ZiTech.Core.Text.StackedText.Flatten(string.Join(" ", row.Cells.Select(c => c.Text).Where(t => t.Length > 0))), row.SourceId));
         }
     }
 

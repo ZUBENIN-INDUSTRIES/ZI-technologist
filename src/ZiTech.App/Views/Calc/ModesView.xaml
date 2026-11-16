@@ -10,6 +10,7 @@
              Foreground="{DynamicResource Zs.Text}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,4,8,8">
+            <ctl:InDevelopmentBadge Margin="0,0,0,8"/>
             <Border Style="{StaticResource ZsCard}">
                 <StackPanel>
                     <TextBlock Text="Режим" Style="{StaticResource ZsSectionLabel}" FontSize="{DynamicResource ZsHeadingFontSize}" Margin="0,0,0,8"/>

@@ -273,15 +273,16 @@ public sealed class MainWindowLayoutTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
-    public void Sidebar_and_bottom_panels_follow_the_mockup_and_global_search_is_in_the_ribbon()
+    public void No_left_icon_strip_bottom_panels_follow_the_mockup_and_global_search_is_in_the_ribbon()
     {
         WithWindow((window, vm, _, sp) =>
         {
             Assert.NotNull(window.SearchBox);
 
-            var sidebar = Descendants(window).OfType<Button>()
-                .Select(b => System.Windows.Automation.AutomationProperties.GetAutomationId(b)).Where(id => id.StartsWith("sidebar.")).ToList();
-            Assert.Equal(["sidebar.tree", "sidebar.source", "sidebar.cards", "sidebar.catalogs", "sidebar.settings"], sidebar);
+            // Левой полосы значков нет: Настройки и Справочники — кнопки «Сервиса», «Дерево ТП» — тумблер «Сервис → Вид»
+            Assert.Null(window.FindName("Sidebar"));
+            Assert.DoesNotContain(Descendants(window).OfType<Button>(),
+                b => System.Windows.Automation.AutomationProperties.GetAutomationId(b).StartsWith("sidebar.", StringComparison.Ordinal));
 
             var bottom = Descendants(window).OfType<DocumentView>().Single();
             var panelTabs = Descendants(bottom).OfType<TabControl>().Last().Items.Cast<TabItem>().Select(t => ((string)t.Header).Split(' ')[0]).ToList();

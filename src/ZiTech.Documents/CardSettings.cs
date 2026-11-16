@@ -125,6 +125,7 @@ public sealed class CardSettings
         Mode = DimensionPrint ?? ctx.Text.Mode,
         AlwaysInBrackets = ctx.Text.AlwaysInBrackets,
         AsOnDrawing = ctx.Text.AsOnDrawing,
+        StackedDeviations = ctx.Text.StackedDeviations,
     };
 
     private static int Int(Dictionary<string, string> v, string key, int def) =>

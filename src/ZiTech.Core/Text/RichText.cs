@@ -91,6 +91,11 @@ public sealed class TextRenderOptions
     public bool AlwaysInBrackets { get; set; }
     /// <summary>«Как на чертеже»: маркеры в кружках (①…⑳).</summary>
     public bool AsOnDrawing { get; set; }
+    /// <summary>
+    /// Отклонения размера столбиком (верхний и нижний индекс, ЕСКД) — разметкой <see cref="StackedText"/>.
+    /// Включают карты и редактор текста; без флажка — «+a/−b» в строку (дерево, поиск).
+    /// </summary>
+    public bool StackedDeviations { get; set; }
 }
 
 /// <summary>Вставленный в текст объект (размер, угол, шероховатость…). Хранится структурой, в картах — текстом.</summary>
@@ -117,10 +122,18 @@ public abstract class InlineObject : TextSegment
     public static string Signed(double v) => v > 0 ? "+" + Num(v) : v < 0 ? "−" + Num(-v) : "0";
 
     /// <summary>Пара отклонений: «±0,1», «−0,21» (нулевое не пишется), «+0,2/−0,1».</summary>
-    public static string Deviations(double upper, double lower)
+    public static string Deviations(double upper, double lower) => Deviations(upper, lower, false);
+
+    /// <summary>
+    /// Пара отклонений; <paramref name="stacked"/> — столбиком (<see cref="StackedText"/>): верхнее над нижним,
+    /// нулевое не пишется, но остаётся на своём месте; «±» — всегда в строку.
+    /// </summary>
+    public static string Deviations(double upper, double lower, bool stacked)
     {
         if (Math.Abs(upper + lower) < 1e-9 && upper > 0) return "±" + Num(upper);
         if (Math.Abs(upper) < 1e-9 && Math.Abs(lower) < 1e-9) return "";
+        if (stacked)
+            return StackedText.Make(Math.Abs(upper) < 1e-9 ? "" : Signed(upper), Math.Abs(lower) < 1e-9 ? "" : Signed(lower));
         if (Math.Abs(upper) < 1e-9) return Signed(lower);
         if (Math.Abs(lower) < 1e-9) return Signed(upper);
         return Signed(upper) + "/" + Signed(lower);
@@ -153,11 +166,14 @@ public abstract class MeasureObject : InlineObject
     public bool ShowDeviations { get; set; } = true;
 
     /// <summary>Значение без текста до/после («⌀25h12(−0,21)»).</summary>
-    public abstract string ValueText();
+    public string ValueText() => ValueText(false);
+
+    /// <summary>Значение; <paramref name="stacked"/> — отклонения столбиком (<see cref="StackedText"/>).</summary>
+    public abstract string ValueText(bool stacked);
 
     public sealed override string Render(TextRenderOptions o)
     {
-        var value = WithParam(Before + ValueText() + After);
+        var value = WithParam(Before + ValueText(o.StackedDeviations) + After);
         if (o.AlwaysInBrackets) value = $"({value})";
         if (Marker is not { } m) return value;
         var marker = MarkerText(m, o.AsOnDrawing);
@@ -192,7 +208,7 @@ public sealed class DimensionObj : MeasureObject
     /// </summary>
     public DrawingLink? Link { get; set; }
 
-    public override string ValueText()
+    public override string ValueText(bool stacked)
     {
         var sb = new StringBuilder();
         if (Diameter) sb.Append('⌀');
@@ -201,7 +217,7 @@ public sealed class DimensionObj : MeasureObject
         if (grade) sb.Append(Deviation).Append(Grade!.Value.ToString(CultureInfo.InvariantCulture));
         if (HasDeviations)
         {
-            var dev = Deviations(Upper ?? 0, Lower ?? 0);
+            var dev = Deviations(Upper ?? 0, Lower ?? 0, stacked);
             if (dev.Length > 0) sb.Append(grade ? $"({dev})" : dev);
         }
         return sb.ToString();
@@ -223,13 +239,14 @@ public sealed class AngleObj : MeasureObject
     [JsonIgnore]
     public double TotalDegrees => Degrees + Minutes / 60.0 + Seconds / 3600.0;
 
-    public override string ValueText()
+    public override string ValueText(bool stacked)
     {
         var s = Format(TotalDegrees, Unit, keepZero: true);
         if (!HasDeviations) return s;
         double u = Upper ?? 0, l = Lower ?? 0;
         if (Math.Abs(u + l) < 1e-9 && u > 0) return s + "±" + Format(u, Unit, false);
         string Sg(double v) => v > 0 ? "+" + Format(v, Unit, false) : v < 0 ? "−" + Format(-v, Unit, false) : "";
+        if (stacked && (Math.Abs(u) > 1e-9 || Math.Abs(l) > 1e-9)) return s + StackedText.Make(Sg(u), Sg(l));
         var parts = new[] { Sg(u), Sg(l) }.Where(x => x.Length > 0).ToArray();
         return parts.Length == 0 ? s : s + string.Join("/", parts);
     }

@@ -7,6 +7,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <Platforms>x64</Platforms>
     <Company>ZUBENIN INDUSTRIES</Company>
+    <Authors>ZUBENIN INDUSTRIES</Authors>
     <Product>ZI-технолог</Product>
     <!-- Альфа: продукт сырой, формат и интерфейс ещё меняются -->
     <Version>0.1.0-alpha</Version>

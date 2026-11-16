@@ -55,12 +55,16 @@ namespace ZiTech.App.Views.Help
             return null;
         }
 
+        /// <summary>Пометка разработчика (окно «О программе»; в сборке — <c>Company</c>/<c>Authors</c>).</summary>
+        public const string DevelopedBy = "Developed by ZUBENIN INDUSTRIES";
+
         /// <summary>Текст окна «О программе».</summary>
         public static string Text(string? baseDir = null)
         {
             var readme = ReadmePath(baseDir);
             return $"ZI-технолог {Version}\n" +
-                   "САПР ТП: технологические процессы и комплект документации по ЕСТД (ГОСТ 3.1xxx).\n\n" +
+                   "САПР ТП: технологические процессы и комплект документации по ЕСТД (ГОСТ 3.1xxx).\n" +
+                   $"{DevelopedBy}.\n\n" +
                    $"Программа: {Path.GetFullPath(baseDir ?? AppContext.BaseDirectory)}\n" +
                    $"Руководство: {readme ?? "файл README не найден"}";
         }

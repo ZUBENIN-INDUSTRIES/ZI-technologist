@@ -22,7 +22,7 @@ namespace ZiTech.App.Shell;
 /// }
 /// // App.ConfigureServices: services.AddNavigator();   ← единственная строка в общем файле
 /// </code>
-/// Точки расширения окна: <see cref="IRibbonContributor"/>, <see cref="IRibbonContextContributor"/>, <see cref="ISidebarItemProvider"/>,
+/// Точки расширения окна: <see cref="IRibbonContributor"/>, <see cref="IRibbonContextContributor"/>,
 /// <see cref="INavigatorProvider"/>, <see cref="IEditorTabProvider"/>, <see cref="IBottomPanelProvider"/>, <see cref="IRightPanelProvider"/>,
 /// <see cref="IStatusBarItemProvider"/>.
 /// </remarks>
@@ -44,11 +44,6 @@ public static class ShellModule
         services.AddSingleton<INavigatorProvider, SimpleNavigatorProvider>();
         services.AddSingleton<IBottomPanelProvider, MessagesPanelProvider>();
         services.AddSingleton<IStatusBarItemProvider, ProcessCountsStatusItem>();
-        for (var i = 0; i < 3; i++)
-        {
-            var index = i;
-            services.AddSingleton<ISidebarItemProvider>(sp => SidebarItems.Create(sp.GetRequiredService<ShellLayout>()).ElementAt(index));
-        }
         return services;
     }
 }

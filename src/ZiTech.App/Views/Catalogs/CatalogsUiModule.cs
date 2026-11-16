@@ -11,27 +11,32 @@ namespace ZiTech.App;
 /// <summary>UI справочников: окно, сервис выбора, кнопка ленты; заполнители и атрибуты материала («Исходные данные»).</summary>
 public static class CatalogsUiModule
 {
-    public const string TabId = "catalogs";
-
     public static IServiceCollection AddCatalogsUi(this IServiceCollection services)
     {
         services.AddSingleton<ICatalogPicker, CatalogPicker>();
         services.AddSourceDataSupport();
         services.AddSingleton<CatalogsRibbon>();
         services.AddSingleton<IRibbonContributor>(sp => sp.GetRequiredService<CatalogsRibbon>());
-        services.AddSingleton<ISidebarItemProvider>(sp => new ZiTech.App.Shell.BuiltIn.SidebarItem("sidebar.catalogs", "Справочники",
-            SymbolRegular.Library24, 30, _ => sp.GetRequiredService<CatalogsRibbon>().Open()));
         return services;
     }
 }
 
-/// <summary>Окно справочников служебной вкладкой: значок «Справочники» боковой панели и контекстная «Переход → Шаблоны перехода».</summary>
+/// <summary>
+/// «Сервис → Справочники» — отдельное окно со справочниками (один экземпляр; повторное нажатие поднимает его),
+/// и контекстная «Переход → Шаблоны перехода» — то же окно на разделе шаблонов.
+/// </summary>
 internal sealed class CatalogsRibbon(IShell shell, ICatalogStore store, IStandardCatalog standard) : IRibbonContributor
 {
-    private CatalogsViewModel? _open;
+    private CatalogsWindow? _window;
 
     public IEnumerable<RibbonItem> GetItems()
     {
+        yield return new RibbonItem(RibbonTabs.Service, "Программа", "Справочники", SymbolRegular.Library24, new ShellCommand(Open))
+        {
+            Id = "service.catalogs",
+            Order = 0,
+            ToolTip = "Окно справочников: станки, инструмент, материалы, профессии, шаблоны переходов — свои и стандартные",
+        };
         yield return new RibbonItem(RibbonTabs.ContextStep, "Переход", "Шаблоны перехода", SymbolRegular.DocumentText24,
             new ShellCommand(() => Open(CatalogKind.StepTemplate)))
         {
@@ -41,17 +46,30 @@ internal sealed class CatalogsRibbon(IShell shell, ICatalogStore store, IStandar
         };
     }
 
-    /// <summary>Открыть (или активировать) вкладку справочников; <paramref name="kind"/> — сразу на этом разделе.</summary>
+    /// <summary>Открыть (или поднять) окно справочников.</summary>
     public void Open() => Open(null);
 
+    /// <summary>Открыть (или поднять) окно справочников; <paramref name="kind"/> — сразу на этом разделе.</summary>
     public void Open(CatalogKind? kind)
     {
-        shell.ShowToolTab(CatalogsUiModule.TabId, "Справочники", () =>
+        if (_window is null)
         {
-            _open = new CatalogsViewModel(store, shell.Dialogs,
-                (title, label, initial) => PromptWindow.Ask(Application.Current?.MainWindow, title, label, initial), standard);
-            return new CatalogsView(_open);
-        });
-        if (kind is { } k && _open?.Kinds.FirstOrDefault(e => e.Kind == k) is { } entry) _open.SelectedKind = entry;
+            var owner = Application.Current?.MainWindow;
+            var vm = new CatalogsViewModel(store, shell.Dialogs,
+                (title, label, initial) => PromptWindow.Ask(_window ?? owner, title, label, initial), standard);
+            _window = new CatalogsWindow(vm);
+            if (owner is { IsVisible: true } && !ReferenceEquals(owner, _window)) _window.Owner = owner;
+            _window.Closed += (_, _) => _window = null;
+            _window.Show();
+        }
+        else
+        {
+            if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
+            _window.Activate();
+        }
+        if (kind is { } k && _window.Model.Kinds.FirstOrDefault(e => e.Kind == k) is { } entry) _window.Model.SelectedKind = entry;
     }
+
+    /// <summary>Открытое окно справочников (для тестов); null — закрыто.</summary>
+    internal CatalogsWindow? Window => _window;
 }

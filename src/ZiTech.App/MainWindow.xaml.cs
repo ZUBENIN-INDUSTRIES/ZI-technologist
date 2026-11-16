@@ -36,10 +36,8 @@ public partial class MainWindow : FluentWindow
     private readonly Dictionary<object, FrameworkElement> _views = [];
     private readonly List<RibbonItem> _gestureItems;
     private readonly RibbonBar _ribbon;
-    private readonly ShellLayout _layout;
     private readonly GlobalSearchBox? _search;
     private readonly WorkflowBar _workflow;
-    private readonly List<(ISidebarItemProvider Item, Button Button)> _sidebar = [];
     private DocumentViewModel? _contextDoc;
 
     public MainWindow(
@@ -54,12 +52,10 @@ public partial class MainWindow : FluentWindow
         IEnumerable<IRightPanelProvider> rightPanels,
         IEnumerable<IStatusBarItemProvider> statusItems,
         IEnumerable<IRibbonContextContributor> contextTabs,
-        IEnumerable<ISidebarItemProvider> sidebarItems,
         ShellLayout layout,
         RibbonRegistry registry,
         IServiceProvider services)
     {
-        _layout = layout;
         _vm = vm;
         _settings = settings;
         InitializeComponent();
@@ -110,17 +106,13 @@ public partial class MainWindow : FluentWindow
             InputBindings.Add(new KeyBinding(new ShellCommand(search.Open), new KeyGesture(Key.K, ModifierKeys.Control)));
         }
 
-        // Боковая панель
-        BuildSidebar(sidebarItems);
-        layout.Changed += (_, _) => UpdateSidebar();
-
         // Размер окна из настроек
         Width = Math.Max(MinWidth, settings.Layout.Width);
         Height = Math.Max(MinHeight, settings.Layout.Height);
         if (settings.Layout.Maximized) WindowState = WindowState.Maximized;
 
         vm.PropertyChanged += OnVmPropertyChanged;
-        vm.ActiveDocumentChanged += (_, _) => { BindContext(); UpdateSidebar(); };
+        vm.ActiveDocumentChanged += (_, _) => BindContext();
         BindContext();
         vm.Tabs.CollectionChanged += OnTabsChanged;
         ShowTab(vm.SelectedTab);
@@ -194,53 +186,6 @@ public partial class MainWindow : FluentWindow
     private void OnContextDocChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(DocumentViewModel.SelectedObject)) _ribbon.SetContext(_contextDoc?.SelectedObject);
-    }
-
-    // ── Боковая панель ──
-
-    private void BuildSidebar(IEnumerable<ISidebarItemProvider> items)
-    {
-        foreach (var item in ProviderSet.Resolve(items, p => p.Id, p => p.Order))
-        {
-            var button = new Button
-            {
-                Style = (Style)FindResource("ZsIconButton"),
-                Width = 34,
-                Height = 34,
-                Margin = new Thickness(0, 0, 0, 4),
-                Content = new SymbolIcon { Symbol = item.Icon, FontSize = 18 },
-                HorizontalAlignment = HorizontalAlignment.Center,
-            };
-            if (UiHints.Get(item.Id) is not null) Hint.SetKey(button, item.Id);
-            else button.ToolTip = item.Title;   // раздел стороннего модуля без текста в hints.ru.json
-            System.Windows.Automation.AutomationProperties.SetName(button, item.Title);
-            System.Windows.Automation.AutomationProperties.SetAutomationId(button, item.Id);
-            var provider = item;
-            button.Click += (_, _) => provider.Activate(_vm);
-            DockPanel.SetDock(button, item.Order >= 100 ? Dock.Bottom : Dock.Top);
-            Sidebar.Children.Add(button);
-            _sidebar.Add((item, button));
-        }
-        UpdateSidebar();
-    }
-
-    /// <summary>Подсветить «Дерево ТП», пока дерево открыто у документа.</summary>
-    private void UpdateSidebar()
-    {
-        foreach (var (item, button) in _sidebar)
-        {
-            var on = item.Id == "sidebar.tree" && _vm.ActiveDocument is not null && _layout.NavigatorVisible;
-            if (on)
-            {
-                button.SetResourceReference(BackgroundProperty, "Zs.Selection");
-                button.SetResourceReference(ForegroundProperty, "Zs.Accent");
-            }
-            else
-            {
-                button.Background = System.Windows.Media.Brushes.Transparent;
-                button.SetResourceReference(ForegroundProperty, "Zs.TextSecondary");
-            }
-        }
     }
 
     // ── Строка состояния ──

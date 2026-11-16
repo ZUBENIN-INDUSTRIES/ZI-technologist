@@ -23,6 +23,7 @@ public sealed class DocumentSetBuilder
         {
             AlwaysInBrackets = s.DimensionsInBrackets,
             AsOnDrawing = s.DimensionsAsOnDrawing,
+            StackedDeviations = true,
         };
         ctx.Asset = name => a.Get(name);
         ctx.Log = log;

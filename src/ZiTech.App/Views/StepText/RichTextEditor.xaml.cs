@@ -145,12 +145,12 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
     {
         var tb = new TextBlock
         {
-            Text = o.Render(new TextRenderOptions()),
             Cursor = Cursors.Hand,
             ToolTip = $"{RichTextOps.KindTitle(o)}{(string.IsNullOrEmpty(o.ParamName) ? "" : " " + o.ParamName)} — двойной щелчок: правка",
             FontSize = Box.FontSize,
             FontFamily = Box.FontFamily,
         };
+        FillObjectText(tb, o.Render(new TextRenderOptions { StackedDeviations = true }));
         var link = (o as DimensionObj)?.Link;
         var color = link is null ? "Zs.Accent" : DimensionLinkMarks.BrushKey(link);
         tb.SetResourceReference(TextBlock.ForegroundProperty, color);
@@ -189,6 +189,36 @@ public partial class RichTextEditor : UserControl, ITextInsertTarget, IDisposabl
             }
         };
         return container;
+    }
+
+    /// <summary>Текст объекта; отклонения размера — столбиком: верхнее над нижним, мельче (как на чертеже).</summary>
+    internal static void FillObjectText(TextBlock tb, string text)
+    {
+        if (!StackedText.HasStack(text))
+        {
+            tb.Text = text;
+            return;
+        }
+        foreach (var p in StackedText.Split(text))
+        {
+            if (!p.IsStack)
+            {
+                tb.Inlines.Add(new Run(p.Text));
+                continue;
+            }
+            var size = tb.FontSize * 0.62;
+            var stack = new StackPanel { Orientation = Orientation.Vertical, VerticalAlignment = VerticalAlignment.Center };
+            foreach (var part in new[] { p.Upper ?? "", p.Lower ?? "" })
+                stack.Children.Add(new TextBlock
+                {
+                    Text = part.Length == 0 ? " " : part,
+                    FontSize = size,
+                    FontFamily = tb.FontFamily,
+                    LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                    LineHeight = size * 1.05,
+                });
+            tb.Inlines.Add(new InlineUIContainer(stack) { BaselineAlignment = BaselineAlignment.Center });
+        }
     }
 
     /// <summary>Меню размера-ссылки: «Перепривязать» и «Принять изменения» (все пометки «изменён» ТП).</summary>

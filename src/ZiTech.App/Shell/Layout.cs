@@ -2,7 +2,7 @@ namespace ZiTech.App.Shell;
 
 /// <summary>
 /// Общее для окон документов состояние раскладки, которое не хранится в настройках: показано ли дерево ТП
-/// (кнопка «Дерево ТП» боковой панели). Размеры панелей — в <see cref="ZiTech.Storage.WindowLayout"/>.
+/// (тумблер «Сервис → Вид → Дерево ТП»). Размеры панелей — в <see cref="ZiTech.Storage.WindowLayout"/>.
 /// </summary>
 /// <remarks>
 /// Выбора «Компоновка» больше нет (история 11): старый ключ <c>layout.preset</c> в <see cref="ZiTech.Storage.AppSettings.Extra"/>
@@ -10,7 +10,7 @@ namespace ZiTech.App.Shell;
 /// </remarks>
 public sealed class ShellLayout
 {
-    /// <summary>Дерево ТП показано (кнопка «Дерево ТП» боковой панели прячет и возвращает его; не сохраняется).</summary>
+    /// <summary>Дерево ТП показано (тумблер «Сервис → Вид → Дерево ТП» прячет и возвращает его; не сохраняется).</summary>
     public bool NavigatorVisible
     {
         get => _navigatorVisible;

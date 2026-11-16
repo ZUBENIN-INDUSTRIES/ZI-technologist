@@ -2,22 +2,6 @@ using Wpf.Ui.Controls;
 
 namespace ZiTech.App.Shell;
 
-/// <summary>
-/// Кнопка узкой боковой панели слева (44 px): «Дерево ТП», «Исходные данные», «Комплект карт», «Справочники»…
-/// Регистрируется в DI одиночкой; кнопка с тем же <see cref="Id"/>, зарегистрированная позже, заменяет прежнюю.
-/// </summary>
-public interface ISidebarItemProvider
-{
-    string Id { get; }
-    /// <summary>Подпись (подсказка кнопки).</summary>
-    string Title { get; }
-    SymbolRegular Icon { get; }
-    /// <summary>Порядок сверху вниз.</summary>
-    int Order { get; }
-    /// <summary>Открыть раздел.</summary>
-    void Activate(IShell shell);
-}
-
 /// <summary>Поиск по всем справочникам (Ctrl+K, поле в строке вкладок документов).</summary>
 public interface IGlobalSearch
 {
@@ -35,7 +19,7 @@ public interface IPersistentEditorTab
 }
 
 /// <summary>
-/// Кнопки построенной ленты по Id — чтобы боковая панель и меню «Файл» вызывали команды модулей, не зная их классов.
+/// Кнопки построенной ленты по Id — чтобы меню «Файл» и другие модули вызывали команды модулей, не зная их классов.
 /// Заполняется главным окном.
 /// </summary>
 public sealed class RibbonRegistry

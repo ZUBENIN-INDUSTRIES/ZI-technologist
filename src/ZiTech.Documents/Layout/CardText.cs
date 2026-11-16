@@ -42,6 +42,10 @@ public static class CardText
                 {
                     var n = rest.Length - 1;
                     while (n > 1 && WidthMm(rest[..n], family, sizePt, condense) > widthMm) n--;
+                    // Пару отклонений столбиком не разрываем.
+                    var safe = ZiTech.Core.Text.StackedText.SafeCut(rest, n);
+                    n = safe > 0 ? safe : Math.Min(rest.Length, rest.IndexOf(ZiTech.Core.Text.StackedText.Close) + 1);
+                    if (n >= rest.Length) break;
                     result.Add(rest[..n]);
                     rest = rest[n..];
                 }

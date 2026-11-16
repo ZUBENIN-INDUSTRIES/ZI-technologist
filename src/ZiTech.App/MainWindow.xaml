@@ -95,16 +95,9 @@
             </Button>
         </Grid>
 
-        <!-- Рабочая зона: боковая панель 44 px | содержимое активной вкладки -->
+        <!-- Рабочая зона: содержимое активной вкладки (боковой полосы значков нет — Настройки и Справочники на «Сервисе») -->
         <Grid Grid.Row="3">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="44"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <Border Background="{DynamicResource Zs.Window}" BorderBrush="{DynamicResource Zs.Border}" BorderThickness="0,1,1,0">
-                <DockPanel x:Name="Sidebar" Margin="0,8,0,8" LastChildFill="False"/>
-            </Border>
-            <Border Grid.Column="1" BorderBrush="{DynamicResource Zs.Border}" BorderThickness="0,1,0,0">
+            <Border BorderBrush="{DynamicResource Zs.Border}" BorderThickness="0,1,0,0">
                 <!-- Подсказочный маршрут — внизу, под нижней панелью документа, над строкой состояния (Views/Workflow) -->
                 <DockPanel>
                     <ContentControl x:Name="WorkflowHost" DockPanel.Dock="Bottom" Focusable="False"/>

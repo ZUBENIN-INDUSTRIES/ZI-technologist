@@ -113,24 +113,33 @@ public sealed class PageVisual : FrameworkElement
     {
         if (string.IsNullOrEmpty(t.Text)) return;
         var emMm = t.SizePt * 25.4 / 72.0;
-        var ft = new FormattedText(t.Text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            t.Italic ? TypefaceFor(family) : new Typeface(new FontFamily(family), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
-            emMm, Brushes.Black, pixelsPerDip);
-        // Знаки, которых нет в шрифте карт («×», «Ø» у шрифтов GOST type A/B), — запасным шрифтом, как в PDF.
-        var at = 0;
-        foreach (var (run, fam) in ZiTech.Documents.CardFonts.Runs(t.Text, family))
+        var typeface = t.Italic ? TypefaceFor(family) : new Typeface(new FontFamily(family), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        // Куски: обычный текст и отклонения столбиком (верхний/нижний индекс), как в PDF.
+        var parts = new List<(FormattedText Ft, double Dx, double Dy)>();
+        double width = 0;
+        foreach (var piece in ZiTech.Core.Text.StackedText.Split(t.Text))
         {
-            if (fam != family) ft.SetFontFamily(FontFamilyOf(fam), at, run.Length);
-            at += run.Length;
+            if (!piece.IsStack)
+            {
+                var ft = Formatted(piece.Text, typeface, family, emMm, pixelsPerDip);
+                parts.Add((ft, width, 0));
+                width += ft.WidthIncludingTrailingWhitespace;
+                continue;
+            }
+            var small = emMm * ZiTech.Documents.CardFonts.StackScale;
+            var up = Formatted(piece.Upper ?? "", typeface, family, small, pixelsPerDip);
+            var low = Formatted(piece.Lower ?? "", typeface, family, small, pixelsPerDip);
+            parts.Add((up, width, -ZiTech.Documents.CardFonts.StackRise * emMm));
+            parts.Add((low, width, ZiTech.Documents.CardFonts.StackDrop * emMm));
+            width += Math.Max(up.WidthIncludingTrailingWhitespace, low.WidthIncludingTrailingWhitespace);
         }
-        var width = ft.WidthIncludingTrailingWhitespace * t.Condense;
+        var scaled = width * t.Condense;
         var x = t.Align switch
         {
-            HAlign.Center => t.X + (t.W - width) / 2,
-            HAlign.Right => t.X + t.W - width,
+            HAlign.Center => t.X + (t.W - scaled) / 2,
+            HAlign.Right => t.X + t.W - scaled,
             _ => t.X,
         };
-        var y = t.Baseline - ft.Baseline;
         var pushed = 0;
         if (Math.Abs(t.Rotation) > 0.01)
         {
@@ -142,8 +151,22 @@ public sealed class PageVisual : FrameworkElement
             dc.PushTransform(new ScaleTransform(t.Condense, 1, x, 0));
             pushed++;
         }
-        dc.DrawText(ft, new Point(x, y));
+        foreach (var (ft, dx, dy) in parts)
+            dc.DrawText(ft, new Point(x + dx, t.Baseline + dy - ft.Baseline));
         for (var i = 0; i < pushed; i++) dc.Pop();
+    }
+
+    private static FormattedText Formatted(string text, Typeface typeface, string family, double emMm, double pixelsPerDip)
+    {
+        var ft = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, emMm, Brushes.Black, pixelsPerDip);
+        // Знаки, которых нет в шрифте карт («×», «Ø» у шрифтов GOST type A/B), — запасным шрифтом, как в PDF.
+        var at = 0;
+        foreach (var (run, fam) in ZiTech.Documents.CardFonts.Runs(text, family))
+        {
+            if (fam != family) ft.SetFontFamily(FontFamilyOf(fam), at, run.Length);
+            at += run.Length;
+        }
+        return ft;
     }
 
     private void DrawImage(DrawingContext dc, PImage im)

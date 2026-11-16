@@ -23,7 +23,7 @@ public interface ICardForm
 public sealed class DocContext
 {
     /// <summary>Печать объектов текста (размеры). Режим размеров карта берёт из своих параметров, если он задан.</summary>
-    public TextRenderOptions Text { get; set; } = new();
+    public TextRenderOptions Text { get; set; } = new() { StackedDeviations = true };
     /// <summary>Наименование предприятия для штампа (настройки); «Организация» ТП важнее.</summary>
     public string Organization { get; set; } = "";
     /// <summary>Содержимое ресурса документа (эскизы) по имени; null — ресурсов нет.</summary>

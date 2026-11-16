@@ -69,6 +69,9 @@ public sealed class NormView : UserControl
         if (muted is not null) hint.Style = muted;
 
         var dock = new DockPanel();
+        var badge = new ZiTech.App.UI.Controls.InDevelopmentBadge { Margin = new Thickness(2, 4, 0, 4) };
+        DockPanel.SetDock(badge, Dock.Top);
+        dock.Children.Add(badge);
         DockPanel.SetDock(summary, Dock.Bottom);
         DockPanel.SetDock(hint, Dock.Bottom);
         dock.Children.Add(summary);

@@ -97,9 +97,6 @@ public static class CardFonts
     /// <summary>Семейства для символов, которых нет в основном шрифте (−, ′, ≤ …).</summary>
     internal static readonly string[] GlyphFallbacks = [FallbackFamily, "Segoe UI Symbol", "Segoe UI"];
 
-    /// <summary>Шрифты с наклоном «по рисунку»: курсив для них не имитируется.</summary>
-    internal static readonly HashSet<string> ObliqueByDesign = new(StringComparer.OrdinalIgnoreCase) { "GOST type B", "GOST type A" };
-
     /// <summary>
     /// Семейство и сжатие: шрифт из настроек, если он установлен; иначе «GOST type A», если установлен;
     /// иначе «GOST type B»; иначе Arial Italic со сжатием <see cref="ArialCondense"/>.
@@ -113,6 +110,13 @@ public static class CardFonts
         return (FallbackFamily, ArialCondense);
     }
 
+    /// <summary>
+    /// Курсив шрифта карт в PDF имитируется наклоном (у GOST type A/B нет курсивного начертания) — как в предпросмотре WPF.
+    /// false — у семейства есть свой курсив или шрифт не найден.
+    /// </summary>
+    public static bool PdfSimulatesItalic(string family) =>
+        new CardFontResolver().ResolveTypeface(family, false, true) is { MustSimulateItalic: true };
+
     /// <summary>Установлен ли шрифт в Windows.</summary>
     public static bool IsInstalled(string family) => FontCatalog.IsInstalled(family);
 
@@ -121,6 +125,13 @@ public static class CardFonts
     /// как «Ч» вместо «×» в GOST type B), берутся из запасных шрифтов. Один разбор для PDF и предпросмотра.
     /// </summary>
     public static IReadOnlyList<(string Text, string Family)> Runs(string text, string family) => TextMeasurer.Runs(text, family);
+
+    /// <summary>Кегль отклонений столбиком относительно кегля строки.</summary>
+    public const double StackScale = TextMeasurer.StackScale;
+    /// <summary>Подъём базовой линии верхнего отклонения, доли кегля.</summary>
+    public const double StackRise = TextMeasurer.StackRise;
+    /// <summary>Опускание базовой линии нижнего отклонения, доли кегля.</summary>
+    public const double StackDrop = TextMeasurer.StackDrop;
 
     private static double CondenseFor(string family) =>
         string.Equals(family, FallbackFamily, StringComparison.OrdinalIgnoreCase) ? ArialCondense : 1.0;
@@ -147,8 +158,8 @@ internal sealed class CardFontResolver : IFontResolver
     {
         var face = FontCatalog.Pick(familyName, isBold, isItalic) ?? FontCatalog.Pick(CardFonts.FallbackFamily, isBold, isItalic);
         if (face == null) return null;
-        var oblique = face.Families.Any(CardFonts.ObliqueByDesign.Contains);
-        var simItalic = isItalic && !face.Italic && !oblique;
+        // Курсив имитируется и у GOST type A/B, как в предпросмотре (WPF наклоняет их так же); ширины знаков не меняются.
+        var simItalic = isItalic && !face.Italic;
         var simBold = isBold && !face.Bold;
         return new FontResolverInfo(face.Path, simBold, simItalic);
     }
@@ -199,8 +210,30 @@ internal static class TextMeasurer
         return result;
     }
 
-    /// <summary>Ширина строки, мм, с учётом сжатия.</summary>
+    /// <summary>Кегль отклонений столбиком относительно кегля строки.</summary>
+    public const double StackScale = 0.68;
+    /// <summary>Подъём базовой линии верхнего отклонения, доли кегля строки.</summary>
+    public const double StackRise = 0.33;
+    /// <summary>Опускание базовой линии нижнего отклонения, доли кегля строки (не ниже 0,76 мм под строкой).</summary>
+    public const double StackDrop = 0.2;
+
+    /// <summary>
+    /// Ширина строки, мм, с учётом сжатия. Пара отклонений <see cref="ZiTech.Core.Text.StackedText"/> занимает ширину
+    /// большего из двух отклонений кеглем <see cref="StackScale"/>.
+    /// </summary>
     public static double WidthMm(string text, string family, double sizePt, double condense, bool italic = true)
+    {
+        if (!ZiTech.Core.Text.StackedText.HasStack(text)) return PlainWidthMm(text, family, sizePt, condense, italic);
+        double w = 0;
+        foreach (var p in ZiTech.Core.Text.StackedText.Split(text))
+            w += p.IsStack
+                ? Math.Max(PlainWidthMm(p.Upper ?? "", family, sizePt * StackScale, condense, italic),
+                    PlainWidthMm(p.Lower ?? "", family, sizePt * StackScale, condense, italic))
+                : PlainWidthMm(p.Text, family, sizePt, condense, italic);
+        return w;
+    }
+
+    private static double PlainWidthMm(string text, string family, double sizePt, double condense, bool italic)
     {
         if (string.IsNullOrEmpty(text)) return 0;
         lock (Sync)

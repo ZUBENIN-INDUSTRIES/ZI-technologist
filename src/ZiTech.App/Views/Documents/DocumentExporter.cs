@@ -74,7 +74,7 @@ public static class DocumentExporter
         if (formats.HasFlag(ExportFormats.Pdf))
         {
             var path = Path.Combine(folder, DocumentSetBuilder.DefaultFileName(snapshot, ".pdf"));
-            Write(path, tmp => PdfRenderer.Save(pages, tmp, CardFonts.Choose(settings.CardFont).Family));
+            Write(path, tmp => PdfRenderer.Save(pages, tmp, CardFonts.Choose(settings.CardFont).Family, MonochromeImage.Convert));
             files.Add(path);
             Say($"Записан файл: {Path.GetFileName(path)}", false);
         }
