@@ -7,15 +7,52 @@ using ZiTech.Storage;
 namespace ZiTech.App.Views.Settings;
 
 /// <summary>
-/// Применяет настройки к работающей программе: тему, размер шрифта интерфейса и таймер автосохранения.
+/// Применяет настройки к работающей программе: тему, размер шрифта интерфейса, таймеры автосохранения и сверки с КОМПАС.
 /// Настройки документов (размеры, предприятие, шрифт карт) читают сами модули из <see cref="AppSettings"/>.
+/// Правят настройки поля и тумблеры вкладки «Сервис» (<see cref="SettingsRibbon"/>) через <see cref="Change"/>.
 /// </summary>
 public sealed class SettingsApplier(AppSettings settings, AutosaveService autosave, MainViewModel shell,
     Kompas.KompasSyncTimer? kompasSync = null)
 {
+    public const double MinFontSize = 9, MaxFontSize = 24;
+    public const int MinAutosaveMinutes = 1, MaxAutosaveMinutes = 240, MinRecent = 1, MaxRecent = 100;
+    public const int MaxKompasSyncMinutes = 240;
+
     public AppSettings Settings => settings;
 
-    /// <summary>Применить всё; вызывается при старте и после «Сохранить» в окне настроек.</summary>
+    /// <summary>
+    /// Изменить настройку сразу: <paramref name="change"/>, ограничения (<see cref="Normalize"/>), запись settings.json и применение.
+    /// false — не удалось записать (причина — в «Сообщениях»); в работающей программе значение всё равно действует.
+    /// </summary>
+    public bool Change(Action<AppSettings> change)
+    {
+        change(settings);
+        Normalize(settings);
+        var saved = true;
+        try { settings.Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            shell.Log($"Не удалось записать настройки: {ex.Message}");
+            saved = false;
+        }
+        Apply();
+        return saved;
+    }
+
+    /// <summary>Привести значения к допустимым: шрифт 9–24, автосохранение 1–240 мин, последних файлов 1–100, сверка 0–240 мин, без пробелов по краям.</summary>
+    public static void Normalize(AppSettings s)
+    {
+        s.UiFontSize = Math.Clamp(s.UiFontSize, MinFontSize, MaxFontSize);
+        s.AutosaveMinutes = Math.Clamp(s.AutosaveMinutes, MinAutosaveMinutes, MaxAutosaveMinutes);
+        s.RecentCount = Math.Clamp(s.RecentCount, MinRecent, MaxRecent);
+        s.KompasSyncMinutes = Math.Clamp(s.KompasSyncMinutes, 0, MaxKompasSyncMinutes);
+        s.DefaultFolder = (s.DefaultFolder ?? "").Trim();
+        s.Organization = (s.Organization ?? "").Trim();
+        s.CardFont = (s.CardFont ?? "").Trim();
+        s.KompasPath = (s.KompasPath ?? "").Trim();
+    }
+
+    /// <summary>Применить всё; вызывается при старте и после каждой правки настройки на «Сервисе».</summary>
     public void Apply(AppSettings? s = null)
     {
         s ??= settings;
@@ -33,8 +70,8 @@ public sealed class SettingsApplier(AppSettings settings, AutosaveService autosa
         if (Application.Current is not { } app) return;
         var theme = ParseTheme(s.UiTheme);
         if (theme != Theme.Current) Theme.Apply(app, theme);
-        if (s.UiFontSize >= SettingsViewModel.MinFontSize)
-            Theme.ApplyFontSize(app, Math.Min(s.UiFontSize, SettingsViewModel.MaxFontSize));
+        if (s.UiFontSize >= MinFontSize)
+            Theme.ApplyFontSize(app, Math.Min(s.UiFontSize, MaxFontSize));
     }
 
     /// <summary>Сменить тему сразу («Сервис → Тема»): применить и записать в settings.json.</summary>

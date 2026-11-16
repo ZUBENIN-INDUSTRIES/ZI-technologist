@@ -436,8 +436,9 @@ public sealed class DrawingLinksTests(WpfApp wpf) : IDisposable
             var old = AppSettings.Load(path);
             Assert.Equal(0, old.KompasSyncMinutes);
 
-            var vm = new SettingsViewModel(old) { KompasSyncMinutes = 7 };
-            Assert.True(vm.Apply());
+            old.KompasSyncMinutes = 7;
+            SettingsApplier.Normalize(old);
+            old.Save();
             Assert.Equal(7, AppSettings.Load(path).KompasSyncMinutes);
 
             File.WriteAllText(path, """{ "KompasSyncMinutes": -3 }""");

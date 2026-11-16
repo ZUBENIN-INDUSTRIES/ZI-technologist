@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows.Input;
+using Microsoft.Extensions.DependencyInjection;
 using ZiTech.App.Shell;
 using ZiTech.App.ViewModels;
 using ZiTech.App.Views.Check;
@@ -113,42 +114,73 @@ public sealed class ToolsUiTests(WpfApp wpf) : IDisposable
         Assert.Equal("Точить резцом", step.Text.ToPlain());
     }
 
+    /// <summary>Настройки — поля и тумблеры «Сервиса»: правка сразу пишется в settings.json, числа ограничиваются, поле показывает записанное.</summary>
     [Fact]
-    public void Settings_apply_writes_settings_json_clamps_values_and_notifies()
+    public void Service_tab_fields_and_toggles_write_settings_json_and_clamp_values()
     {
         var path = Path.Combine(_dir, "settings.json");
-        var settings = AppSettings.Load(path);
-        AppSettings? applied = null;
-        var vm = new SettingsViewModel(settings, s => applied = s)
+        _wpf.Run(() =>
         {
-            UiFontSize = 15, DefaultFolder = @" C:\ТП ", RestoreOpenDocuments = true, AutosaveEnabled = false,
-            AutosaveMinutes = 0, RecentCount = 500, DimensionsAsOnDrawing = true, DimensionsInBrackets = true,
-            Organization = "ООО Пример", CardFont = "Arial", KompasPath = @"C:\K\kStudy.exe",
-        };
-        Assert.True(vm.Apply());
-        Assert.Same(settings, applied);
+            var services = new ServiceCollection();
+            App.ConfigureServices(services, path);
+            using var sp = services.BuildServiceProvider();
+            var items = RibbonModel.Build(sp.GetServices<IRibbonContributor>())
+                .Single(t => t.Name == RibbonTabs.Service).Groups.SelectMany(g => g.Items).ToDictionary(i => i.Id);
+            RibbonField F(string id) => items[id].Field!;
 
-        var loaded = AppSettings.Load(path);
-        Assert.Equal(15, loaded.UiFontSize);
-        Assert.Equal(@"C:\ТП", loaded.DefaultFolder);
-        Assert.True(loaded.RestoreOpenDocuments);
-        Assert.False(loaded.AutosaveEnabled);
-        Assert.Equal(1, loaded.AutosaveMinutes);      // не меньше минуты
-        Assert.Equal(100, loaded.RecentCount);        // не больше 100
-        Assert.True(loaded.DimensionsAsOnDrawing && loaded.DimensionsInBrackets);
-        Assert.Equal("ООО Пример", loaded.Organization);
-        Assert.Equal("Arial", loaded.CardFont);
-        Assert.Equal(@"C:\K\kStudy.exe", loaded.KompasPath);
-        Assert.Equal(100, vm.RecentCount);            // поля показывают то, что записано
-    }
+            Assert.False(items.ContainsKey("service.settings"));   // окна настроек нет
+            F("service.fontSize").Set("15");
+            var applier = sp.GetRequiredService<SettingsApplier>();
+            applier.Change(s => s.DefaultFolder = @" C:\ТП ");   // кнопка «Папка ТП» выбирает в окне Windows
+            F("service.autosaveMinutes").Set("0");
+            F("service.recentCount").Set("500");
+            F("service.organization").Set("ООО Пример");
+            F("service.cardFont").Set("Arial");
+            applier.Change(s => s.KompasPath = @"C:\K\kStudy.exe");
+            F("service.kompasSyncMinutes").Set("7");
+            F("service.fontSize").Set("не число");                      // не число — без изменений
+            var restore = items["service.restoreDocuments"];
+            var was = restore.IsChecked!();
+            restore.Command.Execute(null);
+            Assert.Equal(!was, restore.IsChecked!());
+            items["service.sizesLikeDrawing"].Command.Execute(null);
+            items["service.sizesInBrackets"].Command.Execute(null);
 
-    [Fact]
-    public void Settings_revert_returns_saved_values()
-    {
-        var settings = AppSettings.Load(Path.Combine(_dir, "s2.json"));
-        var vm = new SettingsViewModel(settings) { Organization = "Не сохранять" };
-        vm.Revert();
-        Assert.Equal(settings.Organization, vm.Organization);
+            var loaded = AppSettings.Load(path);
+            Assert.Equal(15, loaded.UiFontSize);
+            Assert.Equal(@"C:\ТП", loaded.DefaultFolder);
+            Assert.Equal(!was, loaded.RestoreOpenDocuments);
+            Assert.Equal(1, loaded.AutosaveMinutes);      // не меньше минуты
+            Assert.Equal(100, loaded.RecentCount);        // не больше 100
+            Assert.True(loaded.DimensionsAsOnDrawing && loaded.DimensionsInBrackets);
+            Assert.Equal("ООО Пример", loaded.Organization);
+            Assert.Equal("Arial", loaded.CardFont);
+            Assert.Equal(@"C:\K\kStudy.exe", loaded.KompasPath);
+            Assert.Equal(7, loaded.KompasSyncMinutes);
+            Assert.Equal("100", F("service.recentCount").Get());   // поле показывает то, что записано
+            Assert.Equal("15", F("service.fontSize").Get());
+
+            // «▾» у пути: текущий (неактивный пункт) и сброс
+            var menu = items["service.kompasPath"].DynamicMenu!();
+            Assert.Equal(@"Сейчас: C:\K\kStudy.exe", menu[0].Label);
+            Assert.False(menu[0].Command.CanExecute(null));
+            menu[1].Command.Execute(null);
+            Assert.Equal("", AppSettings.Load(path).KompasPath);
+            Assert.False(items["service.kompasPath"].DynamicMenu!()[1].Command.CanExecute(null));
+
+            F("service.cardFont").Set("Авто");
+            Assert.Equal("", AppSettings.Load(path).CardFont);
+
+            // «В файл проекта» и интервал доступны, только пока автосохранение включено
+            var autosave = items["service.autosave"];
+            if (!autosave.IsChecked!()) autosave.Command.Execute(null);
+            Assert.True(items["service.autosaveToFile"].Command.CanExecute(null));
+            autosave.Command.Execute(null);
+            Assert.False(AppSettings.Load(path).AutosaveEnabled);
+            Assert.False(items["service.autosaveToFile"].Command.CanExecute(null));
+            Assert.False(items["service.autosaveMinutes"].Command.CanExecute(null));
+            F("service.fontSize").Set("13");   // вернуть шрифт прочим тестам
+        });
     }
 
     [Fact]
@@ -175,7 +207,6 @@ public sealed class ToolsUiTests(WpfApp wpf) : IDisposable
         {
             var panel = new CheckPanelProvider().Create(new PanelContext(doc, null!, _ => { }));
             Assert.NotNull(panel);
-            Assert.NotNull(new SettingsView(new SettingsViewModel(settings)));
             var w = new SearchWindow(new SearchViewModel { Document = doc });
             Assert.Equal("Найти и заменить", w.Title);
         });

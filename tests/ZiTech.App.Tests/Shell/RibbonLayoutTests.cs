@@ -124,7 +124,9 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
         // Боковой полосы нет: Справочники (окно), Настройки и «Дерево ТП» — на «Сервисе»
         var service = c.Tabs.Single(t => t.Name == RibbonTabs.Service).Groups.SelectMany(g => g.Items).Select(i => i.Id).ToList();
         Assert.Contains("service.catalogs", service);
-        Assert.Contains("service.settings", service);
+        Assert.DoesNotContain("service.settings", service);   // окна настроек нет — настройки полями и тумблерами
+        Assert.Contains("service.autosave", service);
+        Assert.Contains("service.kompasSyncMinutes", service);
         Assert.Contains("view.navigator", service);
         Assert.All(c.All, i => Assert.NotNull(UiHints.Get(i.HintKey!)));
     }
@@ -171,7 +173,7 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
         ["documents.preview"] = null,                           // вкладка редактора «Предпросмотр карт» (F5 работает)
         ["kompas.connect"] = "kompas.connect", ["kompas.takeActive"] = "kompas.takeActive", ["kompas.takeFile"] = "kompas.takeFile",
         ["kompas.open"] = "kompas.open",
-        ["service.numbering"] = "service.numbering", ["service.settings"] = "service.settings",  // «Сервис → Настройки»
+        ["service.numbering"] = "service.numbering", ["service.settings"] = null,  // настройки — поля и тумблеры «Сервиса»
         ["service.theme"] = "service.theme",
         ["service.theme.dark"] = "service.theme.dark", ["service.theme.light"] = "service.theme.light",
         ["help.about"] = "help.about", ["help.manual"] = "help.manual",
@@ -225,7 +227,8 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
         Assert.Equal(RibbonTabs.Process, documents.Tab);
         Assert.Equal("Карты", documents.Group);
         Assert.Equal("Карты", c.Tabs.Single(x => x.Name == RibbonTabs.Process).Groups.Last().Name);
-        Assert.Equal(["ribbon.view.navigator", "ribbon.view.workflowGuide", "ribbon.view.rightPanel", "ribbon.view.bottomPanel"],
+        Assert.Equal(["ribbon.view.navigator", "ribbon.view.workflowGuide", "ribbon.view.rightPanel", "ribbon.view.bottomPanel",
+            "ribbon.service.fontSize"],
             c.Tabs.Single(t => t.Name == RibbonTabs.Service).Groups.Single(g => g.Name == "Вид").Items.Select(i => i.HintKey));
     }
 

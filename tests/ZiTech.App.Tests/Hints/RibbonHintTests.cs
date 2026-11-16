@@ -50,6 +50,7 @@ public sealed class RibbonHintTests(WpfApp wpf) : IDisposable
     {
         var (tabs, context, quick) = Full();
         var items = RibbonModel.AllItems(tabs.SelectMany(t => t.Groups).Concat(context.SelectMany(t => t.Groups))).Concat(quick).ToList();
+        items.AddRange(items.Where(i => i.DynamicMenu is not null && i.Tab == RibbonTabs.Service).SelectMany(i => i.DynamicMenu!()).ToList());   // «▾» путей: «Сейчас», «По умолчанию»
         Assert.True(items.Count > 50);
         foreach (var item in items)
         {
@@ -63,7 +64,7 @@ public sealed class RibbonHintTests(WpfApp wpf) : IDisposable
         // и наоборот: нет текстов для кнопок, которых нет
         var known = items.Select(i => i.HintKey).ToHashSet();
         var extra = UiHints.All.Keys.Where(k => k.StartsWith("ribbon.", StringComparison.Ordinal)
-            && !k.StartsWith("ribbon.tab", StringComparison.Ordinal) && k != "ribbon.more" && k != "ribbon.process.addSuggested" && k != "ribbon.process.addBlankOperation" && !known.Contains(k)).ToList();
+            && !k.StartsWith("ribbon.tab", StringComparison.Ordinal) && k != "ribbon.more" && k != "ribbon.group" && k != "ribbon.process.addSuggested" && k != "ribbon.process.addBlankOperation" && !known.Contains(k)).ToList();
         Assert.Empty(extra);
     }
 
@@ -89,7 +90,7 @@ public sealed class RibbonHintTests(WpfApp wpf) : IDisposable
                 {
                     bar.Select(tab);
                     host.UpdateLayout();
-                    foreach (var b in Walk(bar).OfType<ButtonBase>())
+                    foreach (var b in Walk(bar).OfType<ButtonBase>().Where(b => b.TemplatedParent is not ComboBox))   // стрелка списка — часть поля
                         Assert.True(Hint.GetKey(b) is not null, $"кнопка без ключа на вкладке {tab}: {AutomationProperties.GetName(b)}");
                 }
             }

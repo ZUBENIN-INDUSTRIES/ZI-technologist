@@ -159,7 +159,7 @@ public sealed class HintCoverageTests(WpfApp wpf) : IDisposable
 
                 // служебные вкладки: настройки, справочники, поиск и замена (окно не модальное), нумерация
                 var registry = sp.GetRequiredService<RibbonRegistry>();
-                foreach (var id in new[] { "service.settings", "service.catalogs" })
+                foreach (var id in new[] { "service.catalogs" })
                 {
                     Assert.True(registry.Execute(id));
                     window.UpdateLayout();

@@ -123,6 +123,12 @@ public sealed record RibbonItem(string Tab, string Group, string Label, SymbolRe
     /// </summary>
     public bool KeyOnly { get; init; }
 
+    /// <summary>
+    /// Не null — вместо кнопки поле «значок, подпись, поле ввода или список» (Сервис → Автосохранение «Каждые, мин»).
+    /// Всегда мелкое (столбцом по три); доступность — <see cref="ICommand.CanExecute"/> команды, сама команда не вызывается.
+    /// </summary>
+    public RibbonField? Field { get; init; }
+
     /// <summary>Вся кнопка открывает меню (<see cref="MenuItems"/>), своего действия у неё нет («Символы ▾»).</summary>
     public bool MenuOnly { get; init; }
 
@@ -139,6 +145,25 @@ public sealed record RibbonItem(string Tab, string Group, string Label, SymbolRe
 
     /// <summary>Клавиша текстом, например «Ctrl+Shift+S».</summary>
     public string? GestureText => Gesture?.GetDisplayStringForCulture(System.Globalization.CultureInfo.CurrentUICulture);
+}
+
+/// <summary>
+/// Поле ленты (<see cref="RibbonItem.Field"/>): значение читается <see cref="Get"/> при показе и после каждой перепроверки команд,
+/// записывается <see cref="Set"/> по Enter, уходу фокуса или выбору из списка; после записи поле перечитывает значение
+/// (так видно, к чему его ограничили).
+/// </summary>
+/// <param name="Get">Текущее значение текстом.</param>
+/// <param name="Set">Принять введённое или выбранное значение.</param>
+public sealed record RibbonField(Func<string> Get, Action<string> Set)
+{
+    /// <summary>Не null — выпадающий список с этими значениями; null — простое поле ввода.</summary>
+    public Func<IReadOnlyList<string>>? Options { get; init; }
+
+    /// <summary>В списке можно вписать своё значение (число, имя шрифта); false — только выбор из списка.</summary>
+    public bool IsEditable { get; init; } = true;
+
+    /// <summary>Ширина поля, px.</summary>
+    public double Width { get; init; } = 64;
 }
 
 /// <summary>Построенная лента: вкладки → группы → кнопки.</summary>

@@ -162,7 +162,8 @@ public sealed class RibbonBar : Grid
 
     /// <summary>
     /// Группы вкладки в ряд без прокрутки. Не помещаются — группы ужимаются справа налево: крупные кнопки становятся малыми
-    /// (столбцами по три), затем малые теряют подписи (подпись остаётся в подсказке и имени автоматизации).
+    /// (столбцами по три), затем малые теряют подписи (подпись остаётся в подсказке и имени автоматизации), затем группа
+    /// сворачивается в одну кнопку «имя группы ▾», которая открывает её кнопки и поля всплывающей панелью.
     /// Группа ужимается, только если от этого становится уже; подписи групп всегда на месте.
     /// </summary>
     internal sealed class GroupsPanel : Panel
@@ -185,7 +186,8 @@ public sealed class RibbonBar : Grid
                 double Total() => fixedWidth + groups.Select((g, i) => g.WidthAt(levels[i])).Sum();
                 for (var level = 1; level <= GroupView.MaxLevel && Total() > available.Width; level++)
                     for (var i = groups.Count - 1; i >= 0 && Total() > available.Width; i--)
-                        if (groups[i].WidthAt(level) < groups[i].WidthAt(levels[i])) levels[i] = level;   // «Буфер» в малых шире — не трогаем
+                        if (!(level == 2 && groups[i].HasFields)   // поле без подписи непонятно — такая группа сразу сворачивается
+                            && groups[i].WidthAt(level) < groups[i].WidthAt(levels[i])) levels[i] = level;   // «Буфер» в малых шире — не трогаем
             }
             for (var i = 0; i < groups.Count; i++) groups[i].Level = levels[i];
 
@@ -211,12 +213,16 @@ public sealed class RibbonBar : Grid
         }
     }
 
-    /// <summary>Группа ленты: кнопки и подпись снизу. <see cref="Level"/>: 0 — как задано, 1 — все малые, 2 — малые без подписей.</summary>
+    /// <summary>
+    /// Группа ленты: кнопки и подпись снизу. <see cref="Level"/>: 0 — как задано, 1 — все малые, 2 — малые без подписей,
+    /// 3 — свёрнута в кнопку «имя ▾» (подпись группы тогда не нужна).
+    /// </summary>
     internal sealed class GroupView : DockPanel
     {
-        public const int MaxLevel = 2;
+        public const int MaxLevel = 3;
         private readonly RibbonGroupModel _model;
-        private readonly double[] _widths = [-1, -1, -1];
+        private readonly double[] _widths = [-1, -1, -1, -1];
+        private readonly TextBlock _label;
         private FrameworkElement _items;
         private int _level;
 
@@ -224,13 +230,16 @@ public sealed class RibbonBar : Grid
         {
             _model = model;
             Margin = new Thickness(2, 0, 2, 0);
-            var label = new TextBlock { Text = model.Name, Style = (Style)Application.Current.FindResource("ZsRibbonGroupLabel") };
+            var label = _label = new TextBlock { Text = model.Name, Style = (Style)Application.Current.FindResource("ZsRibbonGroupLabel") };
             label.SetResourceReference(TextBlock.ForegroundProperty, "Zs.Muted");
             SetDock(label, Dock.Bottom);
             Children.Add(label);
             _items = BuildItems(model, 0);
             Children.Add(_items);
         }
+
+        /// <summary>В группе есть поля (<see cref="RibbonItem.Field"/>): подписи у них не прячутся (уровень 2 пропускается).</summary>
+        public bool HasFields => _model.Items.Any(i => i.Field is not null);
 
         public int Level
         {
@@ -240,7 +249,8 @@ public sealed class RibbonBar : Grid
                 if (_level == value) return;
                 _level = value;
                 Children.Remove(_items);
-                _items = BuildItems(_model, value);
+                _items = value == MaxLevel ? BuildCollapsed(_model) : BuildItems(_model, value);
+                _label.Visibility = value == MaxLevel ? Visibility.Collapsed : Visibility.Visible;
                 Children.Add(_items);
             }
         }
@@ -258,13 +268,54 @@ public sealed class RibbonBar : Grid
         }
     }
 
+    /// <summary>
+    /// Свёрнутая группа: крупная кнопка (значок первой кнопки, «имя ▾»); нажатие открывает всплывающую панель с группой
+    /// в полном виде. AutomationId — <c>group.</c> + имя группы.
+    /// </summary>
+    private static FrameworkElement BuildCollapsed(RibbonGroupModel g)
+    {
+        var icon = new SymbolIcon { Symbol = g.Items[0].Icon, FontSize = 24, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 4) };
+        icon.SetResourceReference(SymbolIcon.ForegroundProperty, "Zs.Accent");
+        var text = new TextBlock { Text = g.Name + " ▾", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center };
+        var content = new StackPanel();
+        content.Children.Add(icon);
+        content.Children.Add(text);
+        var button = new Button
+        {
+            Content = content,
+            Style = (Style)Application.Current.FindResource("ZsRibbonButton"),
+            MinHeight = 60, MinWidth = 64, Padding = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Top,
+        };
+        Hint.SetKey(button, "ribbon.group");
+        AutomationProperties.SetName(button, g.Name);
+        AutomationProperties.SetAutomationId(button, "group." + g.Name);
+        var surface = new Border
+        {
+            Padding = new Thickness(8, 4, 8, 4), BorderThickness = new Thickness(1),
+            CornerRadius = (CornerRadius)Application.Current.FindResource("Zs.RadiusControl"),
+            Child = BuildItems(g, 0),
+        };
+        surface.SetResourceReference(Border.BackgroundProperty, "Zs.Panel");
+        surface.SetResourceReference(Border.BorderBrushProperty, "Zs.Border");
+        var popup = new Popup
+        {
+            Child = surface, PlacementTarget = button, Placement = PlacementMode.Bottom, StaysOpen = false,
+            AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade,
+        };
+        button.Click += (_, _) => popup.IsOpen = !popup.IsOpen;
+        var host = new Grid();
+        host.Children.Add(button);
+        host.Children.Add(popup);
+        return host;
+    }
+
     private static FrameworkElement BuildItems(RibbonGroupModel g, int level)
     {
         var items = new StackPanel { Orientation = Orientation.Horizontal };
         StackPanel? smallColumn = null;
         foreach (var item in g.Items)
         {
-            if (item.Large && level == 0)
+            if (item.Large && level == 0 && item.Field is null)
             {
                 smallColumn = null;
                 items.Children.Add(BuildButton(item, large: true));
@@ -273,6 +324,7 @@ public sealed class RibbonBar : Grid
             if (smallColumn is null || smallColumn.Children.Count == 3)
             {
                 smallColumn = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
+                Grid.SetIsSharedSizeScope(smallColumn, true);   // подписи полей столбца — одной ширины, поля встают ровно
                 items.Children.Add(smallColumn);
             }
             smallColumn.Children.Add(BuildButton(item, large: false, showText: level < 2));
@@ -283,6 +335,7 @@ public sealed class RibbonBar : Grid
     private static FrameworkElement BuildButton(RibbonItem item, bool large, bool showText = true)
     {
         if (item.IsToggle) return BuildToggle(item);
+        if (item.Field is not null) return BuildField(item, showText);
         var style = (Style)Application.Current.FindResource("ZsRibbonButton");
         var icon = new SymbolIcon { Symbol = item.Icon, FontSize = large ? 24 : 16 };
         icon.SetResourceReference(SymbolIcon.ForegroundProperty, "Zs.Accent");
@@ -417,6 +470,102 @@ public sealed class RibbonBar : Grid
         button.Click += (_, _) => Sync();
         Sync();
         return button;
+    }
+
+    /// <summary>
+    /// Поле (<see cref="RibbonItem.Field"/>): значок 16, подпись (на уровне сжатия 2 — только в подсказке), поле ввода или список
+    /// высотой со строку малых кнопок. AutomationId поля — <see cref="RibbonItem.Id"/>.
+    /// </summary>
+    private static FrameworkElement BuildField(RibbonItem item, bool showText)
+    {
+        var f = item.Field!;
+        var row = new Grid { Margin = new Thickness(6, 1, 4, 1), HorizontalAlignment = HorizontalAlignment.Left };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "FieldLabel" });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var head = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var icon = new SymbolIcon { Symbol = item.Icon, FontSize = 16, Margin = new Thickness(0, 0, 6, 0) };
+        icon.SetResourceReference(SymbolIcon.ForegroundProperty, "Zs.Accent");
+        head.Children.Add(icon);
+        var label = new TextBlock { Text = item.Label, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "Zs.Text");
+        if (showText) head.Children.Add(label);
+        Hint.SetKey(head, item.HintKey);
+        row.Children.Add(head);
+
+        System.Windows.Controls.Control editor;
+        Action sync;
+        Action commit;
+        if (f.Options is null)
+        {
+            var box = new System.Windows.Controls.TextBox
+            {
+                Width = f.Width, Height = 22, MinHeight = 0, MinWidth = 0, Padding = new Thickness(4, 0, 4, 0), FontSize = 12,
+            };
+            editor = box;
+            sync = () => { if (!box.IsKeyboardFocusWithin) box.Text = f.Get(); };
+            commit = () => { if (box.Text != f.Get()) f.Set(box.Text); box.Text = f.Get(); };
+            box.LostKeyboardFocus += (_, _) => commit();
+        }
+        else
+        {
+            var options = f.Options();
+            var combo = new System.Windows.Controls.ComboBox
+            {
+                Style = (Style)Application.Current.FindResource("ZsChoice"),
+                IsEditable = f.IsEditable, ItemsSource = options,
+                Width = f.Width, Height = 22, MinHeight = 0, Padding = new Thickness(6, 0, 2, 0), FontSize = 12,
+            };
+            editor = combo;
+            var syncing = false;
+            sync = () =>
+            {
+                if (combo.IsKeyboardFocusWithin && f.IsEditable) return;
+                syncing = true;
+                var v = f.Get();
+                if (f.IsEditable) combo.Text = v;
+                else combo.SelectedItem = options.FirstOrDefault(o => o == v);
+                syncing = false;
+            };
+            commit = () =>
+            {
+                var v = f.IsEditable ? combo.Text : combo.SelectedItem as string;
+                if (v is not null && v != f.Get()) f.Set(v);
+                syncing = true;
+                if (f.IsEditable) combo.Text = f.Get();
+                syncing = false;
+            };
+            combo.SelectionChanged += (_, _) =>
+            {
+                if (syncing || combo.SelectedItem is not string chosen) return;
+                if (f.IsEditable) combo.Text = chosen;
+                commit();
+            };
+            combo.LostKeyboardFocus += (_, e) => { if (!combo.IsKeyboardFocusWithin) commit(); };
+        }
+        editor.VerticalAlignment = VerticalAlignment.Center;
+        editor.VerticalContentAlignment = VerticalAlignment.Center;
+        editor.KeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            commit();
+            e.Handled = true;
+        };
+        Hint.SetKey(editor, item.HintKey);
+        AutomationProperties.SetName(editor, item.Label);
+        AutomationProperties.SetAutomationId(editor, item.Id);
+        Grid.SetColumn(editor, 1);
+        row.Children.Add(editor);
+
+        void Requery()
+        {
+            row.IsEnabled = item.Command.CanExecute(null);
+            sync();
+        }
+        EventHandler requery = (_, _) => Requery();
+        row.Tag = requery;   // RequerySuggested держит обработчик слабо — храним его на поле
+        System.Windows.Input.CommandManager.RequerySuggested += requery;
+        Requery();
+        return row;
     }
 
     /// <summary>

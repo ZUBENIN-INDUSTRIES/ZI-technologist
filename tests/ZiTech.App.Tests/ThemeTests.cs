@@ -239,25 +239,22 @@ public sealed class ThemeTests(WpfApp wpf) : IDisposable
     }
 
     [Fact]
-    public void Settings_view_model_saves_theme_and_applier_switches_it()
+    public void Settings_applier_saves_theme_and_switches_it()
     {
         Directory.CreateDirectory(_dir);
-        var settings = AppSettings.Load(Path.Combine(_dir, "settings.json"));
-        AppSettings? applied = null;
-        var vm = new SettingsViewModel(settings, s => applied = s);
-        Assert.Equal(UiTheme.Dark, vm.Theme);
-        Assert.Equal(["Тёмная", "Светлая"], vm.Themes.Select(t => t.Title));
-        vm.Theme = UiTheme.Light;
-        Assert.True(vm.Apply());
-        Assert.Equal("light", settings.UiTheme);
-        Assert.Same(settings, applied);
-        Assert.Equal("light", AppSettings.Load(settings.FilePath).UiTheme);
-
         wpf.Run(() =>
         {
-            SettingsApplier.ApplyAppearance(settings);
+            var services = new ServiceCollection();
+            App.ConfigureServices(services, Path.Combine(_dir, "settings.json"));
+            using var sp = services.BuildServiceProvider();
+            var applier = sp.GetRequiredService<SettingsApplier>();
+            Assert.Equal(UiTheme.Dark, SettingsApplier.ParseTheme(applier.Settings.UiTheme));
+            Assert.True(applier.Change(s => s.UiTheme = "light"));
+            Assert.Equal("light", AppSettings.Load(applier.Settings.FilePath).UiTheme);
             Assert.Equal(UiTheme.Light, Theme.Current);
             Assert.Equal(Hex("#EEF0F3"), BrushColor(Application.Current.Resources["Zs.Window"]));
+            applier.SetTheme(UiTheme.Dark);
+            Assert.Equal(UiTheme.Dark, Theme.Current);
         });
     }
 
