@@ -46,6 +46,7 @@
 <StackPanel>
 <TextBlock Text="Автосохранение" Style="{StaticResource ZsSectionLabel}" FontSize="{DynamicResource ZsHeadingFontSize}" Margin="0,0,0,8"/>
             <CheckBox hint:Hint.Key="settings.autosave" Content="Автосохранять изменённые документы в папку восстановления" IsChecked="{Binding AutosaveEnabled}" Margin="0,2,0,6"/>
+            <CheckBox hint:Hint.Key="settings.autosaveToFile" Content="Сохранять сам файл проекта" IsChecked="{Binding AutosaveToFile}" IsEnabled="{Binding AutosaveEnabled}" Margin="0,2,0,6"/>
             <Grid Margin="0,0,0,6" IsEnabled="{Binding AutosaveEnabled}">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <TextBlock Text="Каждые, мин" VerticalAlignment="Center"/>

@@ -29,6 +29,8 @@ public sealed class AppSettings
     public bool RestoreOpenDocuments { get; set; }
     public bool AutosaveEnabled { get; set; } = true;
     public int AutosaveMinutes { get; set; } = 10;
+    /// <summary>По тому же таймеру сохранять сам файл .zit изменённых документов, у которых есть путь.</summary>
+    public bool AutosaveToFile { get; set; } = true;
     /// <summary>Сколько последних файлов показывать на «Домой».</summary>
     public int RecentCount { get; set; } = 20;
 

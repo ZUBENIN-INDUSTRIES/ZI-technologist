@@ -59,6 +59,6 @@ public sealed class SettingsApplier(AppSettings settings, AutosaveService autosa
     {
         autosave.Stop();
         if (s.AutosaveEnabled)
-            autosave.Start(shell.AutosaveSnapshot, TimeSpan.FromMinutes(Math.Max(1, s.AutosaveMinutes)), SynchronizationContext.Current);
+            autosave.Start(shell.AutosaveTick, TimeSpan.FromMinutes(Math.Max(1, s.AutosaveMinutes)), SynchronizationContext.Current);
     }
 }

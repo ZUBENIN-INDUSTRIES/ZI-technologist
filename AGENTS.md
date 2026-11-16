@@ -62,7 +62,7 @@
 
 - Архитектура, поток данных, точки расширения оболочки, соглашения: `docs/architecture.md`.
 - `src/ZiTech.Core` — модель ТП (`Model`), правка (`Editing`: `EditHistory`, `ProcessOps`), `Calc`, `Text`, `Validation`, `Search`; без WPF. Тесты — `tests/ZiTech.Tests/<та же папка>`.
-- `src/ZiTech.Storage` — `.zit` (`ZitFile`, `ZitAssets`), `AppSettings`, автосохранение; `src/ZiTech.Catalogs` — справочники SQLite/XLSX («Мои», пустые) + встроенный слой «Стандартные».
+- `src/ZiTech.Storage` — `.zit` (`ZitFile`, `ZitAssets`), `AppSettings`, автосохранение (копии восстановления — `AutosaveService`; сам файл — `MainViewModel.AutosaveTick`/`AutosaveToFiles`, настройка `AutosaveToFile`); `src/ZiTech.Catalogs` — справочники SQLite/XLSX («Мои», пустые) + встроенный слой «Стандартные».
 - Стандартные справочники: данные — `Catalogs/StandardData/<вид>.json` (EmbeddedResource, у набора `source`), код — `Catalogs/Standard/` (`IStandardCatalog`, `CatalogText`), подсказки значений — `Catalogs/Suggest/` (`ISuggestionService`, `FieldKeys`, `NextOperationAdvisor`). Порядок: ТП → Мои → Стандарт.
 - Тема — `App/UI/Effects` (`Theme`, `Palette`, ресурсы `Zs.*`); подсказки при наведении — `App/UI/Hints` (`Hint.Key`, `hints.ru.json`); автодополнение — `App/UI/Autocomplete` (`Autocomplete.Field`, `ISuggestionApplier`).
 - Лента — 4 вкладки (`RibbonTabs.Order`: Файл, Техпроцесс, КОМПАС, Сервис; «Сформировать» — группа «Карты» на «Техпроцессе»), панель быстрого доступа в заголовке окна (`RibbonItem.QuickAccess/KeyOnly/IsToggle`); `App/Shell/Ribbon.cs`, `Shell/BuiltIn/FileRibbon.cs`; тест `tests/ZiTech.App.Tests/Shell/RibbonLayoutTests.cs`.

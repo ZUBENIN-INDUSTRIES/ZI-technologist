@@ -15,6 +15,20 @@ public sealed class SettingsAndSessionTests : IDisposable
     }
 
     [Fact]
+    public void AutosaveToFile_defaults_to_true_and_old_settings_file_is_read()
+    {
+        Assert.True(new AppSettings().AutosaveToFile);
+        var path = Path.Combine(_dir, "old.json");
+        File.WriteAllText(path, "{\"AutosaveEnabled\": true, \"AutosaveMinutes\": 5}");
+        var s = AppSettings.Load(path);
+        Assert.True(s.AutosaveToFile);
+        Assert.Equal(5, s.AutosaveMinutes);
+        s.AutosaveToFile = false;
+        s.Save();
+        Assert.False(AppSettings.Load(path).AutosaveToFile);
+    }
+
+    [Fact]
     public void Settings_round_trip_and_corrupt_file_gives_defaults()
     {
         var path = Path.Combine(_dir, "settings.json");

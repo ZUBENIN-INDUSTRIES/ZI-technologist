@@ -95,7 +95,7 @@ public partial class App : Application
 
         if (settings.AutosaveEnabled)
             _services.GetRequiredService<AutosaveService>()
-                .Start(vm.AutosaveSnapshot, TimeSpan.FromMinutes(settings.AutosaveMinutes), SynchronizationContext.Current);
+                .Start(vm.AutosaveTick, TimeSpan.FromMinutes(settings.AutosaveMinutes), SynchronizationContext.Current);
     }
 
     protected override void OnExit(ExitEventArgs e)

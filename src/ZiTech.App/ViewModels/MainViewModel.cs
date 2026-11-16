@@ -269,7 +269,7 @@ public sealed partial class MainViewModel : ObservableObject, IShell
         return true;
     }
 
-    private bool WriteTo(DocumentViewModel doc, string path)
+    private bool WriteTo(DocumentViewModel doc, string path, bool quiet = false)
     {
         try
         {
@@ -277,13 +277,18 @@ public sealed partial class MainViewModel : ObservableObject, IShell
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            if (quiet)
+            {
+                Log($"Автосохранение «{path}» не удалось, повторим позже: {ex.Message}", MessageSeverity.Warning);
+                return false;
+            }
             Dialogs.Error($"Не удалось сохранить «{Path.GetFileName(path)}». Прежний файл не изменён.\n\n{ex.Message}");
             Log($"Ошибка сохранения «{path}»: {ex.Message}", MessageSeverity.Error);
             return false;
         }
         doc.History.MarkSaved();
         Touch(doc, path);
-        Log($"Сохранено: {path}");
+        Log(quiet ? $"Сохранено автоматически: {path}" : $"Сохранено: {path}");
         return true;
     }
 
@@ -369,6 +374,26 @@ public sealed partial class MainViewModel : ObservableObject, IShell
 
     public void Log(string text, MessageSeverity severity = MessageSeverity.Info) =>
         Messages.Add(new ShellMessage(DateTime.Now, severity, text));
+
+    /// <summary>
+    /// Сохранить в свои файлы изменённые документы с путём (не «только для чтения») — без диалогов.
+    /// Сбой записи — сообщение и повтор на следующем тике. Документы без пути не трогаются (для них — копия восстановления).
+    /// </summary>
+    public void AutosaveToFiles()
+    {
+        foreach (var doc in Documents.ToList())
+        {
+            if (!doc.IsDirty || doc.IsReadOnly || doc.FilePath is null) continue;
+            WriteTo(doc, doc.FilePath, quiet: true);
+        }
+    }
+
+    /// <summary>Тик автосохранения: файлы (если включено), затем снимки для папки восстановления.</summary>
+    public IEnumerable<OpenDocument> AutosaveTick()
+    {
+        if (_settings.AutosaveToFile) AutosaveToFiles();
+        return AutosaveSnapshot();
+    }
 
     /// <summary>Снимки изменённых документов для автосохранения.</summary>
     public IEnumerable<OpenDocument> AutosaveSnapshot() =>

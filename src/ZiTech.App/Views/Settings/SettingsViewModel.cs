@@ -35,6 +35,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _defaultFolder = "";
     [ObservableProperty] private bool _restoreOpenDocuments;
     [ObservableProperty] private bool _autosaveEnabled;
+    [ObservableProperty] private bool _autosaveToFile = true;
     [ObservableProperty] private int _autosaveMinutes;
     [ObservableProperty] private int _recentCount;
     [ObservableProperty] private bool _dimensionsAsOnDrawing;
@@ -53,6 +54,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         RestoreOpenDocuments = _settings.RestoreOpenDocuments;
         AutosaveEnabled = _settings.AutosaveEnabled;
         AutosaveMinutes = _settings.AutosaveMinutes;
+        AutosaveToFile = _settings.AutosaveToFile;
         RecentCount = _settings.RecentCount;
         DimensionsAsOnDrawing = _settings.DimensionsAsOnDrawing;
         DimensionsInBrackets = _settings.DimensionsInBrackets;
@@ -70,6 +72,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings.DefaultFolder = (DefaultFolder ?? "").Trim();
         _settings.RestoreOpenDocuments = RestoreOpenDocuments;
         _settings.AutosaveEnabled = AutosaveEnabled;
+        _settings.AutosaveToFile = AutosaveToFile;
         _settings.AutosaveMinutes = Math.Clamp(AutosaveMinutes, MinAutosaveMinutes, MaxAutosaveMinutes);
         _settings.RecentCount = Math.Clamp(RecentCount, MinRecent, MaxRecent);
         _settings.DimensionsAsOnDrawing = DimensionsAsOnDrawing;
