@@ -1,0 +1,39 @@
+<ui:FluentWindow x:Class="ZiTech.App.Views.Help.AgentPromptWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:hint="clr-namespace:ZiTech.App.UI.Hints"
+                 Title="Промт для ИИ-агента" Width="640" Height="560" MinWidth="420" MinHeight="320"
+                 ShowInTaskbar="False"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="None" WindowCornerPreference="Round"
+                 WindowStartupLocation="CenterOwner"
+                 Background="{DynamicResource Zs.Panel}"
+                 Foreground="{DynamicResource Zs.Text}"
+                 FontFamily="{StaticResource Zs.Font}" FontSize="{DynamicResource ControlContentThemeFontSize}">
+    <Grid Background="{DynamicResource Zs.Panel}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ui:TitleBar Height="36" ShowMaximize="False" ShowMinimize="False">
+            <ui:TitleBar.Header>
+                <TextBlock Text="Промт для ИИ-агента" Margin="16,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+            </ui:TitleBar.Header>
+        </ui:TitleBar>
+        <TextBlock Grid.Row="1" Margin="20,8,20,10" TextWrapping="Wrap" LineHeight="20"
+                   Text="Скопируйте текст и отправьте его ИИ-агенту (Claude Code, Codex и т. п.) — он скачает инструменты и начнёт с вопросов о вашей детали."/>
+        <TextBox x:Name="PromptBox" Grid.Row="2" Margin="20,0" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                 VerticalContentAlignment="Top" hint:Hint.Key="agentprompt.text"/>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="20,12,20,18">
+            <TextBlock x:Name="CopiedText" Text="Скопировано" Visibility="Hidden" VerticalAlignment="Center" Margin="0,0,12,0"
+                       Foreground="{DynamicResource Zs.Accent}"/>
+            <Button x:Name="CopyButton" Content="Копировать" MinWidth="110" Height="34" IsDefault="True"
+                    Style="{StaticResource ZsPrimaryButton}" hint:Hint.Key="agentprompt.copy" Click="Copy_Click"/>
+            <Button Content="Закрыть" MinWidth="96" Height="34" Margin="8,0,0,0" IsCancel="True"
+                    hint:Hint.Key="dialog.close"/>
+        </StackPanel>
+    </Grid>
+</ui:FluentWindow>

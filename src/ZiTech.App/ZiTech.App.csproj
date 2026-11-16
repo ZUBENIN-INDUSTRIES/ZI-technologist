@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Resource Include="..\..\installer\ZI-technologist.ico" Link="ZI-technologist.ico" />
+    <EmbeddedResource Include="Views/Help/agent-prompt.ru.md" LogicalName="ZiTech.App.agent-prompt.ru.md" WithCulture="false" />
     <EmbeddedResource Include="UI\Hints\hints.ru.json" LogicalName="ZiTech.App.hints.ru.json" WithCulture="false" />
     <ProjectReference Include="..\ZiTech.Core\ZiTech.Core.csproj" />
     <ProjectReference Include="..\ZiTech.Storage\ZiTech.Storage.csproj" />

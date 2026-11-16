@@ -81,6 +81,11 @@ namespace ZiTech.App.Views.Help
             {
                 Id = "help.about", Order = 41, Large = false, ToolTip = "Версия программы и где лежит руководство",
             };
+            yield return new RibbonItem(tab, "Справка", "Промт для ИИ-агента", SymbolRegular.Bot24,
+                new ShellCommand(() => AgentPromptWindow.ShowFor(System.Windows.Application.Current?.MainWindow)))
+            {
+                Id = "help.agentPrompt", Order = 42, Large = false, ToolTip = "Готовый текст для ИИ-агента: он скачает инструменты и начнёт работу",
+            };
             yield return new RibbonItem(tab, "Справка", "Руководство", SymbolRegular.BookQuestionMark24,
                 new ShellCommand(OpenManual, () => AboutInfo.ReadmePath() is not null))
             {
