@@ -66,6 +66,7 @@ tests/ZiTech.App.Tests  UI-тесты, net8.0-windows
 - Текст перехода — `RichText` из сегментов (`TextRun` и `InlineObject`: размер, шероховатость, резьба...); в текст — `ToPlain(TextRenderOptions)`.
 - Справочники: «Мои» при поставке пустые, «Стандартные» встроены (только чтение, `Catalogs/StandardData/*.json`); результат импорта справочника — `CatalogImportReport` (имя `ImportResult` занято Storage).
 - КОМПАС необязателен: `IKompasBridge` → `NullKompasBridge`, ошибки — `null` + сообщение, а не исключения в UI.
+- Размеры чертежа КОМПАС (ADR 0032): `DimensionObj.Link` (`DrawingLink`) указывает на `IDrawingObject1.Id` размера; `Sketch.Source` хранит Id и прямоугольники надписей на PNG листа. `Core/Drawings/DimensionSync.Plan` сверяет ссылки со снимком чертежа (мост `KompasDrawings`) и даёт одну команду правки; интерфейс — `Views/Kompas/DrawingLinks` (щелчок по эскизу, «Размер из КОМПАС», «Обновить из КОМПАС»), таймер `KompasSyncMinutes`.
 - Зависимости — только MIT/BSD/Apache/MS-PL/MPL; QuestPDF и EPPlus нельзя. Из Timeline ничего не брать — только поведение по `docs/functions.md`.
 - Тесты: `Core`, `Storage`, `Documents` — `tests/ZiTech.Tests/<область>`; всё, где есть WPF, — `tests/ZiTech.App.Tests` с общей коллекцией `WpfCollection` (`WpfFixture.cs`).
 

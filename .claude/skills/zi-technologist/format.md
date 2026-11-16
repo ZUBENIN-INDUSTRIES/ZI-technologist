@@ -90,12 +90,14 @@
 | `$type` | Поля |
 |---|---|
 | `run` | `text`, `bold` |
-| `dimension` | `nominal` (число), `diameter` (Ø), `deviation` («h9», «H7»), `grade` (квалитет числом), `hole`, `upper`/`lower` (числовые отклонения, мм) |
+| `dimension` | `nominal` (число), `diameter` (Ø), `deviation` («h9», «H7»), `grade` (квалитет числом), `hole`, `upper`/`lower` (числовые отклонения, мм); необязательное `link` — ссылка на размер чертежа КОМПАС (см. ниже) |
 | `roughness` | `parameter` («Ra», «Rz»), `value` — число (`0.8`), строка «0,8» ломает `pack` |
 | `thread` | `type` («M»), `diameter`, `pitch`, `tolerance` («6g»), `leftHand`, `internal`, `length` |
 | `angle` | `degrees`, `minutes`, `seconds` |
 | `formTolerance` | `symbol`, `value`, `bases` |
 | `quantity` | `value`, `unit`, `upper`, `lower` |
+
+Поле `link` у `dimension` (и `source` у эскиза в `sketches`) создаёт только программа при связи с КОМПАС; агент их не выдумывает и не пишет, у размера из `unpack` оставляет как есть. Вид `link`: `sketchId`, `cdwPath`, `objectId`, `viewNumber`, `kind` (`diametral` …), `anchor`, `status` (`ok`|`changed`|`lost`), `checkedAtUtc`. В картах такой размер печатается как обычный.
 
 Типовые формулировки — `find StepTemplate <глагол>` («Точить поверхность …», «Сверлить отверстие …»): `{…}` в шаблоне —
 место для размера.

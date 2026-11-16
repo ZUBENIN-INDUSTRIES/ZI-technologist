@@ -75,6 +75,7 @@
 - `src/ZiTech.Kompas` — мост КОМПАС-3D; `src/ZiTech.App` — WPF: `Shell/` (точки расширения), `Views/<модуль>/`, `ViewModels/`, `UI/` (тема ZI-scope).
 - `tests/ZiTech.App.Tests` — UI-тесты (`WpfFixture.cs`); почему так решено — `docs/adr/`, термины — `CONTEXT.md`.
 - Агенту написать или проверить ТП — скилл `.claude/skills/zi-technologist/SKILL.md` + помощник `tools/ZitAgent` (`zitagent pack|check|find|unpack|modes`: JSON → `.zit`, проверка правилами программы, коды из стандартных справочников). Меняешь модель или проверку — сверь `format.md` скилла. Скилл: `SKILL.md` + `reference/` (21 тема) + `examples/val.json`.
+- Размер чертежа КОМПАС ссылкой в тексте перехода (ADR 0032): ядро — `Core/Drawings` (`DrawingLink`, `DimensionSync`, `LinkedDimensionFactory`; `DimensionObj.Link`, `Sketch.Source`), мост — `Kompas/KompasDrawings.cs`, интерфейс — `App/Views/Kompas/DrawingLinks.cs` + `KompasSyncTimer.cs` (`AppSettings.KompasSyncMinutes`, 0 — выкл.), `Views/Sketches/DimensionPickLayer.cs`, `Views/StepText/DimensionLinkMarks.cs`. Тесты — `tests/ZiTech.Tests/Drawings`, `tests/ZiTech.App.Tests/Kompas` (живые пропускаются без КОМПАС; фикстура `tests/fixtures/kompas/shaft-dims.cdw`). План — `docs/research/kompas-dimensions-plan.md`.
 
 ## Подводные камни
 
@@ -103,4 +104,5 @@
 - КОМПАС Study — процесс `kStudy.exe`; мост — позднее связывание COM (`src/ZiTech.Kompas/ComLate.cs`), без КОМПАС приложение работает.
 - Новая структурная команда правки — наследник `StructuralCommand` в `Core/Editing`, иначе undo не вернёт номера.
 - `vm-exchange/` — локальные образцы, в git не коммитятся; тесты на них пропускаются без файлов.
+- Ссылки на размеры КОМПАС: `ReadSelectedDimensionAsync` отвечает «КОМПАС занят», пока открыт скрытый документ — не звать параллельно (флаг `DrawingLinks.IsBusy`); перед `DimensionSync.Plan` — `TextInsertService.FlushActive()`; сверка меняет `DimensionObj` на месте — редактор перерисовывается по `DimensionLinkMarks.Signature`; угловые размеры ссылкой не делаются; PNG листа покрывает `GetDocumentGabarit` — картинку и прямоугольники переснимать вместе.
 <!-- autopilot:end -->

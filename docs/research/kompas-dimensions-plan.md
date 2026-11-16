@@ -63,7 +63,7 @@ public sealed record DrawingSnapshot(
 
 - ✔ Исследование — коммит `67fbe3b`; ✔ автосохранение файла проекта — `1da2b07` (отдельная просьба пользователя).
 - ✔ K1 ядро — `f19bf70`; ✔ K2 мост — `a6d00fe` (проверка 326 + 318 зелёная).
-- ⏳ K3 запущен 2026-11-16.
+- ✔ K3 интерфейс — `07adff7`; ✔ K4 документы — сделан.
 - Заметки K1/K2 для K3: угловые и `Other` размеры ссылкой не делаются (`LinkedDimensionFactory.Create` → null); `DrawingLinkStatus.Changed` снимается командой `DimensionSync.Acknowledge`; ориентироваться на `SyncPlan.HasChanges`/`Command`, не на статусы; `DimensionSync` не обновляет `Sketch.Source` и PNG — это K3 (через `ExportSheetAsync` + `SketchDrawingSource.From`); `ReadSelectedDimensionAsync` отвечает «КОМПАС занят», пока открыт скрытый документ — не вызывать параллельно с чтением; тесты моста — в `tests/ZiTech.App.Tests/Kompas/`.
 - Дальше K3 (Opus, `src/ZiTech.App`):
   - на эскизе из КОМПАС (вкладка «Эскизы» и «Эскиз» правой панели) режим «Размеры чертежа»: подсветка прямоугольников при наведении, щелчок вставляет размер-ссылку в текст текущего перехода (в позицию курсора, иначе в конец);
