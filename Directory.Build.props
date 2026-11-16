@@ -10,7 +10,7 @@
     <Authors>ZUBENIN INDUSTRIES</Authors>
     <Product>ZI-технолог</Product>
     <!-- Альфа: продукт сырой, формат и интерфейс ещё меняются -->
-    <Version>0.1.0-alpha</Version>
+    <Version>0.2.0-alpha</Version>
     <Copyright>ZUBENIN INDUSTRIES · GPL-3.0-only</Copyright>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <NeutralLanguage>ru-RU</NeutralLanguage>
