@@ -13,3 +13,6 @@ TestResults/
 .autopilot/serve.*
 vm-exchange/
 dist-preview/
+
+*.bak
+~$*
