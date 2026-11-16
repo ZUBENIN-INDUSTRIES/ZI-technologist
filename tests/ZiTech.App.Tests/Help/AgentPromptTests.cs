@@ -26,6 +26,19 @@ public sealed class AgentPromptTests(WpfApp wpf)
     }
 
     [Fact]
+    public void Prompt_text_has_agent_dir_substituted()
+    {
+        var text = AgentPromptWindow.PromptText("9.9.9", @"C:\Program Files\ZI-technologist\agent");
+        Assert.Contains(@"C:\Program Files\ZI-technologist\agent\zitagent.exe", text);
+        Assert.Contains(@"C:\Program Files\ZI-technologist\agent\skill\SKILL.md", text);
+        Assert.DoesNotContain("{agentDir}", text);
+        Assert.Contains("git clone", text);   // запасной путь, если папки нет
+        var byDefault = AgentPromptWindow.PromptText();
+        Assert.DoesNotContain("{agentDir}", byDefault);
+        Assert.Contains(AgentPromptWindow.AgentDir.TrimEnd('\\'), byDefault);
+    }
+
+    [Fact]
     public void Window_shows_prompt_and_copies()
     {
         wpf.Run(() =>

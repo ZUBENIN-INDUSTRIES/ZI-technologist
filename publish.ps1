@@ -1,7 +1,8 @@
 ﻿<#
 .SYNOPSIS
   Собирает переносную папку: dist\ZI-technologist\ZI-technologist.exe (self-contained, win-x64, один файл,
-  .NET внутри — на целевом компьютере ничего ставить не нужно) + README.txt.
+  .NET внутри — на целевом компьютере ничего ставить не нужно) + README.txt
+  + agent\zitagent.exe (помощник ИИ-агента, тоже один файл) и agent\skill\ (инструкция-скилл).
 .EXAMPLE
   .\publish.ps1
   .\publish.ps1 -Output D:\usb\ZI-technologist
@@ -48,6 +49,19 @@ $publishArgs = @(
 )
 & dotnet @publishArgs
 if ($LASTEXITCODE -ne 0) { Fail "dotnet publish завершился с кодом $LASTEXITCODE" }
+
+Step 'Собираю agent\zitagent.exe и копирую скилл для ИИ-агента'
+$agentDir = Join-Path $Output 'agent'
+$agentArgs = @(
+    'publish', (Join-Path $root 'tools\ZitAgent\ZitAgent.csproj'), '-c', $Configuration, '-r', 'win-x64', '--self-contained', 'true',
+    '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
+    '-p:DebugType=none', '-p:EnableCompressionInSingleFile=true', '-p:GenerateDocumentationFile=false',
+    '-o', $agentDir, '--nologo', '-v:minimal'
+)
+& dotnet @agentArgs
+if ($LASTEXITCODE -ne 0) { Fail "dotnet publish zitagent завершился с кодом $LASTEXITCODE" }
+if (-not (Test-Path (Join-Path $agentDir 'zitagent.exe'))) { Fail "После сборки нет $agentDir\zitagent.exe" }
+Copy-Item (Join-Path $root '.claude\skills\zi-technologist') (Join-Path $agentDir 'skill') -Recurse -Force
 
 Step 'Кладу README'
 Copy-Item $readme (Join-Path $Output 'README.txt') -Force

@@ -35,10 +35,11 @@
 - **Помощник для ИИ-агентов:** скилл [`.claude/skills/zi-technologist`](.claude/skills/zi-technologist/SKILL.md) и
   консольная утилита [`tools/ZitAgent`](tools/ZitAgent). С ними Claude и другие агенты пишут и проверяют
   техпроцесс файлом `.zit`, опираясь на выжимки нормативов и справочные таблицы со ссылками на источники.
+  Утилита и инструкция ставятся вместе с программой в папку `agent`; промт — «Сервис → Справка → Промт для ИИ-агента».
 
 ## Чего пока нет и что известно
 
-Полный список — [`.autopilot/PROGRESS.md`](.autopilot/PROGRESS.md). Главное:
+Главное:
 
 - нет МК ф.1, ОК ф.2, ведомостей, КТП/КТТП;
 - сетки режимов сварки, пайки, покрытий и термообработки не сделаны, вместо них строка режима;
@@ -55,6 +56,9 @@
 - `ZI-technologist.exe` — переносная версия, один файл, .NET внутри, установка не нужна.
 
 Нужна Windows 10/11 x64. Программе сеть не нужна.
+
+Вместе с программой в папку `agent` ставятся утилита `zitagent.exe` и инструкция `skill\SKILL.md` для ИИ-агента —
+без интернета, git и .NET SDK; у переносной версии эта папка лежит рядом с exe.
 
 ## Сборка из исходников
 
@@ -95,7 +99,7 @@ dotnet run --project src/ZiTech.App
 |---|---|
 | проект | файл `.zit` — ZIP: `process.json` + эскизы и вложения |
 | настройки, последние файлы, справочники «Мои» | `%AppData%\ZI-technologist\` |
-| автосохранение: копии для восстановления после сбоя; сам файл `.zit` (если у документа есть путь) сохраняется по тому же таймеру — «Настройки» → «Автосохранение» | `%LocalAppData%\ZI-technologist\Recovery` |
+| автосохранение: копии для восстановления после сбоя; сам файл `.zit` (если у документа есть путь) сохраняется по тому же таймеру — «Сервис» → «Автосохранение» | `%LocalAppData%\ZI-technologist\Recovery` |
 
 ## Устройство
 
@@ -113,11 +117,9 @@ tests/                 xUnit: ядро, документы, сценарии и�
 Для разработчиков:
 - архитектура и точки расширения — [`docs/architecture.md`](docs/architecture.md);
 - почему сделано так — [`docs/adr/`](docs/adr/);
-- словарь проекта — [`CONTEXT.md`](CONTEXT.md);
-- правила для агентов и подводные камни — [`AGENTS.md`](AGENTS.md).
+- словарь проекта — [`CONTEXT.md`](CONTEXT.md).
 
-Проект разрабатывается с помощью Claude Code. Требования, спецификации и отчёты сборок лежат в
-[`.autopilot/`](.autopilot/).
+Проект разрабатывается с помощью Claude Code.
 
 ## Происхождение и товарные знаки
 
@@ -130,8 +132,7 @@ ZI-технолог — самостоятельная разработка ZUBE
 
 WPF-UI (MIT), CommunityToolkit.Mvvm (MIT), Microsoft.Extensions.DependencyInjection (MIT), Microsoft.Data.Sqlite (MIT),
 PDFsharp (MIT), ClosedXML (MIT), xUnit (Apache-2.0). Правила отделки интерфейса взяты из
-[pbakaus/impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0), их тексты лежат в
-`.autopilot/2026-10-29-ui-workflow/impeccable/`.
+[pbakaus/impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0); их тексты в репозиторий не входят.
 
 ## Лицензия
 

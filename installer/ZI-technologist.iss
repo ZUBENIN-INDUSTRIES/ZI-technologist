@@ -48,6 +48,8 @@ Source: "{#SourceDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ZI-technologist.ico"; DestDir: "{app}"; Flags: ignoreversion
+; Помощник ИИ-агента: zitagent.exe + скилл (промт «Сервис → Справка → Промт для ИИ-агента» ссылается на {app}\agent)
+Source: "{#SourceDir}\agent\*"; DestDir: "{app}\agent"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"

@@ -10,13 +10,19 @@ public partial class AgentPromptWindow : FluentWindow
 {
     private const string ResourceName = "ZiTech.App.agent-prompt.ru.md";
 
-    /// <summary>Текст промта: ресурс сборки, <c>{version}</c> заменён версией программы.</summary>
-    public static string PromptText(string? version = null)
+    /// <summary>Папка помощника ИИ-агента (<c>zitagent.exe</c> + <c>skill\</c>) рядом с exe — её кладёт установщик.
+    /// При запуске из исходников её нет; путь всё равно этот, а в промте есть запасной вариант через репозиторий.</summary>
+    public static string AgentDir => Path.Combine(AppContext.BaseDirectory, "agent");
+
+    /// <summary>Текст промта: ресурс сборки, <c>{version}</c> заменён версией программы, <c>{agentDir}</c> — <see cref="AgentDir"/>.</summary>
+    public static string PromptText(string? version = null, string? agentDir = null)
     {
         using var s = typeof(AgentPromptWindow).Assembly.GetManifestResourceStream(ResourceName)
             ?? throw new InvalidOperationException("Нет ресурса " + ResourceName);
         using var r = new StreamReader(s);
-        return r.ReadToEnd().Replace("{version}", version ?? AboutInfo.Version);
+        return r.ReadToEnd()
+            .Replace("{version}", version ?? AboutInfo.Version)
+            .Replace("{agentDir}", (agentDir ?? AgentDir).TrimEnd('\\', '/'));
     }
 
     public AgentPromptWindow()
