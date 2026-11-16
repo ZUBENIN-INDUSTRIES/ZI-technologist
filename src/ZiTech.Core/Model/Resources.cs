@@ -1,3 +1,5 @@
+using ZiTech.Core.Drawings;
+
 namespace ZiTech.Core.Model;
 
 /// <summary>Карточка оборудования операции.</summary>
@@ -69,6 +71,11 @@ public sealed class Sketch
     public string Title { get; set; } = "";
     /// <summary>Имя ресурса в архиве (например <c>sketches/…png</c>).</summary>
     public string FileName { get; set; } = "";
+    /// <summary>
+    /// Чертёж КОМПАС, с которого снята картинка: по нему щелчок на эскизе находит размер без запущенного КОМПАС.
+    /// null — эскиз не из чертежа (и все старые .zit).
+    /// </summary>
+    public SketchDrawingSource? Source { get; set; }
 }
 
 /// <summary>Нормы времени; null — не задано (берётся расчёт).</summary>

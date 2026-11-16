@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Serialization;
+using ZiTech.Core.Drawings;
 
 namespace ZiTech.Core.Text;
 
@@ -185,6 +186,11 @@ public sealed class DimensionObj : MeasureObject
     public bool Hole { get; set; }
     /// <summary>Флажок «Включить квалитет в обозначение».</summary>
     public bool ShowGrade { get; set; } = true;
+    /// <summary>
+    /// Ссылка на размер чертежа КОМПАС; null — обычный размер (и все старые .zit). Значения самого объекта —
+    /// последний снимок чертежа, обновляет их <see cref="DimensionSync"/>. На печать в карты не влияет.
+    /// </summary>
+    public DrawingLink? Link { get; set; }
 
     public override string ValueText()
     {
