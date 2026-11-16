@@ -16,3 +16,8 @@ dist-preview/
 
 *.bak
 ~$*
+
+# служебные файлы автопилота и Claude — только локально
+.autopilot/
+AGENTS.md
+CLAUDE.md
