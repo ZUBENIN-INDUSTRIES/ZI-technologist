@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using ZiTech.Core.Drawings;
 
 namespace ZiTech.Kompas;
 
@@ -19,7 +20,8 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
     private const int CloseDoNotSave = 0;
     private const int HideMessageNo = 2;
     private const int ObjectRasterConvertParameters = 10130;
-    private const int RasterPng = 3, ColorBpp24 = 24, ColorObject = 3, MultiPageOff = 0;
+    private const int RasterPng = 3, ColorBpp24 = 24, ColorObject = 3;
+    private const int MultiPageOneImage = 2; // ksMultiPageOn2 — все листы одной картинкой по габариту документа
     private static readonly Guid IidKompasDocument1 = new("58890fe8-e671-4561-994a-600dd29032e4");
 
     // Графы основной надписи (ГОСТ 2.104): 1 — наименование, 2 — обозначение, 3 — материал, 5 — масса
@@ -86,8 +88,47 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
     public Task<KompasDocInfo?> ReadFileAsync(string path) => Run<KompasDocInfo?>(() =>
         WithDocument(path, ReadDocument), null, StartTimeout);
 
-    public Task<byte[]?> ExportSheetPngAsync(string cdwPath, int dpi = 200) => Run<byte[]?>(() =>
-        WithDocument(cdwPath, doc => ExportPng(doc, dpi)), null, StartTimeout);
+    public async Task<byte[]?> ExportSheetPngAsync(string cdwPath, int dpi = 200) =>
+        (await ExportSheetAsync(cdwPath, dpi).ConfigureAwait(false))?.Png;
+
+    public Task<(byte[] Png, RectMm Gabarit, double Dpi)?> ExportSheetAsync(string cdwPath, int dpi = 200) =>
+        Run<(byte[] Png, RectMm Gabarit, double Dpi)?>(() => WithDocument(cdwPath, doc =>
+        {
+            dpi = Math.Clamp(dpi, 50, 600);
+            var png = ExportPng(doc, dpi);
+            // PNG и габарит — в одном заходе в документ, иначе картинка и прямоугольники могут разойтись
+            return (png, KompasDrawings.DocumentGabarit(doc), (double)dpi);
+        }), null, StartTimeout);
+
+    public Task<DrawingSnapshot?> ReadDrawingAsync(string cdwPath, bool withTextRects) => Run<DrawingSnapshot?>(() =>
+        WithDocument(cdwPath, doc =>
+        {
+            if (Convert.ToInt32(ComLate.Get(doc, "DocumentType")) != DocDrawing)
+                throw new KompasException($"{Path.GetFileName(cdwPath)} — не чертёж КОМПАС.");
+            try { return KompasDrawings.ReadSnapshot(doc, Path.GetFullPath(cdwPath), withTextRects); }
+            catch (COMException e) { throw new KompasException($"КОМПАС не отдал размеры чертежа {Path.GetFileName(cdwPath)}: {e.Message}"); }
+        }), null, StartTimeout);
+
+    public Task<(string Path, DrawingDimension Dimension)?> ReadSelectedDimensionAsync() => Run<(string Path, DrawingDimension Dimension)?>(() =>
+    {
+        // КОМПАС не запускаем: выделить размер можно только в открытом окне пользователя
+        if (!EnsureConnected(false)) throw new KompasException("КОМПАС не запущен — откройте чертёж и выделите размер.");
+        var doc = ComLate.Get(_app7!, "ActiveDocument") ?? throw new KompasException("В КОМПАС нет активного документа.");
+        try
+        {
+            // Пока открыт скрытый документ, активным становится он — выделения пользователя в нём нет
+            if (ComLate.Get(doc, "Visible") is false) throw new KompasException("КОМПАС занят — повторите через секунду.");
+            if (!KompasDrawings.Is2D(doc)) throw new KompasException("Активный документ КОМПАС — не чертёж.");
+            var path = ComLate.Str(ComLate.Get(doc, "PathName"));
+            if (path.Length == 0) throw new KompasException("Чертёж в КОМПАС не сохранён — сохраните его, чтобы сослаться на размер.");
+            DrawingDimension? dim;
+            try { dim = KompasDrawings.ReadSelected(doc, true); }
+            catch (COMException e) { throw new KompasException($"КОМПАС не отдал выделенный размер: {e.Message}"); }
+            if (dim is null) throw new KompasException("В КОМПАС не выделен размер.");
+            return (path, dim);
+        }
+        finally { ComLate.Release(doc); }
+    }, null, CallTimeout);
 
     public Task OpenInKompasAsync(string path) => Run(() =>
     {
@@ -317,6 +358,7 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
     {
         if (Convert.ToInt32(ComLate.Get(doc, "DocumentType")) != DocDrawing)
             throw new KompasException("В картинку выводится только чертёж (.cdw).");
+        dpi = Math.Clamp(dpi, 50, 600);
         var rp = ComLate.CallAs(doc, IidKompasDocument1, "GetInterface", false, ObjectRasterConvertParameters)
                  ?? throw new KompasException("КОМПАС не дал параметры растра.");
         var png = Path.Combine(Path.GetTempPath(), $"zitech-kompas-{Guid.NewGuid():N}.png");
@@ -325,19 +367,22 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
             ComLate.Set(rp, "RasterFormat", RasterPng);
             ComLate.Set(rp, "ColorBPP", ColorBpp24);
             ComLate.Set(rp, "ColorType", ColorObject);
-            ComLate.Set(rp, "Resolution", Math.Clamp(dpi, 50, 600));
+            ComLate.Set(rp, "Resolution", dpi);
             ComLate.Set(rp, "Scale", 1.0);
             ComLate.Set(rp, "GreyScale", false);
             ComLate.Set(rp, "OnlyThinLine", false);
-            ComLate.Set(rp, "MultiPageOutput", MultiPageOff);
+            // Не 0: тогда у многолистового чертежа КОМПАС пишет «имя(1).png», «имя(2).png»… вместо «имя.png»
+            ComLate.Set(rp, "MultiPageOutput", MultiPageOneImage);
             var ok = ComLate.CallAs(doc, IidKompasDocument1, "SaveAsToRasterFormat", false, png, rp);
-            if (ok is false || !File.Exists(png)) throw new KompasException("КОМПАС не сохранил лист в PNG.");
-            return File.ReadAllBytes(png);
+            var file = File.Exists(png) ? png : Path.ChangeExtension(png, null) + "(1).png";
+            if (ok is false || !File.Exists(file)) throw new KompasException("КОМПАС не сохранил чертёж в PNG.");
+            return File.ReadAllBytes(file);
         }
         finally
         {
             ComLate.Release(rp);
-            try { File.Delete(png); } catch (IOException) { /* временный файл */ }
+            foreach (var f in Directory.EnumerateFiles(Path.GetDirectoryName(png)!, Path.GetFileNameWithoutExtension(png) + "*.png"))
+                try { File.Delete(f); } catch (IOException) { /* временный файл */ }
         }
     }
 

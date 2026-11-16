@@ -5,6 +5,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="ZiTech.App.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ZiTech.Core\ZiTech.Core.csproj" />
     <ProjectReference Include="..\ZiTech.Storage\ZiTech.Storage.csproj" />
   </ItemGroup>

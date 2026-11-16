@@ -69,10 +69,27 @@ internal static class ComLate
     private const int VariantSize = 24; // VARIANT на x64
 
     /// <summary>Вызвать метод (<paramref name="propertyGet"/> — прочитать свойство) через IDispatch интерфейса <paramref name="iid"/>.</summary>
-    public static unsafe object? CallAs(object obj, Guid iid, string name, bool propertyGet, params object?[] args)
+    public static object? CallAs(object obj, Guid iid, string name, bool propertyGet, params object?[] args) =>
+        Invoke(obj, iid, name, propertyGet, args, null);
+
+    /// <summary>
+    /// Вызвать метод интерфейса <paramref name="iid"/>, у которого после <paramref name="args"/> идут
+    /// <paramref name="outs"/>.Length выходных параметров типа double (<c>GetObjectsGabarit</c>, <c>GetDocumentGabarit</c>…).
+    /// </summary>
+    public static object? CallAsOut(object obj, Guid iid, string name, double[] outs, params object?[] args) =>
+        Invoke(obj, iid, name, false, args, outs);
+
+    // DISPID постоянен для интерфейса — кэш экономит по вызову КОМПАС (межпроцессному) на каждое свойство
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Guid, string), int> DispIds = new();
+
+    private const ushort VtR8ByRef = 0x4005; // VT_BYREF | VT_R8
+
+    private static unsafe object? Invoke(object obj, Guid iid, string name, bool propertyGet, object?[] args, double[]? outs)
     {
         var unk = Marshal.GetIUnknownForObject(obj);
         IntPtr itf = IntPtr.Zero;
+        var outCount = outs?.Length ?? 0;
+        var total = args.Length + outCount;
         try
         {
             Marshal.ThrowExceptionForHR(Marshal.QueryInterface(unk, ref iid, out itf));
@@ -81,20 +98,32 @@ internal static class ComLate
             var invoke = (delegate* unmanaged[Stdcall]<IntPtr, int, Guid*, uint, ushort, DispParams*, IntPtr, ExcepInfo*, uint*, int>)vtbl[6];
 
             var nullIid = Guid.Empty;
-            var namePtr = Marshal.StringToCoTaskMemUni(name);
-            int dispId;
-            try { Marshal.ThrowExceptionForHR(getIds(itf, &nullIid, &namePtr, 1, 0, &dispId)); }
-            finally { Marshal.FreeCoTaskMem(namePtr); }
+            if (!DispIds.TryGetValue((iid, name), out var dispId))
+            {
+                var namePtr = Marshal.StringToCoTaskMemUni(name);
+                try { Marshal.ThrowExceptionForHR(getIds(itf, &nullIid, &namePtr, 1, 0, &dispId)); }
+                finally { Marshal.FreeCoTaskMem(namePtr); }
+                DispIds[(iid, name)] = dispId;
+            }
 
-            var argv = Marshal.AllocCoTaskMem(VariantSize * Math.Max(1, args.Length));
+            var argv = Marshal.AllocCoTaskMem(VariantSize * Math.Max(1, total));
             var result = Marshal.AllocCoTaskMem(VariantSize);
+            double* outBuf = stackalloc double[Math.Max(1, outCount)];
             try
             {
-                // Аргументы IDispatch — в обратном порядке
+                // Аргументы IDispatch — в обратном порядке: выходные (последние) идут первыми
+                for (var i = 0; i < outCount; i++)
+                {
+                    var v = argv + i * VariantSize;
+                    new Span<byte>((void*)v, VariantSize).Clear();
+                    outBuf[outCount - 1 - i] = 0;
+                    *(ushort*)v = VtR8ByRef;
+                    *(double**)(v + 8) = &outBuf[outCount - 1 - i];
+                }
                 for (var i = 0; i < args.Length; i++)
-                    Marshal.GetNativeVariantForObject(args[args.Length - 1 - i], argv + i * VariantSize);
+                    Marshal.GetNativeVariantForObject(args[args.Length - 1 - i], argv + (outCount + i) * VariantSize);
                 new Span<byte>((void*)result, VariantSize).Clear();
-                var dp = new DispParams { Args = argv, ArgCount = args.Length };
+                var dp = new DispParams { Args = argv, ArgCount = total };
                 var ex = new ExcepInfo();
                 uint argErr = 0;
                 var hr = invoke(itf, dispId, &nullIid, 0, propertyGet ? DispatchPropertyGet : DispatchMethod, &dp, result, &ex, &argErr);
@@ -103,11 +132,13 @@ internal static class ComLate
                     var text = ex.Description != IntPtr.Zero ? Marshal.PtrToStringBSTR(ex.Description) : null;
                     throw new COMException(text ?? $"{name}: ошибка 0x{hr:X8}", hr);
                 }
+                for (var i = 0; i < outCount; i++) outs![i] = outBuf[i];
                 return Marshal.GetObjectForNativeVariant(result);
             }
             finally
             {
-                for (var i = 0; i < args.Length; i++) VariantClear(argv + i * VariantSize);
+                // VT_BYREF не владеет памятью — чистим только входные
+                for (var i = 0; i < args.Length; i++) VariantClear(argv + (outCount + i) * VariantSize);
                 VariantClear(result);
                 Marshal.FreeCoTaskMem(argv);
                 Marshal.FreeCoTaskMem(result);
@@ -119,6 +150,15 @@ internal static class ComLate
             Marshal.Release(unk);
         }
     }
+
+    /// <summary>Массив из COM: null, один объект или SAFEARRAY → список.</summary>
+    public static List<object> Items(object? v) => v switch
+    {
+        null => [],
+        string s => [s],
+        Array a => a.Cast<object?>().Where(x => x is not null).Select(x => x!).ToList(),
+        _ => [v],
+    };
 
     [DllImport("oleaut32.dll")]
     private static extern int VariantClear(IntPtr pvarg);
