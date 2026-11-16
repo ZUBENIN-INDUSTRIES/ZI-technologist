@@ -59,6 +59,19 @@ public sealed class SheetPixelMap
     public long? HitTest(double px, double py, IEnumerable<SketchDimensionRect> rects, double padMm = 1.0)
     {
         var (x, y) = ToMm(px, py);
+        return DimensionHit.Find(x, y, rects, padMm);
+    }
+}
+
+/// <summary>Поиск надписи размера под точкой листа.</summary>
+public static class DimensionHit
+{
+    /// <summary>
+    /// Размер под точкой листа (мм, Y вверх): из всех надписей, в чей габарит (с запасом <paramref name="padMm"/>)
+    /// попала точка, — наименьшая по площади. null — мимо.
+    /// </summary>
+    public static long? Find(double x, double y, IEnumerable<SketchDimensionRect> rects, double padMm = 1.0)
+    {
         long? best = null;
         var bestArea = double.MaxValue;
         foreach (var (id, r) in rects)

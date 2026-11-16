@@ -12,8 +12,11 @@ using ZiTech.Kompas;
 
 namespace ZiTech.App.Views.Kompas;
 
-/// <summary>Картинка листа и (если мост прочитал размеры) источник для щелчков по ней.</summary>
-public sealed record SketchCapture(byte[] Png, SketchDrawingSource? Source, DrawingSnapshot? Snapshot, double Dpi);
+/// <summary>
+/// Картинка листа, (если мост прочитал размеры) источник для щелчков по ней и (если мост умеет) векторный снимок
+/// листа <paramref name="Vector"/> — EMF с разрешением <c>Source.VectorDpi</c>.
+/// </summary>
+public sealed record SketchCapture(byte[] Png, SketchDrawingSource? Source, DrawingSnapshot? Snapshot, double Dpi, byte[]? Vector = null);
 
 /// <summary>Чем кончилось «Обновить из КОМПАС».</summary>
 /// <param name="Plan">План сверки (последний — после пересъёмки эскизов).</param>
@@ -34,6 +37,8 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
 {
     /// <summary>Разрешение снимка листа для эскиза.</summary>
     public const int Dpi = 200;
+    /// <summary>Разрешение векторного снимка листа: шаг координат 0,02 мм, дуги разбиты мелко.</summary>
+    public const int VectorDpi = 1200;
     public const string Caption = "Размеры из КОМПАС";
     public const string NoTargetText = "Выберите переход: размер вставляется в текст текущего перехода.";
     public const string AngularText = "Угловые размеры ссылкой не вставляются — вставьте угол вручную (Alt+A).";
@@ -63,8 +68,11 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
     /// <summary>Идёт обмен с КОМПАС (чтение, экспорт листа, выделенный размер).</summary>
     public bool IsBusy => _busy > 0;
 
-    /// <summary>Режим «Размеры чертежа» на эскизах: подсветка надписей, щелчок — размер в текст перехода.</summary>
-    [ObservableProperty] private bool _pickMode;
+    /// <summary>
+    /// Режим «Размеры чертежа» на эскизах: подсветка надписей, щелчок — размер в текст перехода. Включён сразу:
+    /// приложил чертёж — можно ссылаться на размеры; значок на эскизе его выключает.
+    /// </summary>
+    [ObservableProperty] private bool _pickMode = true;
 
     /// <summary>Ждём щелчка по размеру для перепривязки; null — нет.</summary>
     public RelinkRequest? PendingRelink { get; private set; }
@@ -82,7 +90,7 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
     // ── Снимок листа для эскиза ──
 
     /// <summary>
-    /// Лист чертежа в PNG и прямоугольники надписей размеров (один заход за картинкой, второй — за размерами).
+    /// Лист чертежа в PNG, размеры с прямоугольниками надписей и векторный снимок листа (по заходу в документ на каждое).
     /// Мост без нового экспорта (старый или подставной) — картинка без источника. null — КОМПАС не выдал лист.
     /// </summary>
     public static async Task<SketchCapture?> CaptureAsync(IKompasBridge bridge, string cdwPath, int dpi = Dpi)
@@ -96,7 +104,15 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
                 source = SketchDrawingSource.From(snapshot, export.Dpi);
                 source.DocumentGabarit = export.Gabarit;      // картинка покрывает габарит экспорта
             }
-            return new SketchCapture(export.Png, source, snapshot, export.Dpi);
+            // Векторный снимок годится, только если снят с того же габарита, что и картинка с надписями
+            byte[]? vector = null;
+            if (source is not null && await bridge.ExportSheetVectorAsync(cdwPath, VectorDpi) is { Emf.Length: > 0 } v
+                && v.Gabarit == export.Gabarit && EmfSheetReader.IsEmf(v.Emf))
+            {
+                vector = v.Emf;
+                source.VectorDpi = v.Dpi;
+            }
+            return new SketchCapture(export.Png, source, snapshot, export.Dpi, vector);
         }
         var png = await bridge.ExportSheetPngAsync(cdwPath, dpi);
         return png is { Length: > 0 } ? new SketchCapture(png, null, null, dpi) : null;
@@ -124,21 +140,36 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
         var node = relink is null ? TargetNode(doc) : null;
         if (relink is null && node is null) { _shell.Dialogs.Info(NoTargetText, Caption); return false; }
 
-        var snapshot = await SnapshotForPick(source.CdwPath);
-        if (snapshot is null)
+        // Размер берётся из снимка, сохранённого вместе с эскизом, — КОМПАС для щелчка не нужен (он нужен «Обновить»).
+        // В файле старой версии снимка размеров нет — тогда, как раньше, читаем чертёж.
+        DrawingDimension? dim;
+        DateTime readAt;
+        if (source.Details is not null)
         {
-            _shell.Dialogs.Error($"Не удалось прочитать размеры чертежа «{Path.GetFileName(source.CdwPath)}»: {_bridge.LastError ?? "КОМПАС не отвечает"}.", Caption);
-            return false;
+            dim = source.Find(dimensionId);
+            readAt = source.ReadAtUtc ?? UtcNow();
         }
-        if (snapshot.Dimensions.FirstOrDefault(d => d.Id == dimensionId) is not { } dim)
+        else
+        {
+            var snapshot = await SnapshotForPick(source.CdwPath);
+            if (snapshot is null)
+            {
+                _shell.Dialogs.Error($"Не удалось прочитать размеры чертежа «{Path.GetFileName(source.CdwPath)}»: {_bridge.LastError ?? "КОМПАС не отвечает"}. " +
+                                     "Эскиз снят прежней версией программы — переснимите его: «Обновить из КОМПАС».", Caption);
+                return false;
+            }
+            dim = snapshot.Dimensions.FirstOrDefault(d => d.Id == dimensionId);
+            readAt = snapshot.ReadAtUtc;
+        }
+        if (dim is null)
         {
             _shell.Dialogs.Info("Этого размера в чертеже уже нет. Обновите эскиз: «Обновить из КОМПАС».", Caption);
             return false;
         }
         if (!CheckKind(dim)) return false;
         return relink is not null
-            ? DoRelink(relink, dim, snapshot.ReadAtUtc, source.CdwPath, sketch.Id)
-            : Insert(doc, node!, LinkedDimensionFactory.Create(dim, source.CdwPath, sketch.Id, snapshot.ReadAtUtc)!);
+            ? DoRelink(relink, dim, readAt, source.CdwPath, sketch.Id)
+            : Insert(doc, node!, LinkedDimensionFactory.Create(dim, source.CdwPath, sketch.Id, readAt)!);
     }
 
     private async Task<DrawingSnapshot?> SnapshotForPick(string path)
@@ -367,7 +398,8 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
                 var fresh = SketchDrawingSource.From(cap.Snapshot!, cap.Dpi);
                 fresh.DocumentGabarit = cap.Source!.DocumentGabarit;
                 fresh.CdwPath = src.CdwPath;
-                commands.Add(SketchOps.ReplaceData(sketch, cap.Png, storage));
+                fresh.VectorDpi = cap.Vector is null ? 0 : cap.Source.VectorDpi;
+                commands.Add(SketchOps.ReplaceData(sketch, cap.Png, storage, cap.Vector));
                 commands.Add(ProcessOps.SetProperty(sketch, nameof(Sketch.Source), fresh));
                 sketches++;
             }

@@ -53,6 +53,18 @@ public sealed class SketchDrawingSource
     public RectMm DocumentGabarit { get; set; }
     /// <summary>Надписи размеров на момент снимка картинки.</summary>
     public List<SketchDimensionRect> Dimensions { get; set; } = [];
+    /// <summary>
+    /// Сами размеры на момент снимка — из них щелчок по эскизу делает ссылку без запущенного КОМПАС.
+    /// null — файл старой версии (тогда размер читается из КОМПАС).
+    /// </summary>
+    public List<DrawingDimension>? Details { get; set; }
+    /// <summary>Когда прочитаны <see cref="Details"/>; null — неизвестно.</summary>
+    public DateTime? ReadAtUtc { get; set; }
+    /// <summary>
+    /// Разрешение векторного снимка листа (<see cref="Model.Sketch.VectorFileName"/>, EMF): его координаты — пиксели
+    /// этого разрешения. 0 — векторного снимка нет.
+    /// </summary>
+    public double VectorDpi { get; set; }
 
     /// <summary>Источник по снимку чертежа: берутся размеры, у которых мост прочитал габарит надписи.</summary>
     public static SketchDrawingSource From(DrawingSnapshot snapshot, double dpi) => new()
@@ -62,7 +74,12 @@ public sealed class SketchDrawingSource
         DocumentGabarit = snapshot.DocumentGabarit,
         Dimensions = snapshot.Dimensions.Where(d => d.TextRect is not null)
             .Select(d => new SketchDimensionRect(d.Id, d.TextRect!.Value)).ToList(),
+        Details = snapshot.Dimensions.ToList(),
+        ReadAtUtc = snapshot.ReadAtUtc,
     };
+
+    /// <summary>Сохранённый размер по Id; null — нет такого или файл старой версии.</summary>
+    public DrawingDimension? Find(long id) => Details?.FirstOrDefault(d => d.Id == id);
 
     /// <summary>Карта «мм листа ↔ пиксели» для картинки эскиза фактического размера.</summary>
     public SheetPixelMap CreateMap(int pixelWidth, int pixelHeight) => new(DocumentGabarit, Dpi, pixelWidth, pixelHeight);

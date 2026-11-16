@@ -23,8 +23,9 @@ public static class SketchOps
     private static readonly Regex AutoTitle = new(@"^Эскиз \d+$", RegexOptions.Compiled);
 
     /// <summary>Добавить эскиз в конец списка операции; имя файла в архиве выбирается здесь.</summary>
-    public static AddSketchCommand Add(Guid operationId, byte[] data, string ext, ISketchStorage storage, string? title = null) =>
-        new(operationId, data, ext, storage, title);
+    /// <param name="vector">Векторный снимок листа (EMF) — ложится рядом с картинкой (<see cref="Sketch.VectorFileName"/>); null — нет.</param>
+    public static AddSketchCommand Add(Guid operationId, byte[] data, string ext, ISketchStorage storage, string? title = null, byte[]? vector = null) =>
+        new(operationId, data, ext, storage, title, vector);
 
     /// <summary>Убрать эскиз из операции вместе с картинкой (отмена возвращает оба).</summary>
     public static IEditCommand Remove(Guid operationId, Sketch sketch, ISketchStorage storage) => new RemoveSketchCommand(operationId, sketch, storage);
@@ -38,8 +39,15 @@ public static class SketchOps
         return i >= 0 && i + delta >= 0 && i + delta < op.Sketches.Count;
     }
 
-    /// <summary>Подменить картинку эскиза (после правки во внешнем редакторе).</summary>
-    public static IEditCommand ReplaceData(Sketch sketch, byte[] data, ISketchStorage storage) => new ReplaceSketchDataCommand(sketch, data, storage);
+    /// <summary>
+    /// Подменить картинку эскиза (после правки во внешнем редакторе или пересъёмки листа). Векторный снимок меняется
+    /// вместе с ней: <paramref name="vector"/> null — прежний снимок убирается (он от другой картинки).
+    /// </summary>
+    public static IEditCommand ReplaceData(Sketch sketch, byte[] data, ISketchStorage storage, byte[]? vector = null) =>
+        new ReplaceSketchDataCommand(sketch, data, storage, vector);
+
+    /// <summary>Расширение векторного снимка в архиве.</summary>
+    public const string VectorExt = "emf";
 
     /// <summary>Новое имя файла в архиве: <c>sketches/&lt;guid&gt;.ext</c>.</summary>
     public static string NewFileName(string ext)
@@ -73,10 +81,13 @@ public static class SketchOps
         private readonly ISketchStorage _storage;
         private List<(Sketch, string)>? _titles;
 
-        internal AddSketchCommand(Guid opId, byte[] data, string ext, ISketchStorage storage, string? title)
+        private readonly byte[]? _vector;
+
+        internal AddSketchCommand(Guid opId, byte[] data, string ext, ISketchStorage storage, string? title, byte[]? vector)
         {
-            _opId = opId; _data = data; _storage = storage;
+            _opId = opId; _data = data; _storage = storage; _vector = vector;
             Sketch = new Sketch { FileName = NewFileName(ext), Title = title ?? "" };
+            if (vector is not null) Sketch.VectorFileName = System.IO.Path.ChangeExtension(Sketch.FileName, VectorExt);
         }
 
         /// <summary>Добавляемый эскиз (доступен сразу после создания команды).</summary>
@@ -87,6 +98,7 @@ public static class SketchOps
         {
             var op = Find(p, _opId);
             _storage.Put(Sketch.FileName, _data);
+            if (_vector is not null) _storage.Put(Sketch.VectorFileName, _vector);
             op.Sketches.Add(Sketch);
             if (Sketch.Title.Length == 0) Sketch.Title = $"Эскиз {op.Sketches.Count}";
             _titles = Renumber(op);
@@ -97,6 +109,7 @@ public static class SketchOps
             var op = Find(p, _opId);
             op.Sketches.Remove(Sketch);
             _storage.Remove(Sketch.FileName);
+            if (_vector is not null) _storage.Remove(Sketch.VectorFileName);
             if (_titles != null) Restore(_titles.Where(t => t.Item1 != Sketch).ToList());
         }
     }
@@ -104,7 +117,7 @@ public static class SketchOps
     private sealed class RemoveSketchCommand(Guid opId, Sketch sketch, ISketchStorage storage) : IEditCommand
     {
         private int _index;
-        private byte[]? _data;
+        private byte[]? _data, _vector;
         private List<(Sketch, string)>? _titles;
         public string Title => "Удалить эскиз";
 
@@ -115,8 +128,10 @@ public static class SketchOps
             if (_index < 0) return;
             _titles = op.Sketches.Select(s => (s, s.Title)).ToList();
             _data = storage.TryGet(sketch.FileName);
+            _vector = sketch.VectorFileName.Length > 0 ? storage.TryGet(sketch.VectorFileName) : null;
             op.Sketches.RemoveAt(_index);
             storage.Remove(sketch.FileName);
+            if (_vector != null) storage.Remove(sketch.VectorFileName);
             Renumber(op);
         }
 
@@ -125,6 +140,7 @@ public static class SketchOps
             if (_index < 0 || _titles == null) return;
             var op = Find(p, opId);
             if (_data != null) storage.Put(sketch.FileName, _data);
+            if (_vector != null) storage.Put(sketch.VectorFileName, _vector);
             op.Sketches.Insert(Math.Min(_index, op.Sketches.Count), sketch);
             Restore(_titles);
         }
@@ -158,20 +174,37 @@ public static class SketchOps
         }
     }
 
-    private sealed class ReplaceSketchDataCommand(Sketch sketch, byte[] data, ISketchStorage storage) : IEditCommand
+    private sealed class ReplaceSketchDataCommand(Sketch sketch, byte[] data, ISketchStorage storage, byte[]? vector) : IEditCommand
     {
-        private byte[]? _old;
+        private byte[]? _old, _oldVector;
+        private string? _oldVectorName, _newVectorName;
         public string Title => "Обновить эскиз";
 
         public void Do(TechProcess p)
         {
             _old ??= storage.TryGet(sketch.FileName);
             storage.Put(sketch.FileName, data);
+
+            if (_oldVectorName is null)
+            {
+                _oldVectorName = sketch.VectorFileName;
+                _oldVector = _oldVectorName.Length > 0 ? storage.TryGet(_oldVectorName) : null;
+                _newVectorName = vector is null ? ""
+                    : _oldVectorName.Length > 0 ? _oldVectorName
+                    : System.IO.Path.ChangeExtension(sketch.FileName, VectorExt);
+            }
+            if (_oldVectorName.Length > 0 && _newVectorName != _oldVectorName) storage.Remove(_oldVectorName);
+            if (vector is not null) storage.Put(_newVectorName!, vector);
+            sketch.VectorFileName = _newVectorName!;
         }
 
         public void Undo(TechProcess p)
         {
             if (_old != null) storage.Put(sketch.FileName, _old);
+            if (_oldVectorName is null) return;
+            if (_newVectorName!.Length > 0 && _newVectorName != _oldVectorName) storage.Remove(_newVectorName);
+            if (_oldVectorName.Length > 0 && _oldVector != null) storage.Put(_oldVectorName, _oldVector);
+            sketch.VectorFileName = _oldVectorName;
         }
     }
 }

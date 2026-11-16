@@ -238,7 +238,8 @@ public sealed class ProcessActions(DocumentViewModel doc, IDialogService dialogs
         if (copy)
         {
             var assets = node is Operation op
-                ? op.Sketches.Where(s => doc.Assets.Contains(s.FileName)).ToDictionary(s => s.FileName, s => doc.Assets.Get(s.FileName), StringComparer.OrdinalIgnoreCase)
+                ? op.Sketches.SelectMany(s => new[] { s.FileName, s.VectorFileName }).Where(n => n.Length > 0 && doc.Assets.Contains(n)).Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(n => n, n => doc.Assets.Get(n), StringComparer.OrdinalIgnoreCase)
                 : new Dictionary<string, byte[]>();
             return PasteAt([NodeCloner.Clone(node)], assets, at, "Копировать");
         }
@@ -271,7 +272,17 @@ public sealed class ProcessActions(DocumentViewModel doc, IDialogService dialogs
             var name = $"{folder}/{Guid.NewGuid():N}{ext}";
             added[name] = bytes;
             sketch.FileName = name;
+            // Векторный снимок листа едет вместе с картинкой; нет его в источнике — эскиз остаётся картинкой.
+            if (sketch.VectorFileName.Length > 0 && assets.TryGetValue(sketch.VectorFileName, out var vector))
+            {
+                sketch.VectorFileName = System.IO.Path.ChangeExtension(name, SketchOps.VectorExt);
+                added[sketch.VectorFileName] = vector;
+            }
+            else sketch.VectorFileName = "";
         }
+        // Картинки не нашлось (другая копия программы) — и снимка нет
+        foreach (var sketch in nodes.OfType<Operation>().SelectMany(o => o.Sketches))
+            if (sketch.VectorFileName.Length > 0 && !added.ContainsKey(sketch.VectorFileName)) sketch.VectorFileName = "";
         var paste = ProcessOps.Paste(at.ParentId, at.Index, nodes);
         IEditCommand cmd = added.Count == 0 ? paste : ProcessOps.Composite(title, new AssetsCommand(doc.Assets, added), paste);
         if (!doc.Execute(cmd)) return false;

@@ -31,8 +31,9 @@ public sealed class NodeClipboard
         _text = NodeClipboardFormat.Serialize(nodes);
         _assets = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach (var sketch in nodes.OfType<Operation>().SelectMany(o => o.Sketches))
-            if (sketch.FileName.Length > 0 && source.Assets.Contains(sketch.FileName))
-                _assets[sketch.FileName] = source.Assets.Get(sketch.FileName);
+            foreach (var name in new[] { sketch.FileName, sketch.VectorFileName })       // картинка и векторный снимок листа
+                if (name.Length > 0 && source.Assets.Contains(name))
+                    _assets[name] = source.Assets.Get(name);
 
         if (!_useSystemClipboard) return;
         try

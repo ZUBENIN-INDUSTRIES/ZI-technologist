@@ -33,7 +33,8 @@ public sealed class SketchPanelProvider(ISketchPlatform platform, IKompasBridge 
 
 /// <summary>
 /// Эскиз выбранного в дереве объекта: у операции — её эскизы, у перехода — эскизы его операции с подписью «эскиз операции»
-/// (своих эскизов у перехода в модели нет), у прочих объектов — «Выберите операцию или переход». Превью — светлый лист A4 альбомный,
+/// (своих эскизов у перехода в модели нет), у прочих объектов — «Выберите операцию или переход». Превью — светлый лист A4 альбомный
+/// (<see cref="SketchViewer"/>: колесо — масштаб, перетаскивание — сдвиг, «Вписать» — весь лист; щелчок по размеру — ссылка),
 /// «N из M» и ◀ ▶, «Открыть» — вкладка «Эскизы», «Эскиз» — добавить из файла. Пусто — «Эскиза нет» с «Добавить эскиз» и «Из КОМПАС».
 /// Следует за <see cref="DocumentViewModel.SelectedObject"/>, сама вкладка не пересоздаётся. Команды — <see cref="SketchesViewModel"/>.
 /// </summary>
@@ -54,7 +55,7 @@ public sealed class SketchPanelView : Border, IDisposable
     private readonly Func<bool> _open;
     private readonly Action<Action>? _post;
     private readonly DrawingLinks? _links;
-    private DimensionPickLayer? _layer;
+    private SketchViewer? _layer;
     private System.Windows.Controls.Primitives.ToggleButton? _pick;
     private TextBlock? _pickHint;
     private readonly TextBlock _title = new() { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -126,11 +127,14 @@ public sealed class SketchPanelView : Border, IDisposable
     /// <summary>Подпись «N из M» (пусто, если эскизов нет).</summary>
     public string Counter => _counter.Text;
 
-    /// <summary>Картинка со слоем «Размеры чертежа»; null — эскизов не показано.</summary>
-    public DimensionPickLayer? PickLayer => _layer;
+    /// <summary>Просмотр эскиза со слоем «Размеры чертежа»; null — эскизов не показано.</summary>
+    public SketchViewer? PickLayer => _layer;
 
     /// <summary>Переключатель «Размеры чертежа»; null — режима нет.</summary>
     public System.Windows.Controls.Primitives.ToggleButton? PickToggle => _pick;
+
+    /// <summary>Кнопка «Вписать» (весь лист); null — эскизов не показано.</summary>
+    public Button? FitButton { get; private set; }
 
     /// <summary>Показано приглашение «Эскиза нет».</summary>
     public bool IsEmptyState => _vm is not null && _empty?.Visibility == Visibility.Visible;
@@ -200,6 +204,7 @@ public sealed class SketchPanelView : Border, IDisposable
         _filled = _empty = null;
         _prev = _next = null;
         _layer = null;
+        FitButton = null;
         _pick = null;
         _pickHint = null;
         _counter = new TextBlock();
@@ -209,6 +214,7 @@ public sealed class SketchPanelView : Border, IDisposable
     {
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(SketchesViewModel.Selected)) Update();
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(SketchesViewModel.Selected) or nameof(SketchesViewModel.Preview)
+            or nameof(SketchesViewModel.Vector)
             or nameof(SketchesViewModel.PickDimensions) or nameof(SketchesViewModel.HasDrawingSource) or nameof(SketchesViewModel.PickHint))
             SyncLayer();
     }
@@ -216,7 +222,7 @@ public sealed class SketchPanelView : Border, IDisposable
     private void SyncLayer()
     {
         if (_vm is null || _layer is null) return;
-        _layer.Sketch = _vm.Selected?.Sketch;
+        _layer.Show(_vm.Selected?.Sketch, _vm.Preview, _vm.Vector);
         _layer.IsActive = _vm.PickDimensions && _vm.HasDrawingSource;
         if (_pick is not null) _pick.Visibility = _vm.HasDrawingSource ? Visibility.Visible : Visibility.Collapsed;
         if (_pickHint is not null)
@@ -245,10 +251,8 @@ public sealed class SketchPanelView : Border, IDisposable
     private FrameworkElement BuildBody(SketchesViewModel vm)
     {
         // Эскиз есть: лист и листание
-        var image = new Image { Stretch = Stretch.Uniform, SnapsToDevicePixels = true };
-        image.SetBinding(Image.SourceProperty, new Binding(nameof(SketchesViewModel.Preview)) { Source = vm });
-        AutomationProperties.SetName(image, "Превью эскиза");
-        _layer = new DimensionPickLayer(image);
+        _layer = new SketchViewer();
+        AutomationProperties.SetName(_layer, "Превью эскиза");
         _layer.Picked += (sketch, id) => _ = vm.PickAsync(sketch, id);
         // Эскиз — светлый лист на любой теме, как в карте.
         var sheet = new Border { Child = _layer, Background = Brushes.White, CornerRadius = new CornerRadius(4), Padding = new Thickness(4), BorderThickness = new Thickness(1),
@@ -276,6 +280,12 @@ public sealed class SketchPanelView : Border, IDisposable
             DockPanel.SetDock(_pick, Dock.Left);
             foot.Children.Add(_pick);
         }
+        var viewer = _layer;
+        var fit = IconButton(SymbolRegular.ZoomFit16, "operation.sketch.fit", "Вписать", () => viewer.Fit());
+        fit.Margin = new Thickness(4, 0, 0, 0);
+        DockPanel.SetDock(fit, Dock.Left);
+        foot.Children.Add(fit);
+        FitButton = fit;
         var add = TextButton(SymbolRegular.Add16, "Эскиз", "operation.sketch.add", vm.AddFileCommand);
         var openButton = TextButton(SymbolRegular.Open16, "Открыть", "operation.sketch.open", null);
         openButton.ToolTip = "Открыть на вкладке «Эскизы»";

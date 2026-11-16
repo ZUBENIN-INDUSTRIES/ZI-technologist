@@ -316,12 +316,13 @@ public sealed class DrawingLinksTests(WpfApp wpf) : IDisposable
         Assert.Contains(_shell!.Messages, m => m.Severity == MessageSeverity.Warning && m.Text.Contains("ссылка потеряна"));
 
         _doc.SelectedObject = _step;
+        links.PickMode = false;                         // по умолчанию включён; выключенный перепривязка включает на время
         links.BeginRelink(_doc, _step, d.Id);
         Assert.True(links.PickMode);
         Assert.Equal(SketchPanelProvider.PanelId, _shell.RightPanel);
         Assert.True(links.PickAsync(_doc, sketch, 3).GetAwaiter().GetResult());
         Assert.Equal((3L, DrawingLinkStatus.Ok, 50.0), (d.Link.ObjectId, d.Link.Status, d.Nominal));
-        Assert.False(links.PickMode);
+        Assert.False(links.PickMode);                   // после щелчка — как было до перепривязки
         Assert.Null(links.PendingRelink);
         Assert.Single(_step.Text.Objects);              // перепривязка не вставляет новый размер
     }

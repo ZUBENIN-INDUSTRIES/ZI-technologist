@@ -355,11 +355,11 @@ public class SketchesUiTests : IDisposable
                 view.Step(1);                                                  // дальше последнего не листает
                 Assert.Equal("2 из 2", view.Counter);
                 var buttons = ZiTech.App.Tests.Hints.HintAudit.Walk(view).OfType<System.Windows.Controls.Button>().Where(b => b.IsVisible).ToList();
-                Assert.Equal(["operation.sketch.prev", "operation.sketch.next", "operation.sketch.add", "operation.sketch.open"],
+                Assert.Equal(["operation.sketch.prev", "operation.sketch.next", "operation.sketch.fit", "operation.sketch.add", "operation.sketch.open"],
                     buttons.Select(b => ZiTech.App.UI.Hints.Hint.GetKey(b)));
                 Assert.True(buttons[0].IsEnabled);
                 Assert.False(buttons[1].IsEnabled);
-                buttons[3].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                buttons[4].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                 Assert.Equal(1, opened);
 
                 // Переход: эскизы его операции с подписью; та же модель, листание не сброшено.

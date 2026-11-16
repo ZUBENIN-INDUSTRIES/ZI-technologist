@@ -44,6 +44,14 @@ public interface IKompasBridge
         Task.FromResult<(byte[] Png, RectMm Gabarit, double Dpi)?>(null);
 
     /// <summary>
+    /// Лист чертежа векторным снимком EMF (все листы одним снимком по габариту документа) — для показа эскиза на экране
+    /// линиями постоянной толщины. Координаты EMF — пиксели при <c>Dpi</c>, разбор — <see cref="EmfSheetReader"/>.
+    /// null — ошибка или мост этого не умеет.
+    /// </summary>
+    Task<(byte[] Emf, RectMm Gabarit, double Dpi)?> ExportSheetVectorAsync(string cdwPath, int dpi = 1200) =>
+        Task.FromResult<(byte[] Emf, RectMm Gabarit, double Dpi)?>(null);
+
+    /// <summary>
     /// Все размеры всех видов чертежа. Открытый у пользователя в КОМПАС файл читается живым (с несохранёнными правками)
     /// и не закрывается; иначе открывается скрыто, только для чтения, и закрывается. <paramref name="withTextRects"/> —
     /// снять и габариты надписей (≈25 мс на размер). null — ошибка (текст — <see cref="LastError"/>).

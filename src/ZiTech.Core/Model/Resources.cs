@@ -76,6 +76,12 @@ public sealed class Sketch
     /// null — эскиз не из чертежа (и все старые .zit).
     /// </summary>
     public SketchDrawingSource? Source { get; set; }
+    /// <summary>
+    /// Векторный снимок листа КОМПАС (EMF) в архиве рядом с картинкой — им эскиз рисуется на экране
+    /// (линии постоянной толщины при любом масштабе). Пусто — снимка нет, на экране картинка <see cref="FileName"/>.
+    /// В карты всегда печатается картинка.
+    /// </summary>
+    public string VectorFileName { get; set; } = "";
 }
 
 /// <summary>Нормы времени; null — не задано (берётся расчёт).</summary>

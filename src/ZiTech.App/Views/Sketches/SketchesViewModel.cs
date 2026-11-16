@@ -115,6 +115,9 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
 
     [ObservableProperty] private SketchItem? _selected;
     [ObservableProperty] private BitmapSource? _preview;
+    /// <summary>Векторный снимок листа выбранного эскиза; null — эскиз показывается картинкой <see cref="Preview"/>.</summary>
+    [ObservableProperty] private ZiTech.Core.Drawings.SheetVector? _vector;
+    private byte[]? _previewBytes, _vectorBytes;
     [ObservableProperty] private double _zoom = 1;
     [ObservableProperty] private bool _fitToWindow = true;
 
@@ -241,10 +244,10 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
         }
         if (capture.Source is null && capture.Snapshot is null && _kompas.LastError is { } err && capture.Png.Length > 0)
             _log($"КОМПАС: размеры чертежа не прочитаны ({err}) — эскиз без ссылок.", MessageSeverity.Warning);
-        return AddBytes(capture.Png, "png", Path.GetFileName(cdwPath), capture.Source);
+        return AddBytes(capture.Png, "png", Path.GetFileName(cdwPath), capture.Source, capture.Source is null ? null : capture.Vector);
     }
 
-    private bool AddBytes(byte[] data, string ext, string source, ZiTech.Core.Drawings.SketchDrawingSource? drawing = null)
+    private bool AddBytes(byte[] data, string ext, string source, ZiTech.Core.Drawings.SketchDrawingSource? drawing = null, byte[]? vector = null)
     {
         if (!IsEditable) return false;
         if (!SketchImages.IsImage(data))
@@ -252,7 +255,7 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
             _dialogs.Error($"«{source}» не удалось прочитать как картинку.");
             return false;
         }
-        var cmd = SketchOps.Add(Operation.Id, data, ext, _storage);
+        var cmd = SketchOps.Add(Operation.Id, data, ext, _storage, vector: vector);
         cmd.Sketch.Source = drawing;      // новый эскиз целиком уходит при отмене — источник вместе с ним
         if (!Doc.Execute(cmd)) return false;
         _log($"Эскиз добавлен: {source}.", MessageSeverity.Info);
@@ -368,15 +371,38 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
 
     private void LoadPreview()
     {
-        BitmapSource? image = null;
-        if (Selected is { } item && _storage.TryGet(item.Sketch.FileName) is { } data)
+        // Те же байты — та же картинка: правка текста ТП не должна заново разбирать лист (и сбрасывать вид просмотра).
+        var data = Selected is { } item ? _storage.TryGet(item.Sketch.FileName) : null;
+        if (!ReferenceEquals(data, _previewBytes) || data is null)
         {
-            try { image = SketchImages.Decode(data); }
-            catch (Exception ex) when (ex is NotSupportedException or FileFormatException or InvalidOperationException) { }
+            BitmapSource? image = null;
+            if (data is not null)
+            {
+                try { image = SketchImages.Decode(data); }
+                catch (Exception ex) when (ex is NotSupportedException or FileFormatException or InvalidOperationException) { }
+            }
+            _previewBytes = data;
+            Preview = image;
         }
-        Preview = image;
+        LoadVector();
         OnPropertyChanged(nameof(ImageWidth));
         OnPropertyChanged(nameof(ImageHeight));
+    }
+
+    /// <summary>Векторный снимок листа: есть ассет и известно его разрешение — разобрать; не разобрался — эскиз картинкой.</summary>
+    private void LoadVector()
+    {
+        var sketch = Selected?.Sketch;
+        var bytes = sketch is { VectorFileName.Length: > 0, Source.VectorDpi: > 0 } ? _storage.TryGet(sketch.VectorFileName) : null;
+        if (ReferenceEquals(bytes, _vectorBytes) && bytes is not null) return;
+        _vectorBytes = bytes;
+        ZiTech.Core.Drawings.SheetVector? vector = null;
+        if (bytes is not null)
+        {
+            try { vector = ZiTech.Core.Drawings.EmfSheetReader.Read(bytes, sketch!.Source!.DocumentGabarit, sketch.Source.VectorDpi); }
+            catch (Exception ex) when (ex is InvalidDataException or ArgumentException) { }
+        }
+        Vector = vector;
     }
 
     private void Select(Sketch sketch) => Selected = Items.FirstOrDefault(i => i.Sketch == sketch) ?? Items.LastOrDefault();

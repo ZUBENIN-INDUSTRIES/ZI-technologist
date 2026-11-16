@@ -20,7 +20,7 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
     private const int CloseDoNotSave = 0;
     private const int HideMessageNo = 2;
     private const int ObjectRasterConvertParameters = 10130;
-    private const int RasterPng = 3, ColorBpp24 = 24, ColorObject = 3;
+    private const int RasterPng = 3, RasterEmf = 17, ColorBpp24 = 24, ColorObject = 3;
     private const int MultiPageOneImage = 2; // ksMultiPageOn2 — все листы одной картинкой по габариту документа
     private static readonly Guid IidKompasDocument1 = new("58890fe8-e671-4561-994a-600dd29032e4");
 
@@ -95,9 +95,18 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
         Run<(byte[] Png, RectMm Gabarit, double Dpi)?>(() => WithDocument(cdwPath, doc =>
         {
             dpi = Math.Clamp(dpi, 50, 600);
-            var png = ExportPng(doc, dpi);
+            var png = ExportRaster(doc, dpi, RasterPng, "png");
             // PNG и габарит — в одном заходе в документ, иначе картинка и прямоугольники могут разойтись
             return (png, KompasDrawings.DocumentGabarit(doc), (double)dpi);
+        }), null, StartTimeout);
+
+    public Task<(byte[] Emf, RectMm Gabarit, double Dpi)?> ExportSheetVectorAsync(string cdwPath, int dpi = 1200) =>
+        Run<(byte[] Emf, RectMm Gabarit, double Dpi)?>(() => WithDocument(cdwPath, doc =>
+        {
+            dpi = Math.Clamp(dpi, 100, 2400);
+            var emf = ExportRaster(doc, dpi, RasterEmf, "emf");
+            if (!EmfSheetReader.IsEmf(emf)) throw new KompasException("КОМПАС не сохранил чертёж в EMF.");
+            return (emf, KompasDrawings.DocumentGabarit(doc), (double)dpi);
         }), null, StartTimeout);
 
     public Task<DrawingSnapshot?> ReadDrawingAsync(string cdwPath, bool withTextRects) => Run<DrawingSnapshot?>(() =>
@@ -354,17 +363,21 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
         }
     }
 
-    private static byte[] ExportPng(object doc, int dpi)
+    /// <summary>
+    /// Лист в файл через <c>SaveAsToRasterFormat</c>: PNG (3) или EMF (17 — вектор: перья, отрезки, знаки текста;
+    /// координаты — пиксели при <paramref name="dpi"/>). <c>SaveAs</c>/<c>SaveAsEx</c> с расширением .svg/.dxf/.pdf
+    /// формат не меняют — пишут тот же .cdw.
+    /// </summary>
+    private static byte[] ExportRaster(object doc, int dpi, int format, string ext)
     {
         if (Convert.ToInt32(ComLate.Get(doc, "DocumentType")) != DocDrawing)
             throw new KompasException("В картинку выводится только чертёж (.cdw).");
-        dpi = Math.Clamp(dpi, 50, 600);
         var rp = ComLate.CallAs(doc, IidKompasDocument1, "GetInterface", false, ObjectRasterConvertParameters)
                  ?? throw new KompasException("КОМПАС не дал параметры растра.");
-        var png = Path.Combine(Path.GetTempPath(), $"zitech-kompas-{Guid.NewGuid():N}.png");
+        var file = Path.Combine(Path.GetTempPath(), $"zitech-kompas-{Guid.NewGuid():N}.{ext}");
         try
         {
-            ComLate.Set(rp, "RasterFormat", RasterPng);
+            ComLate.Set(rp, "RasterFormat", format);
             ComLate.Set(rp, "ColorBPP", ColorBpp24);
             ComLate.Set(rp, "ColorType", ColorObject);
             ComLate.Set(rp, "Resolution", dpi);
@@ -373,15 +386,15 @@ public sealed class KompasBridge : IKompasBridge, IDisposable
             ComLate.Set(rp, "OnlyThinLine", false);
             // Не 0: тогда у многолистового чертежа КОМПАС пишет «имя(1).png», «имя(2).png»… вместо «имя.png»
             ComLate.Set(rp, "MultiPageOutput", MultiPageOneImage);
-            var ok = ComLate.CallAs(doc, IidKompasDocument1, "SaveAsToRasterFormat", false, png, rp);
-            var file = File.Exists(png) ? png : Path.ChangeExtension(png, null) + "(1).png";
-            if (ok is false || !File.Exists(file)) throw new KompasException("КОМПАС не сохранил чертёж в PNG.");
-            return File.ReadAllBytes(file);
+            var ok = ComLate.CallAs(doc, IidKompasDocument1, "SaveAsToRasterFormat", false, file, rp);
+            var written = File.Exists(file) ? file : Path.ChangeExtension(file, null) + "(1)." + ext;
+            if (ok is false || !File.Exists(written)) throw new KompasException($"КОМПАС не сохранил чертёж в {ext.ToUpperInvariant()}.");
+            return File.ReadAllBytes(written);
         }
         finally
         {
             ComLate.Release(rp);
-            foreach (var f in Directory.EnumerateFiles(Path.GetDirectoryName(png)!, Path.GetFileNameWithoutExtension(png) + "*.png"))
+            foreach (var f in Directory.EnumerateFiles(Path.GetDirectoryName(file)!, Path.GetFileNameWithoutExtension(file) + "*." + ext))
                 try { File.Delete(f); } catch (IOException) { /* временный файл */ }
         }
     }

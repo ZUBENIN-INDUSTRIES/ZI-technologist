@@ -10,23 +10,24 @@ using System.Windows.Media;
 namespace ZiTech.App.Views.Sketches;
 
 /// <summary>
-/// Содержимое вкладки «Эскизы»: сверху кнопки, слева список листов, справа название листа и просмотр с масштабом
-/// (Ctrl+колесо — масштаб). Весь вид собран в коде; цвета — ресурсы <c>Zs.*</c>.
+/// Содержимое вкладки «Эскизы»: сверху кнопки, слева список листов, справа название листа и просмотр
+/// (<see cref="SketchViewer"/>: колесо — масштаб вокруг курсора, перетаскивание — сдвиг, двойной щелчок — вписать).
+/// Масштаб на кнопках и в просмотре — одно состояние (<see cref="SketchesViewModel.Zoom"/>, <see cref="SketchesViewModel.FitToWindow"/>),
+/// в документ оно не пишется. Весь вид собран в коде; цвета — ресурсы <c>Zs.*</c>.
 /// </summary>
 public sealed class SketchesView : UserControl
 {
     private readonly SketchesViewModel _vm;
-    private readonly ContentControl _host = new();
-    private readonly Image _image = new() { Stretch = Stretch.Fill, SnapsToDevicePixels = true };
-    private readonly ScrollViewer _scroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-    private readonly DimensionPickLayer _layer;
+    private readonly SketchViewer _layer = new();
+    private bool _syncing;
 
     public SketchesView(SketchesViewModel vm)
     {
         _vm = vm;
         DataContext = vm;
-        _layer = new DimensionPickLayer(_image);
+        System.Windows.Automation.AutomationProperties.SetName(_layer, "Просмотр эскиза");
         _layer.Picked += (sketch, id) => _ = _vm.PickAsync(sketch, id);
+        _layer.ViewChanged += OnViewChanged;
         SetResourceReference(ForegroundProperty, "Zs.Text");
 
         var root = new Grid { Margin = new Thickness(0, 4, 0, 8) };
@@ -46,14 +47,14 @@ public sealed class SketchesView : UserControl
         Content = root;
 
         vm.PropertyChanged += OnVmChanged;
-        ApplyMode();
         SyncLayer();
+        ApplyZoom();
     }
 
     public SketchesViewModel ViewModel => _vm;
 
-    /// <summary>Картинка со слоем «Размеры чертежа».</summary>
-    public DimensionPickLayer PickLayer => _layer;
+    /// <summary>Просмотр эскиза со слоем «Размеры чертежа».</summary>
+    public SketchViewer PickLayer => _layer;
 
     /// <summary>Переключатель «Размеры чертежа» (null — режима нет).</summary>
     public ToggleButton? PickToggle { get; private set; }
@@ -160,11 +161,11 @@ public sealed class SketchesView : UserControl
         top.Children.Add(title);
 
         var zoom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        zoom.Children.Add(Btn("−", nameof(SketchesViewModel.ZoomOutCommand), "sketches.zoomOut", "Ctrl+колесо"));
+        zoom.Children.Add(Btn("−", nameof(SketchesViewModel.ZoomOutCommand), "sketches.zoomOut", "колесо"));
         var zt = new TextBlock { MinWidth = 78, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 6) };
         zt.SetBinding(TextBlock.TextProperty, new Binding(nameof(SketchesViewModel.ZoomText)));
         zoom.Children.Add(zt);
-        zoom.Children.Add(Btn("+", nameof(SketchesViewModel.ZoomInCommand), "sketches.zoomIn", "Ctrl+колесо"));
+        zoom.Children.Add(Btn("+", nameof(SketchesViewModel.ZoomInCommand), "sketches.zoomIn", "колесо"));
         zoom.Children.Add(Btn("100%", nameof(SketchesViewModel.ZoomActualCommand), "sketches.zoomActual"));
         zoom.Children.Add(Btn("По размеру", nameof(SketchesViewModel.FitCommand), "sketches.fit"));
         Grid.SetColumn(zoom, 3);
@@ -177,61 +178,67 @@ public sealed class SketchesView : UserControl
         pickHint.SetBinding(VisibilityProperty, new Binding(nameof(SketchesViewModel.PickHint)) { Converter = EmptyToCollapsed.Instance });
         DockPanel.SetDock(pickHint, Dock.Top);
 
-        _image.SetBinding(Image.SourceProperty, new Binding(nameof(SketchesViewModel.Preview)));
         // Эскиз — светлый лист на любой теме, как в карте.
-        var frame = new Border { Padding = new Thickness(6), Child = _host, Background = Brushes.White, CornerRadius = new CornerRadius(8) };
+        var frame = new Border { Padding = new Thickness(6), Child = _layer, Background = Brushes.White, CornerRadius = new CornerRadius(8) };
         var column = new DockPanel { LastChildFill = true };
         column.Children.Add(pickHint);
         column.Children.Add(frame);
         Grid.SetRow(column, 1);
         right.Children.Add(column);
 
-        _scroll.PreviewMouseWheel += OnWheel;
-        _host.PreviewMouseWheel += OnWheel;
         return right;
-    }
-
-    private void OnWheel(object sender, MouseWheelEventArgs e)
-    {
-        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
-        (e.Delta > 0 ? _vm.ZoomInCommand : _vm.ZoomOutCommand).Execute(null);
-        e.Handled = true;
     }
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(SketchesViewModel.FitToWindow) or nameof(SketchesViewModel.ImageWidth) or nameof(SketchesViewModel.ImageHeight))
-            ApplyMode();
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(SketchesViewModel.Selected) or nameof(SketchesViewModel.Preview)
-            or nameof(SketchesViewModel.PickDimensions) or nameof(SketchesViewModel.HasDrawingSource))
+            or nameof(SketchesViewModel.Vector) or nameof(SketchesViewModel.PickDimensions) or nameof(SketchesViewModel.HasDrawingSource))
             SyncLayer();
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(SketchesViewModel.FitToWindow) or nameof(SketchesViewModel.Zoom))
+            ApplyZoom();
     }
 
     private void SyncLayer()
     {
-        _layer.Sketch = _vm.Selected?.Sketch;
+        _layer.Show(_vm.Selected?.Sketch, _vm.Preview, _vm.Vector);
         _layer.IsActive = _vm.PickDimensions && _vm.HasDrawingSource;
     }
 
-    /// <summary>«По размеру» — картинка вписана в окно; иначе она в натуральном масштабе × zoom с прокруткой.</summary>
-    private void ApplyMode()
+    /// <summary>Кнопки масштаба → просмотр: «По размеру» — вписать, иначе масштаб модели вокруг центра окна.</summary>
+    private void ApplyZoom()
     {
-        _host.Content = null;
-        _scroll.Content = null;
-        if (_vm.FitToWindow)
+        if (_syncing) return;
+        _syncing = true;
+        try
         {
-            _image.ClearValue(WidthProperty);
-            _image.ClearValue(HeightProperty);
-            _image.Stretch = Stretch.Uniform;
-            _host.Content = _layer;
+            if (_vm.FitToWindow) { if (!_layer.IsFit) _layer.Fit(); }
+            else if (_layer.IsFit || Math.Abs(_layer.Zoom - _vm.Zoom) > 1e-9) _layer.SetZoom(_vm.Zoom);
         }
-        else
-        {
-            _image.Stretch = Stretch.Fill;
-            _image.Width = Math.Max(1, _vm.ImageWidth);
-            _image.Height = Math.Max(1, _vm.ImageHeight);
-            _scroll.Content = _layer;
-            _host.Content = _scroll;
-        }
+        finally { _syncing = false; }
     }
+
+    /// <summary>Просмотр (колесо, перетаскивание, двойной щелчок) → подпись масштаба и кнопки.</summary>
+    private void OnViewChanged(object? sender, EventArgs e)
+    {
+        if (_syncing || _layer.View.IsEmpty) return;
+        _syncing = true;
+        try
+        {
+            _vm.Zoom = _layer.Zoom;
+            _vm.FitToWindow = _layer.IsFit;
+        }
+        finally { _syncing = false; }
+    }
+}
+
+/// <summary>Пустая строка — свёрнуто, иначе — видно.</summary>
+internal sealed class EmptyToCollapsed : IValueConverter
+{
+    public static readonly EmptyToCollapsed Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        string.IsNullOrEmpty(value as string) ? Visibility.Collapsed : Visibility.Visible;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
 }
