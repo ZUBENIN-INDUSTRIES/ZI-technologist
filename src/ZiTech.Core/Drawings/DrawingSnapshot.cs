@@ -48,8 +48,13 @@ public sealed record DrawingDimension(
 /// <param name="DocumentGabarit"><c>GetDocumentGabarit</c> — именно его покрывает PNG.</param>
 /// <param name="Dimensions">Размеры всех видов.</param>
 /// <param name="ReadAtUtc">Когда прочитан.</param>
+/// <param name="Content">
+/// Сам чертёж без оформления листа: объединённый габарит видов и технических требований, мм листа
+/// (рамка и основная надпись — не объекты видов, в него не входят). null — мост его не прочитал.
+/// </param>
 public sealed record DrawingSnapshot(
     string Path,
     RectMm DocumentGabarit,
     IReadOnlyList<DrawingDimension> Dimensions,
-    DateTime ReadAtUtc);
+    DateTime ReadAtUtc,
+    RectMm? Content = null);

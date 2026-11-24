@@ -409,4 +409,82 @@ public sealed class SketchViewerTests(WpfApp wpf) : IDisposable
         Assert.Equal(30, sketch.Source!.Find(k6.Id)!.Nominal);
         Assert.Equal(DrawingLinks.VectorDpi, sketch.Source.VectorDpi);
     }
+
+    /// <summary>Чертёж без рамки — объединённый габарит надписей размеров фикстуры (виды вала).</summary>
+    private static RectMm ContentOf(SketchDrawingSource s) => new(
+        s.Dimensions.Min(d => Math.Min(d.Rect.X1, d.Rect.X2)), s.Dimensions.Min(d => Math.Min(d.Rect.Y1, d.Rect.Y2)),
+        s.Dimensions.Max(d => Math.Max(d.Rect.X1, d.Rect.X2)), s.Dimensions.Max(d => Math.Max(d.Rect.Y1, d.Rect.Y2)));
+
+    private static void AssertHitsAll(SketchDrawingSource source, byte[] png)
+    {
+        var bmp = SketchImages.Decode(png)!;
+        var map = source.CreateMap(bmp.PixelWidth, bmp.PixelHeight);
+        Assert.InRange(Math.Abs(map.OffsetX), 0, 1e-6);                     // вырезка ровно по пикселям: сдвига нет
+        Assert.InRange(Math.Abs(map.OffsetY), 0, 1e-6);
+        foreach (var (id, r) in source.Dimensions)
+        {
+            var (px, py) = map.ToPixel((r.X1 + r.X2) / 2, (r.Y1 + r.Y2) / 2);
+            Assert.InRange(px, 0, bmp.PixelWidth);
+            Assert.InRange(py, 0, bmp.PixelHeight);
+            Assert.Equal(id, map.HitTest(px, py, source.Dimensions));
+        }
+    }
+
+    [Fact]
+    public void No_frame_capture_crops_png_to_drawing_and_hit_test_stays_on_labels()
+    {
+        var full = Source();
+        _kompas.Snapshot = new DrawingSnapshot(full.CdwPath, full.DocumentGabarit, full.Details!, DateTime.UtcNow, ContentOf(full));
+        _kompas.Png = SheetPng(full.DocumentGabarit);
+        var links = Links();
+        links.NoFrame = true;
+        wpf.Run(() =>
+        {
+            var cap = links.CaptureAsync(full.CdwPath).GetAwaiter().GetResult()!;
+            var src = cap.Source!;
+            Assert.True(src.NoFrame);
+            var crop = src.Crop!.Value;
+            Assert.True(crop.Width < full.DocumentGabarit.Width - 20 && crop.Height < full.DocumentGabarit.Height - 20);
+            var content = ContentOf(full);
+            Assert.InRange(content.X1 - Math.Min(crop.X1, crop.X2), SheetCrop.MarginMm - 0.2, SheetCrop.MarginMm + 0.2);
+            var bmp = SketchImages.Decode(cap.Png)!;
+            Assert.Equal(Math.Round(crop.Width * 200 / 25.4), bmp.PixelWidth, 0);
+            AssertHitsAll(src, cap.Png);
+
+            // Вектор хранится целиком, режется при чтении — та же рамка, что у картинки
+            src.VectorDpi = full.VectorDpi;
+            var v = src.ReadVector(Emf());
+            Assert.Equal(crop, v.Extent);
+
+            links.NoFrame = false;                                           // тумблер выкл. — лист целиком
+            var whole = links.CaptureAsync(full.CdwPath).GetAwaiter().GetResult()!;
+            Assert.Null(whole.Source!.Crop);
+            Assert.False(whole.Source.NoFrame);
+            Assert.Same(_kompas.Png, whole.Png);
+        });
+    }
+
+    [Fact]
+    public void Resync_keeps_no_frame_mode_of_the_sketch_whatever_the_toggle()
+    {
+        var full = Source();
+        full.NoFrame = true;
+        var sketch = AddSketch(source: full);
+        var links = Links();
+        links.NoFrame = false;
+        _doc.SelectedObject = _step;
+        var k6 = full.Details!.First(d => d.Tolerance == "k6");
+        Assert.True(links.PickAsync(_doc, sketch, k6.Id).GetAwaiter().GetResult());
+
+        _kompas.Snapshot = new DrawingSnapshot(full.CdwPath, full.DocumentGabarit,
+            full.Details!.Select(d => d.Id == k6.Id ? d with { Nominal = 32, NominalText = "32" } : d).ToList(), DateTime.UtcNow, ContentOf(full));
+        _kompas.Png = SheetPng(full.DocumentGabarit);
+        wpf.Run(() =>
+        {
+            Assert.True(links.SyncAsync(_doc).GetAwaiter().GetResult()!.Applied);
+            Assert.True(sketch.Source!.NoFrame);
+            Assert.NotNull(sketch.Source.Crop);
+            AssertHitsAll(sketch.Source, _doc.Assets.Get(sketch.FileName)!);
+        });
+    }
 }

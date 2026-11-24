@@ -51,16 +51,29 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
     private readonly IKompasBridge _bridge;
     private readonly IShell _shell;
     private readonly TextInsertService _text;
+    private readonly ZiTech.Storage.AppSettings? _settings;
+    private bool _noFrame;
     private readonly Dictionary<string, DrawingSnapshot> _cache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<Guid, string> _notes = [];
     private int _busy;
     private bool _quietFailureShown;
 
-    public DrawingLinks(IKompasBridge bridge, IShell shell, TextInsertService text)
+    public DrawingLinks(IKompasBridge bridge, IShell shell, TextInsertService text, ZiTech.Storage.AppSettings? settings = null)
     {
         _bridge = bridge;
         _shell = shell;
         _text = text;
+        _settings = settings;
+    }
+
+    /// <summary>
+    /// «Без рамки» (<see cref="ZiTech.Storage.AppSettings.KompasNoFrame"/>): новый эскиз из КОМПАС — только чертёж,
+    /// без рамки и основной надписи. Пересъёмка берёт режим самого эскиза (<see cref="SketchDrawingSource.NoFrame"/>).
+    /// </summary>
+    public bool NoFrame
+    {
+        get => _settings?.KompasNoFrame ?? _noFrame;
+        set { if (_settings is not null) _settings.KompasNoFrame = value; else _noFrame = value; }
     }
 
     public IKompasBridge Bridge => _bridge;
@@ -93,16 +106,26 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
     /// Лист чертежа в PNG, размеры с прямоугольниками надписей и векторный снимок листа (по заходу в документ на каждое).
     /// Мост без нового экспорта (старый или подставной) — картинка без источника. null — КОМПАС не выдал лист.
     /// </summary>
-    public static async Task<SketchCapture?> CaptureAsync(IKompasBridge bridge, string cdwPath, int dpi = Dpi)
+    /// <param name="noFrame">
+    /// «Без рамки»: картинка вырезается по чертежу (<see cref="DrawingSnapshot.Content"/> + <see cref="SheetCrop.MarginMm"/>),
+    /// <see cref="SketchDrawingSource.Crop"/> — что она покрывает; векторный снимок хранится целиком и режется при чтении.
+    /// Мост не прочитал чертёж — лист целиком.
+    /// </param>
+    public static async Task<SketchCapture?> CaptureAsync(IKompasBridge bridge, string cdwPath, int dpi = Dpi, bool noFrame = false)
     {
         if (await bridge.ExportSheetAsync(cdwPath, dpi) is { Png.Length: > 0 } export)
         {
             var snapshot = await bridge.ReadDrawingAsync(cdwPath, true);
             SketchDrawingSource? source = null;
+            var png = export.Png;
             if (snapshot is not null)
             {
                 source = SketchDrawingSource.From(snapshot, export.Dpi);
                 source.DocumentGabarit = export.Gabarit;      // картинка покрывает габарит экспорта
+                source.NoFrame = noFrame;
+                if (noFrame && snapshot.Content is { } content && SheetCrop.Around(content, export.Gabarit) is { } crop
+                    && SheetImageCrop.Crop(png, export.Gabarit, export.Dpi, crop) is { } cut)
+                    (png, source.Crop) = cut;
             }
             // Векторный снимок годится, только если снят с того же габарита, что и картинка с надписями
             byte[]? vector = null;
@@ -112,16 +135,17 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
                 vector = v.Emf;
                 source.VectorDpi = v.Dpi;
             }
-            return new SketchCapture(export.Png, source, snapshot, export.Dpi, vector);
+            return new SketchCapture(png, source, snapshot, export.Dpi, vector);
         }
-        var png = await bridge.ExportSheetPngAsync(cdwPath, dpi);
-        return png is { Length: > 0 } ? new SketchCapture(png, null, null, dpi) : null;
+        var sheet = await bridge.ExportSheetPngAsync(cdwPath, dpi);
+        return sheet is { Length: > 0 } ? new SketchCapture(sheet, null, null, dpi) : null;
     }
 
     /// <summary><see cref="CaptureAsync(IKompasBridge, string, int)"/> по очереди с остальными обращениями к КОМПАС.</summary>
     public async Task<SketchCapture?> CaptureAsync(string cdwPath)
     {
-        var capture = await Exclusive(() => CaptureAsync(_bridge, cdwPath));
+        var noFrame = NoFrame;
+        var capture = await Exclusive(() => CaptureAsync(_bridge, cdwPath, Dpi, noFrame));
         if (capture?.Snapshot is { } s) _cache[cdwPath] = s;
         return capture;
     }
@@ -370,15 +394,17 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
             // Изменилось — переснять эскизы с этими чертежами (картинка и надписи — свежие).
             var changedPaths = plan.Changes.Where(c => c.Status is SyncStatus.Changed or SyncStatus.Relinked or SyncStatus.Lost)
                 .Select(c => c.Place.Dimension.Link!.CdwPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // Эскиз переснимается с тем режимом, с каким снят («Без рамки» или лист целиком)
             var sketchPaths = doc.Process.Operations().SelectMany(o => o.Sketches)
                 .Where(s => s.Source is { } src && changedPaths.Contains(src.CdwPath))
-                .Select(s => s.Source!.CdwPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var captures = new Dictionary<string, SketchCapture>(StringComparer.OrdinalIgnoreCase);
-            foreach (var path in sketchPaths)
+                .Select(s => (Path: s.Source!.CdwPath.ToUpperInvariant(), s.Source.CdwPath, s.Source.NoFrame))
+                .DistinctBy(s => (s.Path, s.NoFrame)).ToList();
+            var captures = new Dictionary<(string, bool), SketchCapture>();
+            foreach (var (key, path, noFrame) in sketchPaths)
             {
-                if (await CaptureAsync(_bridge, path) is { Source: not null } cap)
+                if (await CaptureAsync(_bridge, path, Dpi, noFrame) is { Source: not null } cap)
                 {
-                    captures[path] = cap;
+                    captures[(key, noFrame)] = cap;
                     if (cap.Snapshot is { } s) snaps[path] = _cache[path] = s;
                 }
                 else _shell.Log($"КОМПАС: эскиз чертежа «{Path.GetFileName(path)}» не переснят ({_bridge.LastError ?? "нет листа"}).", MessageSeverity.Warning);
@@ -394,9 +420,11 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
             var sketches = 0;
             foreach (var sketch in doc.Process.Operations().SelectMany(o => o.Sketches).ToList())
             {
-                if (sketch.Source is not { } src || !captures.TryGetValue(src.CdwPath, out var cap)) continue;
+                if (sketch.Source is not { } src || !captures.TryGetValue((src.CdwPath.ToUpperInvariant(), src.NoFrame), out var cap)) continue;
                 var fresh = SketchDrawingSource.From(cap.Snapshot!, cap.Dpi);
                 fresh.DocumentGabarit = cap.Source!.DocumentGabarit;
+                fresh.NoFrame = cap.Source.NoFrame;
+                fresh.Crop = cap.Source.Crop;
                 fresh.CdwPath = src.CdwPath;
                 fresh.VectorDpi = cap.Vector is null ? 0 : cap.Source.VectorDpi;
                 commands.Add(SketchOps.ReplaceData(sketch, cap.Png, storage, cap.Vector));

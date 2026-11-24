@@ -49,3 +49,130 @@ public sealed record SheetVector(RectMm Gabarit, double MarginMm, IReadOnlyList<
     /// </summary>
     public static double ScreenWidth(double widthMm) => Math.Clamp(Math.Round(widthMm * 3.4 * 2) / 2, 1, 3);
 }
+
+/// <summary>Вырезка чертежа из листа («Без рамки»): поле вокруг чертежа и привязка к целым пикселям картинки.</summary>
+public static class SheetCrop
+{
+    /// <summary>Поле вокруг чертежа, мм.</summary>
+    public const double MarginMm = 5;
+
+    /// <summary>
+    /// Что вырезать: <paramref name="content"/> (габарит видов и ТТ) с полем <paramref name="marginMm"/>, в пределах
+    /// <paramref name="gabarit"/> (его покрывает экспорт). null — чертёж пуст или вне листа.
+    /// </summary>
+    public static RectMm? Around(RectMm content, RectMm gabarit, double marginMm = MarginMm)
+    {
+        if (content.Width <= 0 || content.Height <= 0) return null;
+        var x1 = Math.Max(Math.Min(content.X1, content.X2) - marginMm, Math.Min(gabarit.X1, gabarit.X2));
+        var y1 = Math.Max(Math.Min(content.Y1, content.Y2) - marginMm, Math.Min(gabarit.Y1, gabarit.Y2));
+        var x2 = Math.Min(Math.Max(content.X1, content.X2) + marginMm, Math.Max(gabarit.X1, gabarit.X2));
+        var y2 = Math.Min(Math.Max(content.Y1, content.Y2) + marginMm, Math.Max(gabarit.Y1, gabarit.Y2));
+        return x2 > x1 && y2 > y1 ? new RectMm(x1, y1, x2, y2) : null;
+    }
+
+    /// <summary>
+    /// Вырезка <paramref name="crop"/> из картинки всего листа (<paramref name="map"/>, <paramref name="pixelWidth"/>×<paramref name="pixelHeight"/>):
+    /// прямоугольник целых пикселей и ровно покрываемый им прямоугольник листа — карта по нему
+    /// (<see cref="SheetPixelMap"/> с этим габаритом и размером вырезки) совпадает с картой листа без сдвига.
+    /// </summary>
+    public static (int X, int Y, int Width, int Height, RectMm Crop) Snap(SheetPixelMap map, RectMm crop, int pixelWidth, int pixelHeight)
+    {
+        var r = map.ToPixelRect(crop);
+        var x0 = Math.Clamp((int)Math.Floor(r.Left), 0, pixelWidth - 1);
+        var y0 = Math.Clamp((int)Math.Floor(r.Top), 0, pixelHeight - 1);
+        var x1 = Math.Clamp((int)Math.Ceiling(r.Right), x0 + 1, pixelWidth);
+        var y1 = Math.Clamp((int)Math.Ceiling(r.Bottom), y0 + 1, pixelHeight);
+        var (mx1, my2) = map.ToMm(x0, y0);
+        var (mx2, my1) = map.ToMm(x1, y1);
+        return (x0, y0, x1 - x0, y1 - y0, new RectMm(mx1, my1, mx2, my2));
+    }
+}
+
+/// <summary>Вырезка векторного снимка.</summary>
+public static class SheetVectorCrop
+{
+    /// <summary>
+    /// Только то, что внутри <paramref name="crop"/>: ломаные обрезаются по краю, заливки-прямоугольники — тоже,
+    /// многоугольник и надпись остаются, если внутри их середина или точка привязки. Поле снимка — 0.
+    /// </summary>
+    public static SheetVector CropTo(this SheetVector v, RectMm crop)
+    {
+        double l = Math.Min(crop.X1, crop.X2), r = Math.Max(crop.X1, crop.X2);
+        double b = Math.Min(crop.Y1, crop.Y2), t = Math.Max(crop.Y1, crop.Y2);
+        bool Inside(double x, double y) => x >= l && x <= r && y >= b && y <= t;
+        var items = new List<VectorItem>(v.Items.Count);
+        foreach (var item in v.Items)
+        {
+            switch (item)
+            {
+                case VectorLine line:
+                {
+                    var run = new List<double>();
+                    void Flush()
+                    {
+                        if (run.Count >= 4) items.Add(line with { Points = [.. run] });
+                        run = [];
+                    }
+                    var p = line.Points;
+                    for (var i = 0; i + 3 < p.Length; i += 2)
+                    {
+                        if (!Clip(p[i], p[i + 1], p[i + 2], p[i + 3], l, b, r, t, out var a))
+                        {
+                            Flush();
+                            continue;
+                        }
+                        // Продолжение той же ломаной — если отрезок начинается там, где кончился прежний
+                        if (run.Count >= 2 && (run[^2] != a.X1 || run[^1] != a.Y1)) Flush();
+                        if (run.Count == 0) { run.Add(a.X1); run.Add(a.Y1); }
+                        run.Add(a.X2); run.Add(a.Y2);
+                    }
+                    Flush();
+                    break;
+                }
+                case VectorFill { Rects.Length: > 0 } fill:
+                {
+                    var rects = new List<double>();
+                    for (var i = 0; i + 3 < fill.Rects.Length; i += 4)
+                    {
+                        var x1 = Math.Max(Math.Min(fill.Rects[i], fill.Rects[i + 2]), l);
+                        var x2 = Math.Min(Math.Max(fill.Rects[i], fill.Rects[i + 2]), r);
+                        var y1 = Math.Max(Math.Min(fill.Rects[i + 1], fill.Rects[i + 3]), b);
+                        var y2 = Math.Min(Math.Max(fill.Rects[i + 1], fill.Rects[i + 3]), t);
+                        if (x2 > x1 && y2 > y1) rects.AddRange([x1, y1, x2, y2]);
+                    }
+                    if (rects.Count > 0) items.Add(fill with { Rects = [.. rects] });
+                    break;
+                }
+                case VectorFill fill:
+                {
+                    double sx = 0, sy = 0;
+                    var n = fill.Polygon.Length / 2;
+                    for (var i = 0; i < n; i++) { sx += fill.Polygon[2 * i]; sy += fill.Polygon[2 * i + 1]; }
+                    if (n > 0 && Inside(sx / n, sy / n)) items.Add(fill);
+                    break;
+                }
+                case VectorText text when Inside(text.X, text.Y):
+                    items.Add(text);
+                    break;
+            }
+        }
+        return new SheetVector(new RectMm(l, b, r, t), 0, items);
+    }
+
+    /// <summary>Отрезок внутри прямоугольника (Лианг — Барски); false — целиком снаружи.</summary>
+    private static bool Clip(double x1, double y1, double x2, double y2, double l, double b, double r, double t,
+        out (double X1, double Y1, double X2, double Y2) result)
+    {
+        double t0 = 0, t1 = 1, dx = x2 - x1, dy = y2 - y1;
+        result = default;
+        foreach (var (pp, q) in new[] { (-dx, x1 - l), (dx, r - x1), (-dy, y1 - b), (dy, t - y1) })
+        {
+            if (pp == 0) { if (q < 0) return false; continue; }
+            var u = q / pp;
+            if (pp < 0) { if (u > t1) return false; if (u > t0) t0 = u; }
+            else { if (u < t0) return false; if (u < t1) t1 = u; }
+        }
+        result = (x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy);
+        return true;
+    }
+}

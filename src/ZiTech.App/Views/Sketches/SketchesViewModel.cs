@@ -399,7 +399,7 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
         ZiTech.Core.Drawings.SheetVector? vector = null;
         if (bytes is not null)
         {
-            try { vector = ZiTech.Core.Drawings.EmfSheetReader.Read(bytes, sketch!.Source!.DocumentGabarit, sketch.Source.VectorDpi); }
+            try { vector = sketch!.Source!.ReadVector(bytes); }
             catch (Exception ex) when (ex is InvalidDataException or ArgumentException) { }
         }
         Vector = vector;

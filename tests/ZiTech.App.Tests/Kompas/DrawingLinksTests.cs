@@ -446,4 +446,26 @@ public sealed class DrawingLinksTests(WpfApp wpf) : IDisposable
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void No_frame_setting_is_off_in_old_settings_file_and_round_trips()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "zitech-noframe-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "settings.json");
+            File.WriteAllText(path, """{ "UiTheme": "light", "KompasPath": "C:\\K\\kStudy.exe", "KompasSyncMinutes": 5 }""");
+            var old = AppSettings.Load(path);
+            Assert.False(old.KompasNoFrame);
+            var shell = new LinkShell(_doc);
+            var links = new DrawingLinks(_kompas, shell, new TextInsertService(shell, _inline), old);
+            Assert.False(links.NoFrame);
+            links.NoFrame = true;
+            Assert.True(old.KompasNoFrame);
+            old.Save();
+            Assert.True(AppSettings.Load(path).KompasNoFrame);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
 }

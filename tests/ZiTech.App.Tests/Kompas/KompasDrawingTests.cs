@@ -37,7 +37,18 @@ public sealed class KompasFixture : IDisposable
     public void Dispose() => Bridge.Dispose();
 }
 
-public class KompasDrawingTests(KompasFixture kompas, ITestOutputHelper output) : IClassFixture<KompasFixture>
+/// <summary>
+/// Живые тесты КОМПАС — одной коллекцией с одним мостом: иначе классы идут параллельно, и мост одного закрывает
+/// скрытый КОМПАС, к которому подключился другой.
+/// </summary>
+[CollectionDefinition(Name)]
+public sealed class KompasCollection : ICollectionFixture<KompasFixture>
+{
+    public const string Name = "КОМПАС живой";
+}
+
+[Collection(KompasCollection.Name)]
+public class KompasDrawingTests(KompasFixture kompas, ITestOutputHelper output)
 {
     private KompasBridge Bridge => kompas.Bridge;
 

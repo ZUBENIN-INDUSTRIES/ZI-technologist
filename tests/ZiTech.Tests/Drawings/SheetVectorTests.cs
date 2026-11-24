@@ -13,7 +13,7 @@ namespace ZiTech.Tests.Drawings;
 /// </summary>
 public sealed class SheetVectorTests
 {
-    private static string Fixture(string name)
+    internal static string Fixture(string name)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ZiTech.sln"))) dir = dir.Parent;
@@ -23,7 +23,7 @@ public sealed class SheetVectorTests
     private static SketchDrawingSource Source() =>
         JsonSerializer.Deserialize<SketchDrawingSource>(File.ReadAllText(Fixture("shaft-dims.source.json")), ZitFile.JsonOptions)!;
 
-    private static SheetVector Shaft(out SketchDrawingSource source)
+    internal static SheetVector Shaft(out SketchDrawingSource source)
     {
         source = Source();
         return EmfSheetReader.Read(File.ReadAllBytes(Fixture("shaft-dims.emf")), source.DocumentGabarit, source.VectorDpi);
@@ -497,5 +497,68 @@ public sealed class SheetViewportTests
         empty.SetContent(100, 50);
         empty.SetView(200, 200);
         Assert.Equal(2, empty.Scale, 9);                                // появились размеры — лист вписан
+    }
+
+    private static IEnumerable<(double X, double Y)> Points(VectorItem i) => i switch
+    {
+        VectorLine l => Enumerable.Range(0, l.Points.Length / 2).Select(j => (l.Points[2 * j], l.Points[2 * j + 1])),
+        VectorText t => [(t.X, t.Y)],
+        _ => [],
+    };
+
+    [Fact]
+    public void No_frame_crop_keeps_drawing_drops_frame_and_title_block_and_hit_test_stays()
+    {
+        var full = SheetVectorTests.Shaft(out var source);
+        var content = new RectMm(
+            source.Dimensions.Min(d => Math.Min(d.Rect.X1, d.Rect.X2)), source.Dimensions.Min(d => Math.Min(d.Rect.Y1, d.Rect.Y2)),
+            source.Dimensions.Max(d => Math.Max(d.Rect.X1, d.Rect.X2)), source.Dimensions.Max(d => Math.Max(d.Rect.Y1, d.Rect.Y2)));
+        var crop = SheetCrop.Around(content, source.DocumentGabarit)!.Value;
+        Assert.Equal(content.X1 - SheetCrop.MarginMm, crop.X1, 6);
+
+        // Привязка к пикселям картинки листа 200 dpi: карта вырезки совпадает с картой листа, хит-тест — на тех же надписях
+        var k = source.Dpi / 25.4;
+        int w = (int)Math.Round((source.DocumentGabarit.Width + 1) * k), h = (int)Math.Round((source.DocumentGabarit.Height + 1) * k);
+        var sheet = new SheetPixelMap(source.DocumentGabarit, source.Dpi, w, h);
+        var (x0, y0, cw, ch, exact) = SheetCrop.Snap(sheet, crop, w, h);
+        Assert.InRange(exact.Width - crop.Width, 0, 2 / k);
+        var cut = new SheetPixelMap(exact, source.Dpi, cw, ch);
+        foreach (var (id, r) in source.Dimensions)
+        {
+            var (sx, sy) = sheet.ToPixel((r.X1 + r.X2) / 2, (r.Y1 + r.Y2) / 2);
+            var (cx, cy) = cut.ToPixel((r.X1 + r.X2) / 2, (r.Y1 + r.Y2) / 2);
+            Assert.Equal(sx - x0, cx, 6);
+            Assert.Equal(sy - y0, cy, 6);
+            Assert.Equal(id, cut.HitTest(cx, cy, source.Dimensions));
+        }
+
+        source.Crop = exact;
+        var v = source.ReadVector(File.ReadAllBytes(SheetVectorTests.Fixture("shaft-dims.emf")));
+        Assert.Equal(exact, v.Extent);
+        Assert.True(v.Items.Count < full.Items.Count);
+        Assert.All(v.Items.SelectMany(Points), p => Assert.True(
+            p.X >= exact.X1 - 1e-9 && p.X <= exact.X2 + 1e-9 && p.Y >= exact.Y1 - 1e-9 && p.Y <= exact.Y2 + 1e-9, $"{p}"));
+        // Основная надпись (справа внизу) и рамка (отрезки почти во всю высоту листа) — снаружи
+        Assert.Contains(full.Items.OfType<VectorText>(), t => t.X > 230 && t.Y < 60);
+        Assert.DoesNotContain(v.Items.OfType<VectorText>(), t => t.X > 230 && t.Y < 60);
+        Assert.Contains(full.Items.OfType<VectorLine>(), l => Points(l).Max(p => p.Y) - Points(l).Min(p => p.Y) > 250);
+        Assert.DoesNotContain(v.Items.OfType<VectorLine>(), l => Points(l).Max(p => p.Y) - Points(l).Min(p => p.Y) > 250);
+        var texts = v.Items.OfType<VectorText>().ToList();
+        Assert.All(source.Dimensions, d => Assert.Contains(texts, t =>
+            t.X >= Math.Min(d.Rect.X1, d.Rect.X2) - 1.5 && t.X <= Math.Max(d.Rect.X1, d.Rect.X2) + 1.5
+            && t.Y >= Math.Min(d.Rect.Y1, d.Rect.Y2) - 1.5 && t.Y <= Math.Max(d.Rect.Y1, d.Rect.Y2) + 1.5));
+    }
+
+    [Fact]
+    public void Crop_clips_lines_and_fills_crossing_the_edge()
+    {
+        var v = new SheetVector(new RectMm(0, 0, 100, 100), 0.5,
+            [new VectorLine([-10, 50, 50, 50, 50, 150], 0.5, 0), new VectorLine([200, 200, 300, 300], 0.5, 0),
+             new VectorFill([-5, -5, 10, 10], [], 0)]);
+        var c = v.CropTo(new RectMm(0, 0, 60, 60));
+        Assert.Equal(2, c.Items.Count);
+        Assert.Equal([0, 50, 50, 50, 50, 60], Assert.IsType<VectorLine>(c.Items[0]).Points.Select(p => Math.Round(p, 9)));
+        Assert.Equal([0, 0, 10, 10], Assert.IsType<VectorFill>(c.Items[1]).Rects);
+        Assert.Equal(0, c.MarginMm);
     }
 }

@@ -49,6 +49,11 @@ public sealed class AppSettings
     /// (только кнопкой «Обновить из КОМПАС»). Нет в старом settings.json — 0.
     /// </summary>
     public int KompasSyncMinutes { get; set; }
+    /// <summary>
+    /// «КОМПАС → Эскиз → Без рамки»: эскиз из чертежа — только сам чертёж (виды и ТТ), без рамки и основной надписи.
+    /// Нет в старом settings.json — false.
+    /// </summary>
+    public bool KompasNoFrame { get; set; }
 
     // ── Состояние окна ──
     public WindowLayout Layout { get; set; } = new();

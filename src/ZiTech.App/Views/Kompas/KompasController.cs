@@ -95,7 +95,8 @@ public sealed class KompasController(IKompasBridge bridge, IShell shell)
 }
 
 /// <summary>Вкладка ленты «КОМПАС».</summary>
-internal sealed class KompasRibbon(KompasController kompas, IShell shell, DrawingLinks links) : IRibbonContributor
+internal sealed class KompasRibbon(KompasController kompas, IShell shell, DrawingLinks links,
+    ZiTech.App.Views.Settings.SettingsApplier? settings = null) : IRibbonContributor
 {
     public IEnumerable<RibbonItem> GetItems()
     {
@@ -137,6 +138,18 @@ internal sealed class KompasRibbon(KompasController kompas, IShell shell, Drawin
         {
             Id = "kompas.syncDimensions", Order = 16,
             ToolTip = "Сверить размеры-ссылки ТП с чертежами КОМПАС: обновить значения, отметить потерянные, переснять эскизы",
+        };
+        // Вставка эскиза — «Из КОМПАС» на эскизе операции/перехода; тумблер решает, брать ли рамку и основную надпись
+        yield return new RibbonItem(tab, "Эскиз", "Без рамки", SymbolRegular.CropInterim24,
+            new ShellCommand(() =>
+            {
+                if (settings is not null) settings.Change(s => s.KompasNoFrame = !s.KompasNoFrame);
+                else links.NoFrame = !links.NoFrame;
+                shell.Log(links.NoFrame ? "КОМПАС: эскиз из чертежа — без рамки и основной надписи." : "КОМПАС: эскиз из чертежа — лист целиком.", MessageSeverity.Info);
+            }))
+        {
+            Id = "kompas.noFrame", Order = 17, IsToggle = true, IsChecked = () => links.NoFrame,
+            ToolTip = "Эскиз из чертежа КОМПАС — только виды и технические требования, без рамки и основной надписи",
         };
         yield return new RibbonItem(tab, "Файл", "Открыть в КОМПАС", SymbolRegular.Open24,
             new ShellCommand(() => kompas.OpenInKompasAsync().Forget(shell)))
