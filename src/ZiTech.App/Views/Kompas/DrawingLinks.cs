@@ -380,6 +380,7 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
                 fresh.DocumentGabarit = cap.Source!.DocumentGabarit;
                 fresh.NoFrame = cap.Source.NoFrame;
                 fresh.Crop = cap.Source.Crop;
+                fresh.Frame = cap.Source.Frame;
                 fresh.CdwPath = src.CdwPath;
                 fresh.VectorDpi = cap.Vector is null ? 0 : cap.Source.VectorDpi;
                 commands.Add(SketchOps.ReplaceData(sketch, cap.Png, storage, cap.Vector));

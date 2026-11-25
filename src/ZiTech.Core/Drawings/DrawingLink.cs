@@ -75,6 +75,11 @@ public sealed class SketchDrawingSource
     /// <see cref="DocumentGabarit"/>. Векторный снимок хранится целиком и режется при чтении (<see cref="ReadVector"/>).
     /// </summary>
     public RectMm? Crop { get; set; }
+    /// <summary>
+    /// «Без рамки»: оформление листа, выброшенное из картинки, и перенесённый знак «в остальном» — так же режется
+    /// векторный снимок при чтении. null — старый файл или лист не распознан (тогда только <see cref="Crop"/>).
+    /// </summary>
+    public SheetFrame? Frame { get; set; }
 
     /// <summary>Источник по снимку чертежа: берутся размеры, у которых мост прочитал габарит надписи.</summary>
     public static SketchDrawingSource From(DrawingSnapshot snapshot, double dpi) => new()
@@ -94,10 +99,14 @@ public sealed class SketchDrawingSource
     /// <summary>Карта «мм листа ↔ пиксели» для картинки эскиза фактического размера.</summary>
     public SheetPixelMap CreateMap(int pixelWidth, int pixelHeight) => new(Crop ?? DocumentGabarit, Dpi, pixelWidth, pixelHeight);
 
-    /// <summary>Векторный снимок листа (EMF с разрешением <see cref="VectorDpi"/>), вырезанный по <see cref="Crop"/>, если он задан.</summary>
+    /// <summary>
+    /// Векторный снимок листа (EMF с разрешением <see cref="VectorDpi"/>): без оформления (<see cref="Frame"/>) и
+    /// вырезанный по <see cref="Crop"/>, если они заданы.
+    /// </summary>
     public SheetVector ReadVector(byte[] emf)
     {
         var v = EmfSheetReader.Read(emf, DocumentGabarit, VectorDpi);
+        if (Frame is { } f) v = v.WithoutFrame(f, Dimensions.Select(d => d.Rect));
         return Crop is { } c ? v.CropTo(c) : v;
     }
 }

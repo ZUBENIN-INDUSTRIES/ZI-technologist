@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using Xunit.Abstractions;
 using ZiTech.App.Views.Kompas;
@@ -123,6 +123,124 @@ public class KompasVectorTests(KompasFixture kompas, ITestOutputHelper output)
             add.Sketch.Source = source;
             add.Do(p);
             ZitFile.Save(Path.ChangeExtension(zit, null) + "-noframe.zit", p, assets);
+        }
+    }
+
+    /// <summary>
+    /// Копия вала во временной папке с ТТ над основной надписью и знаком «√ Ra 12,5 (√)» в углу рамки — обычная
+    /// компоновка, при которой прямоугольник «видов + ТТ» накрывал штамп. Файл пользователя не меняется.
+    /// </summary>
+    private string CopyWithTechnicalRequirements(string dir)
+    {
+        var copy = Path.Combine(dir, "shaft-dims-tt.cdw");
+        File.Copy(KompasFixture.ShaftPath, copy, true);
+        var app = typeof(KompasBridge).GetField("_app7", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .GetValue(kompas.Bridge)!;
+        var docs = ComLate.Get(app, "Documents")!;
+        var doc = ComLate.Call(docs, "Open", copy, false, false)!;
+        try
+        {
+            var drawing = new Guid("c2214318-5c89-40f8-a25c-c87d08b490f4");      // IDrawingDocument
+            var tt = ComLate.CallAs(doc, drawing, "TechnicalDemand", true)!;
+            var text = ComLate.Get(tt, "Text")!;
+            foreach (var s in new[] { "1. *Размеры для справок.", "2. Неуказанные предельные отклонения размеров: H14, h14, ±IT14/2.", "3. Острые кромки притупить." })
+                ComLate.Set(ComLate.Call(text, "Add")!, "Str", s);
+            try
+            {
+                ComLate.Set(tt, "AutoPlacement", false);
+                ComLate.Set(tt, "BlocksGabarits", new double[] { 232, 64, 413, 100 });      // над основной надписью A3 (230…415 × 5…60)
+            }
+            catch (Exception e) when (e is System.Runtime.InteropServices.COMException or System.Reflection.TargetInvocationException or MissingMethodException)
+            {
+                output.WriteLine("ТТ: размещение не задано — " + e.GetBaseException().Message);
+            }
+            ComLate.Call(tt, "Update");
+            var rough = ComLate.CallAs(doc, drawing, "SpecRough", true)!;
+            ComLate.Set(rough, "Text", "Ra 12,5");
+            ComLate.Set(rough, "AddSign", true);
+            ComLate.Call(rough, "Update");
+            ComLate.Call(doc, "Save");
+        }
+        finally { ComLate.Call(doc, "Close", 0); ComLate.Release(doc); ComLate.Release(docs); }
+        return copy;
+    }
+
+    [KompasFact]
+    public async Task No_frame_capture_with_technical_requirements_above_title_block_drops_title_block_keeps_tt()
+    {
+        if (!kompas.Ready) return;
+        var dir = Environment.GetEnvironmentVariable("ZITECH_NOFRAME_DIR") is { Length: > 0 } keep ? keep
+            : Directory.CreateTempSubdirectory("zitech-noframe-").FullName;
+        try
+        {
+            var cdw = CopyWithTechnicalRequirements(dir);
+            var cap = await SketchCaptures.CaptureAsync(kompas.Bridge, cdw, DrawingLinks.Dpi, noFrame: true);
+            Assert.True(cap is not null, kompas.Bridge.LastError);
+            var source = cap!.Source!;
+            Assert.NotNull(source.Frame);
+            var frame = source.Frame!;
+            var crop = Assert.NotNull(source.Crop);
+            var tt = frame.Keep.Where(r => cap.Snapshot!.Rough is not { } s || r != s).ToList();
+            output.WriteLine($"ТТ {string.Join("; ", tt)}, знак {cap.Snapshot!.Rough}, сдвиг {frame.MoveDx:F1};{frame.MoveDy:F1}, вырезка {crop}");
+            Assert.NotEmpty(tt);
+            Assert.Equal(new RectMm(230, 5, 415, 60), frame.Stamp);
+            Assert.Equal(18, source.Dimensions.Count);
+
+            // Вектор: ни одного знака основной надписи и ничего в рамке; ТТ и все размеры — на месте
+            var full = EmfSheetReader.Read(cap.Vector!, source.DocumentGabarit, source.VectorDpi);
+            var cut = source.ReadVector(cap.Vector!);
+            Assert.Contains(full.Items.OfType<VectorText>(), t => SheetFrame.Contains(frame.Stamp, t.X, t.Y));
+            Assert.DoesNotContain(cut.Items.OfType<VectorText>(), t => SheetFrame.Contains(frame.Stamp, t.X, t.Y)
+                && !source.Dimensions.Any(d => Inside(d.Rect, t.X, t.Y, 1)));
+            Assert.DoesNotContain(cut.Items.OfType<VectorLine>(), l =>
+                Enumerable.Range(0, l.Points.Length / 2).Any(j => !SheetFrame.Contains(SheetFrame.Grow(frame.Inner, -0.5), l.Points[2 * j], l.Points[2 * j + 1])));
+            var ttTexts = cut.Items.OfType<VectorText>().Count(t => tt.Any(r => Inside(r, t.X, t.Y, 1)));
+            output.WriteLine($"вектор: {full.Items.Count} → {cut.Items.Count}, знаков ТТ {ttTexts}");
+            Assert.True(ttTexts > 20, $"знаков ТТ {ttTexts}");
+            var texts = cut.Items.OfType<VectorText>().ToList();
+            Assert.All(source.Dimensions, d => Assert.Contains(texts, t => Inside(d.Rect, t.X, t.Y, 1.5)));
+
+            // Картинка: края вырезки чистые, в области штампа (вне ТТ и размеров) — ни одной тёмной точки
+            var bmp = new System.Windows.Media.Imaging.FormatConvertedBitmap(
+                ZiTech.App.Views.Sketches.SketchImages.Decode(cap.Png), System.Windows.Media.PixelFormats.Gray8, null, 0);
+            var map = source.CreateMap(bmp.PixelWidth, bmp.PixelHeight);
+            var pixels = new byte[bmp.PixelWidth * bmp.PixelHeight];
+            bmp.CopyPixels(pixels, bmp.PixelWidth, 0);
+            int edge = 0, stamp = 0, ttDark = 0;
+            var band = (int)(1.5 * map.PixelsPerMm);
+            for (var y = 0; y < bmp.PixelHeight; y++)
+                for (var x = 0; x < bmp.PixelWidth; x++)
+                {
+                    if (pixels[y * bmp.PixelWidth + x] >= 128) continue;
+                    if (x < band || y < band || x >= bmp.PixelWidth - band || y >= bmp.PixelHeight - band) edge++;
+                    var (mx, my) = map.ToMm(x + 0.5, y + 0.5);
+                    if (tt.Any(r => Inside(r, mx, my, 1))) ttDark++;
+                    else if (Inside(frame.Stamp, mx, my, 0.6) && !source.Dimensions.Any(d => Inside(d.Rect, mx, my, 1))) stamp++;
+                }
+            output.WriteLine($"PNG {bmp.PixelWidth}×{bmp.PixelHeight}: тёмных у края {edge}, в штампе {stamp}, в ТТ {ttDark}");
+            Assert.Equal(0, edge);
+            Assert.Equal(0, stamp);
+            Assert.True(ttDark > 100);
+
+            if (Environment.GetEnvironmentVariable("ZITECH_DEMO_ZIT") is { Length: > 0 } zit)
+            {
+                source.CdwPath = cdw;
+                var p = TechProcess.CreateNew();
+                var op = new Operation { Number = "005", Name = "Токарная" };
+                op.Children.Add(new Step { Number = "1", Text = new RichText("Точить поверхность, выдерживая размер ") });
+                p.Children.Add(op);
+                var assets = new ZitAssets();
+                var add = SketchOps.Add(op.Id, cap.Png, "png", new MemoryStorage(assets), vector: cap.Vector);
+                add.Sketch.Source = source;
+                add.Do(p);
+                ZitFile.Save(zit, p, assets);
+                File.WriteAllBytes(Path.ChangeExtension(zit, ".png"), cap.Png);
+            }
+        }
+        finally
+        {
+            if (Environment.GetEnvironmentVariable("ZITECH_NOFRAME_DIR") is not { Length: > 0 })
+                try { Directory.Delete(dir, true); } catch (IOException) { /* КОМПАС ещё держит файл */ }
         }
     }
 

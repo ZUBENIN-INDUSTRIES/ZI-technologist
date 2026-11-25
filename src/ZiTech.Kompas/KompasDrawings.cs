@@ -93,7 +93,11 @@ internal static class KompasDrawings
                 }
             }
         }
-        return new DrawingSnapshot(path, DocumentGabarit(doc), list, DateTime.UtcNow, ContentGabarit(doc, views, bag));
+        var gabarit = DocumentGabarit(doc);
+        var (content, keep, rough) = ContentGabarit(doc, views, bag);
+        var frame = Frame(doc, gabarit);
+        frame?.Keep.AddRange(keep);
+        return new DrawingSnapshot(path, gabarit, list, DateTime.UtcNow, content, frame, rough);
     }
 
     /// <summary>
@@ -101,8 +105,10 @@ internal static class KompasDrawings
     /// вид не даёт габарита), технических требований (<c>ITechnicalDemand.BlocksGabarits</c>) и знака неуказанной
     /// шероховатости. Рамка и основная надпись — оформление листа, не объекты видов. null — не прочитался.
     /// </summary>
-    private static RectMm? ContentGabarit(object doc, object views, ComBag bag)
+    private static (RectMm? Content, List<RectMm> Keep, RectMm? Rough) ContentGabarit(object doc, object views, ComBag bag)
     {
+        var keep = new List<RectMm>();
+        RectMm? roughRect = null;
         double x1 = double.MaxValue, y1 = double.MaxValue, x2 = double.MinValue, y2 = double.MinValue;
         void Add(double ax, double ay, double bx, double by)
         {
@@ -111,16 +117,16 @@ internal static class KompasDrawings
             x1 = Math.Min(x1, Math.Min(ax, bx)); x2 = Math.Max(x2, Math.Max(ax, bx));
             y1 = Math.Min(y1, Math.Min(ay, by)); y2 = Math.Max(y2, Math.Max(ay, by));
         }
-        bool Gabarit(object obj)
+        RectMm? Gabarit(object obj)
         {
             var o = new double[4];
             try
             {
-                if (ComLate.CallAsOut(doc, IidDocument2D1, "GetObjectsGabarit", o, obj) is false) return false;
+                if (ComLate.CallAsOut(doc, IidDocument2D1, "GetObjectsGabarit", o, obj) is false) return null;
             }
-            catch (Exception e) when (e is COMException or InvalidCastException or System.Reflection.TargetInvocationException) { return false; }
+            catch (Exception e) when (e is COMException or InvalidCastException or System.Reflection.TargetInvocationException) { return null; }
             Add(o[0], o[1], o[2], o[3]);
-            return true;
+            return Math.Abs(o[2] - o[0]) > 1e-6 || Math.Abs(o[3] - o[1]) > 1e-6 ? new RectMm(o[0], o[1], o[2], o[3]) : null;
         }
         try
         {
@@ -128,7 +134,7 @@ internal static class KompasDrawings
             for (var vi = 0; vi < count; vi++)
                 if (bag.Add(ComLate.CallAs(views, IidViews, "View", true, vi)) is { } view) Gabarit(view);
         }
-        catch (Exception e) when (e is COMException or InvalidCastException) { return null; }
+        catch (Exception e) when (e is COMException or InvalidCastException) { return (null, keep, null); }
         // ТТ — не рамка: остаются в вырезке
         try
         {
@@ -137,22 +143,67 @@ internal static class KompasDrawings
                 && ComLate.CallAs(tt, IidTechnicalDemand, "BlocksGabarits", true) is Array blocks)
             {
                 var v = blocks.Cast<object>().Select(Convert.ToDouble).ToArray();
-                for (var i = 0; i + 3 < v.Length; i += 4) Add(v[i], v[i + 1], v[i + 2], v[i + 3]);
+                for (var i = 0; i + 3 < v.Length; i += 4)
+                {
+                    Add(v[i], v[i + 1], v[i + 2], v[i + 3]);
+                    keep.Add(new RectMm(v[i], v[i + 1], v[i + 2], v[i + 3]));
+                }
             }
         }
         catch (Exception e) when (e is COMException or InvalidCastException or FormatException) { /* ТТ нет */ }
         try
         {
             if (bag.Add(ComLate.CallAs(doc, IidDrawingDocument, "SpecRough", true)) is { } rough
-                && Convert.ToBoolean(ComLate.CallAs(rough, IidSpecRough, "IsCreated", true)) && !Gabarit(rough))
+                && Convert.ToBoolean(ComLate.CallAs(rough, IidSpecRough, "IsCreated", true)))
             {
-                var x = Convert.ToDouble(ComLate.CallAs(rough, IidSpecRough, "X", true));
-                var y = Convert.ToDouble(ComLate.CallAs(rough, IidSpecRough, "Y", true));
-                Add(x - 25, y - 12, x, y);    // знак «√ (√)» левее и ниже точки привязки (у правого верхнего угла рамки)
+                roughRect = Gabarit(rough);
+                if (roughRect is null)
+                {
+                    var x = Convert.ToDouble(ComLate.CallAs(rough, IidSpecRough, "X", true));
+                    var y = Convert.ToDouble(ComLate.CallAs(rough, IidSpecRough, "Y", true));
+                    // Знак «√ Ra 12,5 (√)» (v23): ≈ X−6…X+55 × Y…Y+14 — точка привязки у нижнего края; с запасом
+                    roughRect = new RectMm(x - 10, y - 2, x + 62, y + 17);
+                    Add(x - 10, y - 2, x + 62, y + 17);
+                }
+                keep.Add(roughRect.Value);
             }
         }
         catch (Exception e) when (e is COMException or InvalidCastException) { /* знака нет */ }
-        return x2 > x1 && y2 > y1 ? new RectMm(x1, y1, x2, y2) : null;
+        return (x2 > x1 && y2 > y1 ? new RectMm(x1, y1, x2, y2) : null, keep, roughRect);
+    }
+
+    /// <summary>
+    /// Оформление первого листа (<c>LayoutSheets[0]</c>): формат из <c>ISheetFormat</c>, основная надпись по стилю
+    /// оформления (<c>LayoutStyleNumber</c> 2 в GRAPHIC.LYT — последующие листы, форма 2а высотой 15 мм; иначе форма 1, 55 мм).
+    /// null — листа нет или габарит документа не совпал с листом.
+    /// </summary>
+    private static SheetFrame? Frame(object doc, RectMm gabarit)
+    {
+        object? sheets = null, sheet = null, format = null;
+        try
+        {
+            sheets = ComLate.Get(doc, "LayoutSheets");
+            if (sheets is null || Convert.ToInt32(ComLate.Get(sheets, "Count")) != 1) return null;
+            sheet = ComLate.Get(sheets, "Item", 0);
+            format = sheet is null ? null : ComLate.Get(sheet, "Format");
+            if (format is null) return null;
+            var w = Convert.ToDouble(ComLate.Get(format, "FormatWidth"));
+            var h = Convert.ToDouble(ComLate.Get(format, "FormatHeight"));
+            var style = Convert.ToInt32(ComLate.Get(sheet!, "LayoutStyleNumber"));
+            var lib = ComLate.Str(ComLate.Get(sheet!, "LayoutLibraryFileName"));
+            var form2 = style == 2 && lib.EndsWith("GRAPHIC.LYT", StringComparison.OrdinalIgnoreCase);
+            return SheetFrame.ForSheet(gabarit, w, h, form2 ? 15 : 55);
+        }
+        catch (Exception e) when (e is COMException or InvalidCastException or FormatException or System.Reflection.TargetInvocationException)
+        {
+            return null;
+        }
+        finally
+        {
+            ComLate.Release(format);
+            ComLate.Release(sheet);
+            ComLate.Release(sheets);
+        }
     }
 
     /// <summary>Габарит документа в мм листа (<c>IKompasDocument1.GetDocumentGabarit</c>) — его покрывает PNG экспорта.</summary>

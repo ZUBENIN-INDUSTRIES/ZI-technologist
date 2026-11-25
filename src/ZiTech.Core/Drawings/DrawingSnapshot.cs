@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace ZiTech.Core.Drawings;
 
@@ -52,9 +52,13 @@ public sealed record DrawingDimension(
 /// Сам чертёж без оформления листа: объединённый габарит видов и технических требований, мм листа
 /// (рамка и основная надпись — не объекты видов, в него не входят). null — мост его не прочитал.
 /// </param>
+/// <param name="Frame">Оформление листа (рамка, основная надпись) с блоками ТТ и знака шероховатости в <see cref="SheetFrame.Keep"/>; null — не прочитано.</param>
+/// <param name="Rough">Знак неуказанной шероховатости «в остальном», мм листа; null — его нет.</param>
 public sealed record DrawingSnapshot(
     string Path,
     RectMm DocumentGabarit,
     IReadOnlyList<DrawingDimension> Dimensions,
     DateTime ReadAtUtc,
-    RectMm? Content = null);
+    RectMm? Content = null,
+    SheetFrame? Frame = null,
+    RectMm? Rough = null);

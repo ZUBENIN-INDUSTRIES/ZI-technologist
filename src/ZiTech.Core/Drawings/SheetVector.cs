@@ -54,7 +54,7 @@ public sealed record SheetVector(RectMm Gabarit, double MarginMm, IReadOnlyList<
 public static class SheetCrop
 {
     /// <summary>Поле вокруг чертежа, мм.</summary>
-    public const double MarginMm = 5;
+    public const double MarginMm = 3;
 
     /// <summary>
     /// Что вырезать: <paramref name="content"/> (габарит видов и ТТ) с полем <paramref name="marginMm"/>, в пределах

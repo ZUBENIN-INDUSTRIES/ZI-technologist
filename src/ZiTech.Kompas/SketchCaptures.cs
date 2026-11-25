@@ -24,9 +24,11 @@ public static class SketchCaptures
     /// Мост без нового экспорта (старый или подставной) — картинка без источника. null — КОМПАС не выдал лист.
     /// </summary>
     /// <param name="noFrame">
-    /// «Без рамки»: картинка вырезается по чертежу (<see cref="DrawingSnapshot.Content"/> + <see cref="SheetCrop.MarginMm"/>),
-    /// <see cref="SketchDrawingSource.Crop"/> — что она покрывает; векторный снимок хранится целиком и режется при чтении.
-    /// Мост не прочитал чертёж — лист целиком.
+    /// «Без рамки»: оформление листа (<see cref="DrawingSnapshot.Frame"/>: рамка, всё вне неё, основная надпись, графа 26)
+    /// выбрасывается, далёкий знак «в остальном» переносится к чертежу, картинка вырезается по оставшемуся с полем
+    /// <see cref="SheetCrop.MarginMm"/>; <see cref="SketchDrawingSource.Crop"/> — что она покрывает,
+    /// <see cref="SketchDrawingSource.Frame"/> — что выброшено и сдвинуто (так же режется вектор при чтении).
+    /// Лист не распознан — вырезка по <see cref="DrawingSnapshot.Content"/>; мост не прочитал чертёж — лист целиком.
     /// </param>
     public static async Task<SketchCapture?> CaptureAsync(IKompasBridge bridge, string cdwPath, int dpi = Dpi, bool noFrame = false)
     {
@@ -40,7 +42,13 @@ public static class SketchCaptures
                 source = SketchDrawingSource.From(snapshot, export.Dpi);
                 source.DocumentGabarit = export.Gabarit;      // картинка покрывает габарит экспорта
                 source.NoFrame = noFrame;
-                if (noFrame && snapshot.Content is { } content && SheetCrop.Around(content, export.Gabarit) is { } crop
+                if (noFrame && snapshot.Frame is { } frame && frame.Sheet == SheetFrame.Grow(export.Gabarit, 0)
+                    && SheetImageCrop.WithoutFrame(png, export.Gabarit, export.Dpi, frame, source.Dimensions.Select(d => d.Rect), snapshot.Rough) is { } clean)
+                {
+                    (png, source.Crop) = clean;
+                    source.Frame = frame;
+                }
+                else if (noFrame && snapshot.Content is { } content && SheetCrop.Around(content, export.Gabarit) is { } crop
                     && SheetImageCrop.Crop(png, export.Gabarit, export.Dpi, crop) is { } cut)
                     (png, source.Crop) = cut;
             }
