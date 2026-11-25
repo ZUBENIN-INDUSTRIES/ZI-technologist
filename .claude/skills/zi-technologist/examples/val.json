@@ -31,7 +31,7 @@
       "workers": [ { "professionCode": "19149", "profession": "Токарь", "grade": "3" } ],
       "tooling": [ { "kind": "fixture", "name": "Патрон токарный трехкулачковый самоцентрирующий", "standard": "ГОСТ 2675-80", "quantity": 1 } ],
       "children": [
-        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Установить заготовку в патрон и закрепить" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Установить заготовку в патрон и закрепить" } ] } },
         { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Подрезать торец 1, выдерживая размер 242,5" } ] },
           "tooling": [ { "kind": "cuttingTool", "name": "Резец токарный подрезной отогнутый Т15К6", "standard": "ГОСТ 18880-73", "quantity": 1 } ],
           "mode": { "kind": "turning", "values": {
@@ -44,7 +44,7 @@
             "D": { "value": 3.15, "unit": "мм" }, "L": { "value": 7, "unit": "мм" }, "l1": { "value": 1, "unit": "мм" },
             "t": { "value": 1.6, "unit": "мм" }, "i": { "value": 1, "unit": "" },
             "So": { "value": 0.05, "unit": "мм/об" }, "V": { "value": 15, "unit": "м/мин" } } } },
-        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Переустановить заготовку" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Переустановить заготовку" } ] } },
         { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Подрезать торец 2, выдерживая размер 240" } ] },
           "tooling": [ { "kind": "measuringTool", "name": "Штангенциркуль ШЦ-II-250-0,05", "standard": "ГОСТ 166-89", "quantity": 1 } ],
           "mode": { "kind": "turning", "values": {
@@ -55,7 +55,8 @@
           "mode": { "kind": "drilling", "values": {
             "D": { "value": 3.15, "unit": "мм" }, "L": { "value": 7, "unit": "мм" }, "l1": { "value": 1, "unit": "мм" },
             "t": { "value": 1.6, "unit": "мм" }, "i": { "value": 1, "unit": "" },
-            "So": { "value": 0.05, "unit": "мм/об" }, "V": { "value": 15, "unit": "м/мин" } } } }
+            "So": { "value": 0.05, "unit": "мм/об" }, "V": { "value": 15, "unit": "м/мин" } } } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Снять заготовку" } ] } }
       ],
       "norm": { "tv": 1.8, "tpz": 10, "batchSize": 50 }
     },
@@ -68,7 +69,7 @@
         { "kind": "auxTool", "name": "Центр вращающийся", "standard": "ГОСТ 8742-75", "quantity": 1 },
         { "kind": "auxTool", "name": "Хомутик поводковый", "standard": "ГОСТ 2578-70", "quantity": 1 } ],
       "children": [
-        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Установить заготовку в центры и закрепить" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Установить заготовку в центры и закрепить" } ] } },
         { "$type": "step", "text": { "segments": [
             { "$type": "run", "text": "Точить поверхность " },
             { "$type": "dimension", "nominal": 52, "diameter": true, "deviation": "h14", "grade": 14 },
@@ -88,7 +89,7 @@
             "D": { "value": 47, "unit": "мм" }, "L": { "value": 70, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
             "t": { "value": 3, "unit": "мм" }, "i": { "value": 3, "unit": "" },
             "So": { "value": 0.5, "unit": "мм/об" }, "V": { "value": 80, "unit": "м/мин" } } } },
-        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Переустановить заготовку" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Переустановить заготовку" } ] } },
         { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Точить поверхность Ø36 предварительно до Ø38 на длину 70 и поверхность Ø30 до Ø32 на длину 40" } ] },
           "mode": { "kind": "turning", "values": {
             "D": { "value": 56, "unit": "мм" }, "L": { "value": 70, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
@@ -126,7 +127,7 @@
         { "kind": "auxTool", "name": "Центр вращающийся", "standard": "ГОСТ 8742-75", "quantity": 1 },
         { "kind": "auxTool", "name": "Хомутик поводковый", "standard": "ГОСТ 2578-70", "quantity": 1 } ],
       "children": [
-        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Установить деталь в центры и закрепить" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Установить деталь в центры и закрепить" } ] } },
         { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Точить поверхность Ø45 под шлифование до Ø45,5 на длину 90" } ] },
           "tooling": [ { "kind": "cuttingTool", "name": "Резец токарный проходной отогнутый Т15К6", "standard": "ГОСТ 18877-73", "quantity": 1 } ],
           "mode": { "kind": "turning", "values": {
@@ -150,7 +151,7 @@
             "D": { "value": 24, "unit": "мм" }, "L": { "value": 30, "unit": "мм" }, "l1": { "value": 6, "unit": "мм" },
             "t": { "value": 1.62, "unit": "мм" }, "i": { "value": 12, "unit": "" },
             "So": { "value": 3, "unit": "мм/об" }, "V": { "value": 87, "unit": "м/мин" } } } },
-        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Переустановить деталь" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Переустановить деталь" } ] } },
         { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Точить поверхность Ø36 окончательно на длину 30, поверхность Ø30 под шлифование до Ø30,5 на длину 40, фаски 1×45°" } ] },
           "mode": { "kind": "turning", "values": {
             "D": { "value": 38, "unit": "мм" }, "L": { "value": 70, "unit": "мм" }, "l1": { "value": 3, "unit": "мм" },
@@ -165,7 +166,7 @@
       "workers": [ { "professionCode": "19479", "profession": "Фрезеровщик", "grade": "3" } ],
       "tooling": [ { "kind": "fixture", "name": "Тиски станочные с призматическими губками", "standard": "ГОСТ 16518-96", "quantity": 1 } ],
       "children": [
-        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Установить деталь в тиски по Ø45 и упору в торец и закрепить" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Установить деталь в тиски по Ø45 и упору в торец и закрепить" } ] } },
         { "$type": "step", "text": { "segments": [
             { "$type": "run", "text": "Фрезеровать паз " },
             { "$type": "dimension", "nominal": 14, "deviation": "P9", "grade": 9 },
@@ -188,7 +189,7 @@
         { "kind": "fixture", "name": "Центр упорный", "standard": "ГОСТ 13214-79", "quantity": 2 },
         { "kind": "auxTool", "name": "Хомутик поводковый", "standard": "ГОСТ 2578-70", "quantity": 1 } ],
       "children": [
-        { "$type": "comment", "text": { "segments": [ { "$type": "run", "text": "Установить деталь в центры" } ] } },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Установить деталь в центры" } ] } },
         { "$type": "step", "text": { "segments": [
             { "$type": "run", "text": "Шлифовать поверхность " },
             { "$type": "dimension", "nominal": 45, "diameter": true, "deviation": "k6", "grade": 6 },

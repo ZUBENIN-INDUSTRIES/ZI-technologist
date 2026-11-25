@@ -8,7 +8,9 @@ using ZiTech.Core.Model;
 using ZiTech.Core.Ops;
 using ZiTech.Core.Validation;
 using ZiTech.Core.Workflow;
+using ZiTech.Kompas;
 using ZiTech.Storage;
+using ZiTech.Tools.ZitAgent;
 
 // Помощник агента: собрать .zit из JSON, проверить ТП правилами программы, найти коды в стандартных справочниках.
 // Гайд по использованию — .claude/skills/zi-technologist/SKILL.md.
@@ -22,6 +24,7 @@ return args.Length == 0 ? Usage() : args[0] switch
     "unpack" when args.Length >= 2 => Unpack(args[1]),
     "find" when args.Length >= 3 => Find(args[1], string.Join(' ', args.Skip(2).TakeWhile(a => a != "--limit")), Limit(args)),
     "modes" => Modes(),
+    "kompas-dims" when args.Length >= 2 => KompasDims(args[1], args.Contains("--json")),
     _ => Usage(),
 };
 
@@ -34,6 +37,7 @@ static int Usage()
         zitagent find <вид> <текст> [--limit N]                      поиск в стандартных справочниках
             вид: Operation Profession Equipment Fixture CuttingTool AuxTool MeasuringTool Material Coolant StepTemplate Blank
         zitagent modes                                               виды режимов и их параметры
+        zitagent kompas-dims <чертёж.cdw> [--json]                   размеры чертежа КОМПАС: objectId для ссылки в тексте перехода
         """);
     return 2;
 }
@@ -44,31 +48,34 @@ static int Limit(string[] args)
     return i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out var n) ? n : 10;
 }
 
-// JSON агента: либо обёртка {"format":"zit","version":1,"process":{…}}, либо сам объект process.
-static TechProcess ReadJson(string path)
-{
-    var root = JsonNode.Parse(File.ReadAllText(path)) ?? throw new InvalidDataException("пустой JSON");
-    var node = root["process"] ?? root;
-    var p = node.Deserialize<TechProcess>(ZitFile.JsonOptions) ?? throw new InvalidDataException("не удалось прочитать process");
-    // Чего агент не задал — как у нового ТП в программе.
-    if (p.Cards.Cards.Count == 0) p.Cards = CardSet.CreateDefault();
-    if (p.Approvals.Default.Count == 0) p.Approvals = ApprovalSheet.CreateDefault();
-    return p;
-}
-
+// JSON агента: либо обёртка {"format":"zit","version":1,"process":{…}}, либо сам объект process (AgentJson).
 static TechProcess Load(string path) =>
-    path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? ReadJson(path) : ZitFile.Load(path, out _);
+    path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ? AgentJson.Read(path).Process : ZitFile.Load(path, out _);
 
 static int Pack(string input, string output, bool recalc, bool renumber)
 {
-    TechProcess p;
-    try { p = ReadJson(input); }
-    catch (Exception ex) when (ex is JsonException or InvalidDataException or NotSupportedException)
+    AgentInput agent;
+    try { agent = AgentJson.Read(input); }
+    catch (Exception ex) when (ex is JsonException or InvalidDataException or NotSupportedException or InvalidOperationException)
     {
         Console.WriteLine($"ОШИБКА JSON: {ex.Message}");
         return 1;
     }
-    if (renumber) NumberingOps.Renumber().Do(p);
+    var p = agent.Process;
+    if (renumber) NumberingOps.Renumber().Do(p);      // до КОМПАС — в выводе места размеров с номерами
+    var assets = new ZitAssets();
+    KompasBridge? bridge = null;
+    try
+    {
+        var errors = AgentKompas.ResolveAsync(agent, assets, () => bridge = new KompasBridge(), Console.WriteLine).GetAwaiter().GetResult();
+        if (errors.Count > 0)
+        {
+            foreach (var e in errors) Console.WriteLine($"ОШИБКА: {e}");
+            Console.WriteLine("файл не сохранён");
+            return 1;
+        }
+    }
+    finally { bridge?.Dispose(); }
     if (recalc)
     {
         var (command, skipped, warnings) = CalcOps.RecalculateAll(p);
@@ -76,7 +83,7 @@ static int Pack(string input, string output, bool recalc, bool renumber)
         foreach (var s in skipped) Console.WriteLine($"пересчёт пропущен: {s}");
         foreach (var w in warnings) Console.WriteLine($"паспорт станка: {w}");
     }
-    ZitFile.Save(output, p, new ZitAssets());
+    ZitFile.Save(output, p, assets);
     Console.WriteLine($"сохранено: {Path.GetFullPath(output)}");
     return Report(ZitFile.Load(output, out _));
 }
@@ -156,6 +163,29 @@ static int Find(string kindName, string text, int limit)
         var fields = item.Fields.Where(f => f.Value.Length > 0).Select(f => $"{f.Key}={f.Value}");
         Console.WriteLine($"{item.Code,-10} {item.Name}{(item.Fields.Count > 0 ? "  | " + string.Join("; ", fields) : "")}");
     }
+    return 0;
+}
+
+static int KompasDims(string cdwPath, bool json)
+{
+    var path = Path.GetFullPath(cdwPath);
+    if (!File.Exists(path)) { Console.WriteLine($"ОШИБКА: нет файла {path}"); return 1; }
+    using var bridge = new KompasBridge();
+    if (AgentKompas.ConnectAsync(bridge).GetAwaiter().GetResult() is { } error) { Console.WriteLine($"ОШИБКА: {error}"); return 1; }
+    var snap = bridge.ReadDrawingAsync(path, false).GetAwaiter().GetResult();
+    if (snap is null) { Console.WriteLine($"ОШИБКА: чертёж не прочитан: {bridge.LastError ?? "КОМПАС не ответил"}"); return 1; }
+    var rows = AgentKompas.Rows(snap);
+    if (json)
+    {
+        Console.WriteLine(JsonSerializer.Serialize(new { cdw = path, dimensions = rows }, AgentKompas.Json));
+        return 0;
+    }
+    Console.WriteLine($"{path}: размеров {rows.Count}");
+    Console.WriteLine($"{"objectId",-12} {"вид",4} {"тип",-10} {"ссылка",-7} текст");
+    foreach (var r in rows)
+        Console.WriteLine($"{r.ObjectId,-12} {r.View,4} {r.Kind,-10} {(r.CanLink ? "да" : "нет"),-7} {r.Text}");
+    Console.WriteLine();
+    Console.WriteLine($"В тексте перехода: {{ \"$type\": \"dimension\", \"cdw\": {JsonSerializer.Serialize(path, AgentKompas.Json)}, \"objectId\": <objectId> }}");
     return 0;
 }
 

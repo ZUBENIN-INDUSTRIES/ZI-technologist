@@ -198,7 +198,7 @@ public static class WorkflowGuide
         foreach (var op in ops)
             foreach (var s in op.Children.OfType<Step>())
             {
-                if (!IsMachining(op, s)) continue;
+                if (AuxiliaryStep.Is(s) || !IsMachining(op, s)) continue;
                 any = true;
                 if (s.Mode.Kind == ModeKinds.None || string.IsNullOrWhiteSpace(s.Mode.Kind))
                     return Make(WorkflowStepKind.Modes, WorkflowStatus.Incomplete, $"{Label(op)}, переход {StepLabel(s)}: режим не задан",
@@ -212,7 +212,10 @@ public static class WorkflowGuide
             new(null, null, null), "Проверьте режимы переходов");
     }
 
-    /// <summary>Переход механообработки: выбран режим резания или операция — механическая обработка.</summary>
+    /// <summary>
+    /// Переход механообработки: выбран режим резания или операция — механическая обработка. Вспомогательные
+    /// переходы («Установить…», «Снять…» — <see cref="AuxiliaryStep"/>) режима и То не требуют.
+    /// </summary>
     private static bool IsMachining(Operation op, Step s)
     {
         if (ModeKinds.IsCutting(s.Mode.Kind)) return true;

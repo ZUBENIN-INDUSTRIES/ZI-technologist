@@ -210,6 +210,37 @@ public class WorkflowGuideTests
     }
 
     [Fact]
+    public void Auxiliary_steps_of_a_machining_operation_need_no_mode_and_main_time()
+    {
+        var (p, op) = Complete();
+        op.Children.Insert(0, new Step { Number = "1", Text = new RichText("Установить заготовку в патрон и закрепить") });
+        op.Children.Add(new Step { Number = "3", Text = new RichText("Переустановить заготовку") });
+        op.Children.Add(new Step { Number = "4", Text = new RichText("Снять деталь") });
+        Assert.Equal(WorkflowStatus.Done, Step(WorkflowGuide.Evaluate(p), WorkflowStepKind.Modes).Status);
+
+        var cut = new Step { Number = "5", Text = new RichText("Подрезать торец") };   // основной переход — по-прежнему нужен режим
+        op.Children.Add(cut);
+        var s = WorkflowGuide.Evaluate(p);
+        Assert.Equal(WorkflowStatus.Incomplete, Step(s, WorkflowStepKind.Modes).Status);
+        Assert.Equal(new WorkflowTarget(cut.Id, "step.modes", null), Step(s, WorkflowStepKind.Modes).Target);
+    }
+
+    [Theory]
+    [InlineData("Установить заготовку в центры", true)]
+    [InlineData("  закрепить", true)]
+    [InlineData("Переустановить заготовку", true)]
+    [InlineData("Выверить заготовку по наружному диаметру", true)]
+    [InlineData("Снять деталь", true)]
+    [InlineData("Снять фаску 2×45°", false)]
+    [InlineData("Раскрепить, повернуть на 180°", true)]
+    [InlineData("Снятие фаски", false)]
+    [InlineData("Точить поверхность", false)]
+    [InlineData("Установочный переход", false)]
+    [InlineData("", false)]
+    public void Auxiliary_step_is_recognized_by_its_first_verb(string text, bool expected) =>
+        Assert.Equal(expected, AuxiliaryStep.IsText(text));
+
+    [Fact]
     public void Norm_step_needs_piece_time_of_every_operation()
     {
         var (p, op) = Complete();

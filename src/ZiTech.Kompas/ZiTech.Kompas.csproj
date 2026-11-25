@@ -3,7 +3,13 @@
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Вырезка PNG листа «Без рамки» (SheetImageCrop) — средствами WPF-imaging -->
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- UseWPF убирает System.IO из неявных using -->
+    <Using Include="System.IO" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ZiTech.App.Tests" />
   </ItemGroup>

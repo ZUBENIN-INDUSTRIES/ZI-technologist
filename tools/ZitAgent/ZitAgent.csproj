@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- windows: мост КОМПАС-3D (COM) и снимок эскиза — общий с программой код ZiTech.Kompas -->
+    <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>zitagent</AssemblyName>
@@ -13,6 +14,7 @@
     <ProjectReference Include="..\..\src\ZiTech.Core\ZiTech.Core.csproj" />
     <ProjectReference Include="..\..\src\ZiTech.Storage\ZiTech.Storage.csproj" />
     <ProjectReference Include="..\..\src\ZiTech.Catalogs\ZiTech.Catalogs.csproj" />
+    <ProjectReference Include="..\..\src\ZiTech.Kompas\ZiTech.Kompas.csproj" />
   </ItemGroup>
 
 </Project>

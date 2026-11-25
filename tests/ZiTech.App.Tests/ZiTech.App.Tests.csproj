@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ZiTech.App\ZiTech.App.csproj" />
+    <ProjectReference Include="..\..\tools\ZitAgent\ZitAgent.csproj" />
   </ItemGroup>
 
   <ItemGroup>

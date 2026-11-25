@@ -6,6 +6,7 @@ using ZiTech.Core.Drawings;
 using ZiTech.Core.Editing;
 using ZiTech.Core.Model;
 using ZiTech.Core.Text;
+using ZiTech.Kompas;
 using ZiTech.Storage;
 
 namespace ZiTech.App.Tests.Kompas;
@@ -22,7 +23,7 @@ public class KompasVectorTests(KompasFixture kompas, ITestOutputHelper output)
     public async Task Capture_gives_vector_snapshot_whose_texts_lie_in_dimension_rects()
     {
         if (!kompas.Ready) return;
-        var cap = await DrawingLinks.CaptureAsync(kompas.Bridge, KompasFixture.ShaftPath);
+        var cap = await SketchCaptures.CaptureAsync(kompas.Bridge, KompasFixture.ShaftPath);
         Assert.True(cap is not null, kompas.Bridge.LastError);
         var source = cap!.Source!;
         Assert.NotNull(cap.Vector);
@@ -64,7 +65,7 @@ public class KompasVectorTests(KompasFixture kompas, ITestOutputHelper output)
     public async Task No_frame_capture_has_no_frame_or_title_block_and_keeps_all_dimensions()
     {
         if (!kompas.Ready) return;
-        var cap = await DrawingLinks.CaptureAsync(kompas.Bridge, KompasFixture.ShaftPath, DrawingLinks.Dpi, noFrame: true);
+        var cap = await SketchCaptures.CaptureAsync(kompas.Bridge, KompasFixture.ShaftPath, DrawingLinks.Dpi, noFrame: true);
         Assert.True(cap is not null, kompas.Bridge.LastError);
         var source = cap!.Source!;
         var content = cap.Snapshot!.Content;

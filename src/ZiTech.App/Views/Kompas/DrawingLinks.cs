@@ -12,12 +12,6 @@ using ZiTech.Kompas;
 
 namespace ZiTech.App.Views.Kompas;
 
-/// <summary>
-/// Картинка листа, (если мост прочитал размеры) источник для щелчков по ней и (если мост умеет) векторный снимок
-/// листа <paramref name="Vector"/> — EMF с разрешением <c>Source.VectorDpi</c>.
-/// </summary>
-public sealed record SketchCapture(byte[] Png, SketchDrawingSource? Source, DrawingSnapshot? Snapshot, double Dpi, byte[]? Vector = null);
-
 /// <summary>Чем кончилось «Обновить из КОМПАС».</summary>
 /// <param name="Plan">План сверки (последний — после пересъёмки эскизов).</param>
 /// <param name="Applied">Правка выполнена (один шаг отмены).</param>
@@ -36,9 +30,9 @@ public sealed record RelinkRequest(DocumentViewModel Document, Guid NodeId, Guid
 public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActions
 {
     /// <summary>Разрешение снимка листа для эскиза.</summary>
-    public const int Dpi = 200;
+    public const int Dpi = SketchCaptures.Dpi;
     /// <summary>Разрешение векторного снимка листа: шаг координат 0,02 мм, дуги разбиты мелко.</summary>
-    public const int VectorDpi = 1200;
+    public const int VectorDpi = SketchCaptures.VectorDpi;
     public const string Caption = "Размеры из КОМПАС";
     public const string NoTargetText = "Выберите переход: размер вставляется в текст текущего перехода.";
     public const string AngularText = "Угловые размеры ссылкой не вставляются — вставьте угол вручную (Alt+A).";
@@ -102,50 +96,11 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
 
     // ── Снимок листа для эскиза ──
 
-    /// <summary>
-    /// Лист чертежа в PNG, размеры с прямоугольниками надписей и векторный снимок листа (по заходу в документ на каждое).
-    /// Мост без нового экспорта (старый или подставной) — картинка без источника. null — КОМПАС не выдал лист.
-    /// </summary>
-    /// <param name="noFrame">
-    /// «Без рамки»: картинка вырезается по чертежу (<see cref="DrawingSnapshot.Content"/> + <see cref="SheetCrop.MarginMm"/>),
-    /// <see cref="SketchDrawingSource.Crop"/> — что она покрывает; векторный снимок хранится целиком и режется при чтении.
-    /// Мост не прочитал чертёж — лист целиком.
-    /// </param>
-    public static async Task<SketchCapture?> CaptureAsync(IKompasBridge bridge, string cdwPath, int dpi = Dpi, bool noFrame = false)
-    {
-        if (await bridge.ExportSheetAsync(cdwPath, dpi) is { Png.Length: > 0 } export)
-        {
-            var snapshot = await bridge.ReadDrawingAsync(cdwPath, true);
-            SketchDrawingSource? source = null;
-            var png = export.Png;
-            if (snapshot is not null)
-            {
-                source = SketchDrawingSource.From(snapshot, export.Dpi);
-                source.DocumentGabarit = export.Gabarit;      // картинка покрывает габарит экспорта
-                source.NoFrame = noFrame;
-                if (noFrame && snapshot.Content is { } content && SheetCrop.Around(content, export.Gabarit) is { } crop
-                    && SheetImageCrop.Crop(png, export.Gabarit, export.Dpi, crop) is { } cut)
-                    (png, source.Crop) = cut;
-            }
-            // Векторный снимок годится, только если снят с того же габарита, что и картинка с надписями
-            byte[]? vector = null;
-            if (source is not null && await bridge.ExportSheetVectorAsync(cdwPath, VectorDpi) is { Emf.Length: > 0 } v
-                && v.Gabarit == export.Gabarit && EmfSheetReader.IsEmf(v.Emf))
-            {
-                vector = v.Emf;
-                source.VectorDpi = v.Dpi;
-            }
-            return new SketchCapture(png, source, snapshot, export.Dpi, vector);
-        }
-        var sheet = await bridge.ExportSheetPngAsync(cdwPath, dpi);
-        return sheet is { Length: > 0 } ? new SketchCapture(sheet, null, null, dpi) : null;
-    }
-
-    /// <summary><see cref="CaptureAsync(IKompasBridge, string, int)"/> по очереди с остальными обращениями к КОМПАС.</summary>
+    /// <summary><see cref="SketchCaptures.CaptureAsync"/> по очереди с остальными обращениями к КОМПАС.</summary>
     public async Task<SketchCapture?> CaptureAsync(string cdwPath)
     {
         var noFrame = NoFrame;
-        var capture = await Exclusive(() => CaptureAsync(_bridge, cdwPath, Dpi, noFrame));
+        var capture = await Exclusive(() => SketchCaptures.CaptureAsync(_bridge, cdwPath, Dpi, noFrame));
         if (capture?.Snapshot is { } s) _cache[cdwPath] = s;
         return capture;
     }
@@ -402,7 +357,7 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
             var captures = new Dictionary<(string, bool), SketchCapture>();
             foreach (var (key, path, noFrame) in sketchPaths)
             {
-                if (await CaptureAsync(_bridge, path, Dpi, noFrame) is { Source: not null } cap)
+                if (await SketchCaptures.CaptureAsync(_bridge, path, Dpi, noFrame) is { Source: not null } cap)
                 {
                     captures[(key, noFrame)] = cap;
                     if (cap.Snapshot is { } s) snaps[path] = _cache[path] = s;

@@ -33,6 +33,7 @@
       "workers": [ { "professionCode": "19149", "profession": "Токарь", "grade": "3" } ],
       "tooling": [ { "kind": "fixture", "name": "Патрон 3-кулачковый", "standard": "ГОСТ 2675-80", "quantity": 1 } ],
       "children": [
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Установить заготовку в патрон и закрепить" } ] } },
         {
           "$type": "step",
           "text": { "segments": [
@@ -49,7 +50,8 @@
             "t": { "value": 2.5, "unit": "мм" }, "i": { "value": 1, "unit": "" },
             "So": { "value": 0.3, "unit": "мм/об" }, "V": { "value": 120, "unit": "м/мин" }
           } }
-        }
+        },
+        { "$type": "step", "text": { "segments": [ { "$type": "run", "text": "Снять деталь" } ] } }
       ],
       "norm": { "tv": 0.8, "tpz": 12, "batchSize": 50 }
     },

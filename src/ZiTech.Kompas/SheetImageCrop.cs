@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using ZiTech.Core.Drawings;
 
-namespace ZiTech.App.Views.Kompas;
+namespace ZiTech.Kompas;
 
 /// <summary>«Без рамки»: вырезка чертежа из PNG листа по прямоугольнику листа, с привязкой к целым пикселям.</summary>
 public static class SheetImageCrop

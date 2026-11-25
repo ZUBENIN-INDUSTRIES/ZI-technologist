@@ -236,7 +236,7 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
         if (!KompasAvailable) return false;
         if (Links?.IsBusy == true) { _log(DrawingLinks.BusyText, MessageSeverity.Warning); return false; }
         _log($"КОМПАС-3D: получаю лист чертежа «{Path.GetFileName(cdwPath)}»…", MessageSeverity.Info);
-        var capture = Links is not null ? await Links.CaptureAsync(cdwPath) : await DrawingLinks.CaptureAsync(_kompas, cdwPath);
+        var capture = Links is not null ? await Links.CaptureAsync(cdwPath) : await SketchCaptures.CaptureAsync(_kompas, cdwPath);
         if (capture is null)
         {
             _dialogs.Error(_kompas.LastError ?? "КОМПАС-3D не смог выдать лист чертежа.");

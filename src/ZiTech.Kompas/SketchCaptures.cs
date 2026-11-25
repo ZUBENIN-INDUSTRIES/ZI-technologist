@@ -1,0 +1,60 @@
+using ZiTech.Core.Drawings;
+
+namespace ZiTech.Kompas;
+
+/// <summary>
+/// Картинка листа, (если мост прочитал размеры) источник для щелчков по ней и (если мост умеет) векторный снимок
+/// листа <paramref name="Vector"/> — EMF с разрешением <c>Source.VectorDpi</c>.
+/// </summary>
+public sealed record SketchCapture(byte[] Png, SketchDrawingSource? Source, DrawingSnapshot? Snapshot, double Dpi, byte[]? Vector = null);
+
+/// <summary>
+/// Снимок листа чертежа для эскиза операции — один на программу («КОМПАС → Эскиз», пересъёмка) и помощник агента
+/// <c>zitagent pack</c>.
+/// </summary>
+public static class SketchCaptures
+{
+    /// <summary>Разрешение снимка листа для эскиза.</summary>
+    public const int Dpi = 200;
+    /// <summary>Разрешение векторного снимка листа: шаг координат 0,02 мм, дуги разбиты мелко.</summary>
+    public const int VectorDpi = 1200;
+
+    /// <summary>
+    /// Лист чертежа в PNG, размеры с прямоугольниками надписей и векторный снимок листа (по заходу в документ на каждое).
+    /// Мост без нового экспорта (старый или подставной) — картинка без источника. null — КОМПАС не выдал лист.
+    /// </summary>
+    /// <param name="noFrame">
+    /// «Без рамки»: картинка вырезается по чертежу (<see cref="DrawingSnapshot.Content"/> + <see cref="SheetCrop.MarginMm"/>),
+    /// <see cref="SketchDrawingSource.Crop"/> — что она покрывает; векторный снимок хранится целиком и режется при чтении.
+    /// Мост не прочитал чертёж — лист целиком.
+    /// </param>
+    public static async Task<SketchCapture?> CaptureAsync(IKompasBridge bridge, string cdwPath, int dpi = Dpi, bool noFrame = false)
+    {
+        if (await bridge.ExportSheetAsync(cdwPath, dpi) is { Png.Length: > 0 } export)
+        {
+            var snapshot = await bridge.ReadDrawingAsync(cdwPath, true);
+            SketchDrawingSource? source = null;
+            var png = export.Png;
+            if (snapshot is not null)
+            {
+                source = SketchDrawingSource.From(snapshot, export.Dpi);
+                source.DocumentGabarit = export.Gabarit;      // картинка покрывает габарит экспорта
+                source.NoFrame = noFrame;
+                if (noFrame && snapshot.Content is { } content && SheetCrop.Around(content, export.Gabarit) is { } crop
+                    && SheetImageCrop.Crop(png, export.Gabarit, export.Dpi, crop) is { } cut)
+                    (png, source.Crop) = cut;
+            }
+            // Векторный снимок годится, только если снят с того же габарита, что и картинка с надписями
+            byte[]? vector = null;
+            if (source is not null && await bridge.ExportSheetVectorAsync(cdwPath, VectorDpi) is { Emf.Length: > 0 } v
+                && v.Gabarit == export.Gabarit && EmfSheetReader.IsEmf(v.Emf))
+            {
+                vector = v.Emf;
+                source.VectorDpi = v.Dpi;
+            }
+            return new SketchCapture(png, source, snapshot, export.Dpi, vector);
+        }
+        var sheet = await bridge.ExportSheetPngAsync(cdwPath, dpi);
+        return sheet is { Length: > 0 } ? new SketchCapture(sheet, null, null, dpi) : null;
+    }
+}
