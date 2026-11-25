@@ -80,7 +80,7 @@ if ($Installer) {
     ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
     if (-not $iscc) { Fail 'Inno Setup 6 не найден. Установите: winget install JRSoftware.InnoSetup' }
     $version = (Get-Item $exe).VersionInfo.ProductVersion
-    if (-not $version) { $version = '0.2.2-alpha' }
+    if (-not $version) { $version = '0.2.3-alpha' }
     $version = ($version -split '\+')[0]   # метку сборки (+sha) отбрасываем, «-alpha» оставляем
     $distDir = Join-Path $root 'dist'
     & $iscc "/DAppVersion=$version" "/DSourceDir=$Output" "/O$distDir" $iss
