@@ -67,15 +67,20 @@ public static class SheetImageCrop
                         if (!honorKeep || !Kept(x, y)) px[y * w + x] = white;
             }
 
-            // Вне рамки — всё (ТТ и размеры туда не заходят); внутри — только пиксели, целиком лежащие в Allowed; блоки оформления — с захватом краевых пикселей
-            var a = map.ToPixelRect(frame.Allowed);
-            int ax0 = Math.Clamp((int)Math.Ceiling(a.Left), 0, w), ay0 = Math.Clamp((int)Math.Ceiling(a.Top), 0, h);
-            int ax1 = Math.Clamp((int)Math.Floor(a.Right), ax0, w), ay1 = Math.Clamp((int)Math.Floor(a.Bottom), ay0, h);
-            Whiten((0, 0, w, ay0));
-            Whiten((0, ay1, w, h));
-            Whiten((0, ay0, ax0, ay1));
-            Whiten((ax1, ay0, w, ay1));
-            foreach (var b in frame.Blocks) Whiten(Outer(b), honorKeep: true);
+            // На каждом листе: вне рамки — всё (ТТ и размеры туда не заходят), внутри — только пиксели, целиком лежащие в
+            // Allowed; блоки оформления — с захватом краевых пикселей. Вне листов (виды за краем листа) — ничего.
+            foreach (var page in frame.Pages)
+            {
+                var (sx0, sy0, sx1, sy1) = Outer(page.Outer);
+                var a = map.ToPixelRect(page.Allowed);
+                int ax0 = Math.Clamp((int)Math.Ceiling(a.Left), sx0, sx1), ay0 = Math.Clamp((int)Math.Ceiling(a.Top), sy0, sy1);
+                int ax1 = Math.Clamp((int)Math.Floor(a.Right), ax0, sx1), ay1 = Math.Clamp((int)Math.Floor(a.Bottom), ay0, sy1);
+                Whiten((sx0, sy0, sx1, ay0));
+                Whiten((sx0, ay1, sx1, sy1));
+                Whiten((sx0, ay0, ax0, ay1));
+                Whiten((ax1, ay0, sx1, ay1));
+                foreach (var b in page.Blocks) Whiten(Outer(b), honorKeep: true);
+            }
 
             static bool Dark(int c) => (c & 0xFF) < 230 || ((c >> 8) & 0xFF) < 230 || ((c >> 16) & 0xFF) < 230;
             var signPx = sign is { } s ? Outer(SheetFrame.Grow(s, 0.5)) : (0, 0, 0, 0);

@@ -28,7 +28,9 @@ public static class SketchCaptures
     /// выбрасывается, далёкий знак «в остальном» переносится к чертежу, картинка вырезается по оставшемуся с полем
     /// <see cref="SheetCrop.MarginMm"/>; <see cref="SketchDrawingSource.Crop"/> — что она покрывает,
     /// <see cref="SketchDrawingSource.Frame"/> — что выброшено и сдвинуто (так же режется вектор при чтении).
-    /// Лист не распознан — вырезка по <see cref="DrawingSnapshot.Content"/>; мост не прочитал чертёж — лист целиком.
+    /// Листы берутся из КОМПАС (<see cref="DrawingSnapshot.Frame"/>), не легли в габарит — ищутся рамки в векторном снимке
+    /// (<see cref="SheetFrameDetector"/>); не нашлись и там — вырезка по <see cref="DrawingSnapshot.Content"/>; мост не прочитал
+    /// чертёж — лист целиком.
     /// </param>
     public static async Task<SketchCapture?> CaptureAsync(IKompasBridge bridge, string cdwPath, int dpi = Dpi, bool noFrame = false)
     {
@@ -37,29 +39,42 @@ public static class SketchCaptures
             var snapshot = await bridge.ReadDrawingAsync(cdwPath, true);
             SketchDrawingSource? source = null;
             var png = export.Png;
+            // Векторный снимок годится, только если снят с того же габарита, что и картинка с надписями
+            byte[]? vector = null;
+            double vectorDpi = 0;
+            if (snapshot is not null && await bridge.ExportSheetVectorAsync(cdwPath, VectorDpi) is { Emf.Length: > 0 } v
+                && v.Gabarit == export.Gabarit && EmfSheetReader.IsEmf(v.Emf))
+                (vector, vectorDpi) = (v.Emf, v.Dpi);
             if (snapshot is not null)
             {
                 source = SketchDrawingSource.From(snapshot, export.Dpi);
+                source.VectorDpi = vectorDpi;
                 source.DocumentGabarit = export.Gabarit;      // картинка покрывает габарит экспорта
                 source.NoFrame = noFrame;
-                if (noFrame && snapshot.Frame is { } frame && frame.Sheet == SheetFrame.Grow(export.Gabarit, 0)
-                    && SheetImageCrop.WithoutFrame(png, export.Gabarit, export.Dpi, frame, source.Dimensions.Select(d => d.Rect), snapshot.Rough) is { } clean)
+                if (noFrame)
                 {
-                    (png, source.Crop) = clean;
-                    source.Frame = frame;
+                    source.Version = SketchDrawingSource.CurrentVersion;
+                    var frame = snapshot.Frame is { } f && f.FitsIn(export.Gabarit) ? f : null;
+                    if (frame is null && vector is not null)
+                    {
+                        // КОМПАС не назвал листы — рамка из векторного снимка; ТТ и знак шероховатости — те же
+                        try { frame = SheetFrameDetector.Detect(EmfSheetReader.Read(vector, export.Gabarit, vectorDpi)); }
+                        catch (Exception e) when (e is InvalidDataException or ArgumentException or IndexOutOfRangeException) { frame = null; }
+                        if (frame is not null && snapshot.Frame is { } sf) frame.Keep.AddRange(sf.Keep);
+                        else if (frame is not null && snapshot.Rough is { } r) frame.Keep.Add(r);
+                    }
+                    if (frame is not null
+                        && SheetImageCrop.WithoutFrame(png, export.Gabarit, export.Dpi, frame, source.Dimensions.Select(d => d.Rect), snapshot.Rough) is { } clean)
+                    {
+                        (png, source.Crop) = clean;
+                        source.Frame = frame;
+                    }
+                    else if (snapshot.Content is { } content && SheetCrop.Around(content, export.Gabarit) is { } crop
+                        && SheetImageCrop.Crop(png, export.Gabarit, export.Dpi, crop) is { } cut)
+                        (png, source.Crop) = cut;
                 }
-                else if (noFrame && snapshot.Content is { } content && SheetCrop.Around(content, export.Gabarit) is { } crop
-                    && SheetImageCrop.Crop(png, export.Gabarit, export.Dpi, crop) is { } cut)
-                    (png, source.Crop) = cut;
             }
-            // Векторный снимок годится, только если снят с того же габарита, что и картинка с надписями
-            byte[]? vector = null;
-            if (source is not null && await bridge.ExportSheetVectorAsync(cdwPath, VectorDpi) is { Emf.Length: > 0 } v
-                && v.Gabarit == export.Gabarit && EmfSheetReader.IsEmf(v.Emf))
-            {
-                vector = v.Emf;
-                source.VectorDpi = v.Dpi;
-            }
+            if (source is null) vector = null;
             return new SketchCapture(png, source, snapshot, export.Dpi, vector);
         }
         var sheet = await bridge.ExportSheetPngAsync(cdwPath, dpi);

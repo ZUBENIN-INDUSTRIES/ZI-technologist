@@ -173,26 +173,43 @@ internal static class KompasDrawings
     }
 
     /// <summary>
-    /// Оформление первого листа (<c>LayoutSheets[0]</c>): формат из <c>ISheetFormat</c>, основная надпись по стилю
-    /// оформления (<c>LayoutStyleNumber</c> 2 в GRAPHIC.LYT — последующие листы, форма 2а высотой 15 мм; иначе форма 1, 55 мм).
-    /// null — листа нет или габарит документа не совпал с листом.
+    /// Оформление всех листов (<c>LayoutSheets</c>): формат каждого из <c>ISheetFormat</c> (ширина и высота — уже в его
+    /// ориентации и кратности), основная надпись по стилю оформления (<c>LayoutStyleNumber</c> 2 в GRAPHIC.LYT — последующие
+    /// листы, форма 2а высотой 15 мм; иначе форма 1, 55 мм). Листы лежат в габарите слева направо вплотную, низом на y = 0
+    /// (<see cref="SheetFrame.Row"/>); вне листов могут быть виды — габарит тогда больше. null — листов нет или они не легли в
+    /// габарит (тогда рамку ищет <see cref="SheetFrameDetector"/> по векторному снимку).
     /// </summary>
     private static SheetFrame? Frame(object doc, RectMm gabarit)
     {
-        object? sheets = null, sheet = null, format = null;
+        object? sheets = null;
         try
         {
             sheets = ComLate.Get(doc, "LayoutSheets");
-            if (sheets is null || Convert.ToInt32(ComLate.Get(sheets, "Count")) != 1) return null;
-            sheet = ComLate.Get(sheets, "Item", 0);
-            format = sheet is null ? null : ComLate.Get(sheet, "Format");
-            if (format is null) return null;
-            var w = Convert.ToDouble(ComLate.Get(format, "FormatWidth"));
-            var h = Convert.ToDouble(ComLate.Get(format, "FormatHeight"));
-            var style = Convert.ToInt32(ComLate.Get(sheet!, "LayoutStyleNumber"));
-            var lib = ComLate.Str(ComLate.Get(sheet!, "LayoutLibraryFileName"));
-            var form2 = style == 2 && lib.EndsWith("GRAPHIC.LYT", StringComparison.OrdinalIgnoreCase);
-            return SheetFrame.ForSheet(gabarit, w, h, form2 ? 15 : 55);
+            var count = sheets is null ? 0 : Convert.ToInt32(ComLate.Get(sheets, "Count"));
+            if (count == 0) return null;
+            var sizes = new List<(double, double, double)>();
+            for (var i = 0; i < count; i++)
+            {
+                object? sheet = null, format = null;
+                try
+                {
+                    sheet = ComLate.Get(sheets!, "Item", i);
+                    format = sheet is null ? null : ComLate.Get(sheet, "Format");
+                    if (format is null) return null;
+                    var w = Convert.ToDouble(ComLate.Get(format, "FormatWidth"));
+                    var h = Convert.ToDouble(ComLate.Get(format, "FormatHeight"));
+                    var style = Convert.ToInt32(ComLate.Get(sheet!, "LayoutStyleNumber"));
+                    var lib = ComLate.Str(ComLate.Get(sheet!, "LayoutLibraryFileName"));
+                    var form2 = style == 2 && lib.EndsWith("GRAPHIC.LYT", StringComparison.OrdinalIgnoreCase);
+                    sizes.Add((w, h, form2 ? 15 : 55));
+                }
+                finally
+                {
+                    ComLate.Release(format);
+                    ComLate.Release(sheet);
+                }
+            }
+            return SheetFrame.ForPages(SheetFrame.Row(sizes)) is { } frame && frame.FitsIn(gabarit) ? frame : null;
         }
         catch (Exception e) when (e is COMException or InvalidCastException or FormatException or System.Reflection.TargetInvocationException)
         {
@@ -200,8 +217,6 @@ internal static class KompasDrawings
         }
         finally
         {
-            ComLate.Release(format);
-            ComLate.Release(sheet);
             ComLate.Release(sheets);
         }
     }
@@ -296,8 +311,8 @@ internal static class KompasDrawings
         finally { ComLate.Release(textLine); }
     }
 
-    /// <summary>Спецзнаки КОМПАС: <c>@1~</c> — градус; Ø из шрифта Symbol — U+F0C7.</summary>
-    internal static string Expand(string s) => s.Replace("@1~", "°").Replace('', 'Ø');
+    /// <summary>Спецзнаки КОМПАС («@1~» — °, «@4~» — ×, Ø из шрифта Symbol): <see cref="KompasSymbols.Expand"/>.</summary>
+    internal static string Expand(string s) => KompasSymbols.Expand(s);
 
     /// <summary>Отпечаток геометрии привязки в координатах вида, округление 0,01 мм: «L:x1;y1;x2;y2;ориентация».</summary>
     private static string Anchor(object dim, DrawingDimensionKind kind)

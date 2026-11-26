@@ -58,10 +58,10 @@ internal sealed partial record DimensionValues(
     {
         if (!LinkedDimensionFactory.CanLink(d)) return null;
 
-        var nominal = Round(ParseNumber(d.NominalText) ?? d.Nominal);
+        var nominal = Round(ParseNumber(KompasSymbols.Expand(d.NominalText)) ?? d.Nominal);
         var sign = d.Sign switch { 2 => "□", 3 => "R", 4 => "M", _ => "" };
-        var before = (d.Prefix ?? "") + sign;
-        var after = d.Suffix ?? "";
+        var before = KompasSymbols.Expand(d.Prefix) + sign;
+        var after = KompasSymbols.Expand(d.Suffix);
 
         var deviation = "";
         int? grade = null;

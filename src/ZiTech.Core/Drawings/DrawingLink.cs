@@ -80,6 +80,16 @@ public sealed class SketchDrawingSource
     /// векторный снимок при чтении. null — старый файл или лист не распознан (тогда только <see cref="Crop"/>).
     /// </summary>
     public SheetFrame? Frame { get; set; }
+    /// <summary>
+    /// Каким способом снят «Без рамки»: 0 — до 0.2.4 (рамку искали только на одном листе без видов за его краем —
+    /// такой эскиз «Обновить из КОМПАС» и «Переснять» снимают заново), <see cref="CurrentVersion"/> — нынешний.
+    /// </summary>
+    public int Version { get; set; }
+    /// <summary>Нынешний способ съёмки «Без рамки».</summary>
+    public const int CurrentVersion = 2;
+    /// <summary>Снят «Без рамки» прежним способом — переснять.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsOutdated => NoFrame && Version < CurrentVersion;
 
     /// <summary>Источник по снимку чертежа: берутся размеры, у которых мост прочитал габарит надписи.</summary>
     public static SketchDrawingSource From(DrawingSnapshot snapshot, double dpi) => new()

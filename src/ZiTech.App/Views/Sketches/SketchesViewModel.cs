@@ -64,6 +64,8 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
         AddFileCommand = new ShellCommand(AddFromFileDialog, () => IsEditable);
         AddClipboardCommand = new ShellCommand(() => AddFromClipboard(), () => IsEditable);
         AddKompasCommand = new ShellCommand(() => Forget(AddFromKompasDialogAsync()), () => IsEditable && KompasAvailable);
+        RecaptureCommand = new ShellCommand(() => Forget(RecaptureSelectedAsync()),
+            () => IsEditable && KompasAvailable && Links is not null && Selected?.Sketch.Source is not null);
         EditCommand = new ShellCommand(() => EditExternally(), () => IsEditable && Selected != null);
         SaveAsCommand = new ShellCommand(SaveSelectedAs, () => Selected != null);
         RemoveCommand = new ShellCommand(RemoveSelected, () => IsEditable && Selected != null);
@@ -124,6 +126,8 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
     public ICommand AddFileCommand { get; }
     public ICommand AddClipboardCommand { get; }
     public ICommand AddKompasCommand { get; }
+    /// <summary>«Переснять»: выбранный эскиз заново с его чертежа КОМПАС (в том же режиме «Без рамки»).</summary>
+    public ICommand RecaptureCommand { get; }
     public ICommand EditCommand { get; }
     public ICommand SaveAsCommand { get; }
     public ICommand RemoveCommand { get; }
@@ -245,6 +249,15 @@ public sealed partial class SketchesViewModel : EditorViewModelBase
         if (capture.Source is null && capture.Snapshot is null && _kompas.LastError is { } err && capture.Png.Length > 0)
             _log($"КОМПАС: размеры чертежа не прочитаны ({err}) — эскиз без ссылок.", MessageSeverity.Warning);
         return AddBytes(capture.Png, "png", Path.GetFileName(cdwPath), capture.Source, capture.Source is null ? null : capture.Vector);
+    }
+
+    /// <summary>Переснять выбранный эскиз с его чертежа (<see cref="DrawingLinks.RecaptureAsync"/>).</summary>
+    public async Task<bool> RecaptureSelectedAsync()
+    {
+        if (Links is null || Selected?.Sketch is not { Source: not null } sketch) return false;
+        var ok = await Links.RecaptureAsync(Doc, sketch);
+        if (ok) Select(sketch);
+        return ok;
     }
 
     private bool AddBytes(byte[] data, string ext, string source, ZiTech.Core.Drawings.SketchDrawingSource? drawing = null, byte[]? vector = null)

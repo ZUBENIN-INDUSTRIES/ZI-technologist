@@ -156,8 +156,11 @@ public abstract class MeasureObject : InlineObject
     public int? Marker { get; set; }
     /// <summary>Флажок «Размер»: печатать значение (при режиме «как в ТП»).</summary>
     public bool ShowValue { get; set; } = true;
-    public string Before { get; set; } = "";
-    public string After { get; set; } = "";
+    /// <summary>Текст до значения; спецзнаки КОМПАС («@4~») раскрываются (<see cref="KompasSymbols.Expand"/>) — и в старых файлах.</summary>
+    public string Before { get => _before; set => _before = KompasSymbols.Expand(value); }
+    /// <summary>Текст после значения («×45°»); спецзнаки КОМПАС раскрываются.</summary>
+    public string After { get => _after; set => _after = KompasSymbols.Expand(value); }
+    private string _before = "", _after = "";
     public bool Framed { get; set; }
     public bool Underlined { get; set; }
     public double? Upper { get; set; }

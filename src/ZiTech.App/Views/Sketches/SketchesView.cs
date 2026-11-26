@@ -81,6 +81,7 @@ public sealed class SketchesView : UserControl
 
         var kompas = Btn("Из КОМПАС…", nameof(SketchesViewModel.AddKompasCommand), "sketches.fromKompas");
         bar.Children.Add(kompas);
+        if (_vm.Links is not null) bar.Children.Add(Btn("Переснять", nameof(SketchesViewModel.RecaptureCommand), "sketches.recapture"));
         if (_vm.Links is not null)
         {
             PickToggle = new ToggleButton { Content = "Размеры чертежа", Margin = new Thickness(0, 0, 8, 6), Padding = new Thickness(12, 5, 12, 5) };

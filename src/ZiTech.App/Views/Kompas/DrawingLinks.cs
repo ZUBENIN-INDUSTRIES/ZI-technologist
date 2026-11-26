@@ -97,12 +97,54 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
     // ── Снимок листа для эскиза ──
 
     /// <summary><see cref="SketchCaptures.CaptureAsync"/> по очереди с остальными обращениями к КОМПАС.</summary>
-    public async Task<SketchCapture?> CaptureAsync(string cdwPath)
+    public Task<SketchCapture?> CaptureAsync(string cdwPath) => CaptureAsync(cdwPath, NoFrame);
+
+    /// <summary>То же с явным режимом «Без рамки» (пересъёмка — режимом самого эскиза).</summary>
+    public async Task<SketchCapture?> CaptureAsync(string cdwPath, bool noFrame)
     {
-        var noFrame = NoFrame;
         var capture = await Exclusive(() => SketchCaptures.CaptureAsync(_bridge, cdwPath, Dpi, noFrame));
         if (capture?.Snapshot is { } s) _cache[cdwPath] = s;
         return capture;
+    }
+
+    /// <summary>
+    /// «Переснять»: эскиз <paramref name="sketch"/> заново с его чертежа и в его режиме («Без рамки» или лист целиком),
+    /// картинка, вектор и источник — одной правкой. Значения размеров-ссылок не трогает (это «Обновить из КОМПАС»).
+    /// </summary>
+    public async Task<bool> RecaptureAsync(DocumentViewModel doc, Sketch sketch)
+    {
+        if (sketch.Source is not { } src || doc.IsReadOnly) return false;
+        if (IsBusy) { _shell.Log(BusyText, MessageSeverity.Warning); return false; }
+        if (!File.Exists(src.CdwPath))
+        {
+            _shell.Dialogs.Info($"Чертёж «{src.CdwPath}» не найден — эскиз не переснят.", Caption);
+            return false;
+        }
+        _shell.Log($"КОМПАС-3D: переснимаю эскиз с чертежа «{Path.GetFileName(src.CdwPath)}»…");
+        var cap = await CaptureAsync(src.CdwPath, src.NoFrame);
+        if (cap is not { Source: not null, Snapshot: not null })
+        {
+            _shell.Log($"КОМПАС: эскиз чертежа «{Path.GetFileName(src.CdwPath)}» не переснят ({_bridge.LastError ?? "нет листа"}).", MessageSeverity.Warning);
+            return false;
+        }
+        var ok = doc.Execute(ProcessOps.Composite("Переснять эскиз", [.. Replace(sketch, cap, new AssetsSketchStorage(doc.Assets))]));
+        if (ok) _shell.Log($"Эскиз «{sketch.Title}» переснят.", MessageSeverity.Info);
+        return ok;
+    }
+
+    /// <summary>Команды замены картинки, вектора и источника эскиза свежим снимком (путь к чертежу — прежний).</summary>
+    private static IEnumerable<IEditCommand> Replace(Sketch sketch, SketchCapture cap, ISketchStorage storage)
+    {
+        var fresh = SketchDrawingSource.From(cap.Snapshot!, cap.Dpi);
+        fresh.DocumentGabarit = cap.Source!.DocumentGabarit;
+        fresh.NoFrame = cap.Source.NoFrame;
+        fresh.Version = cap.Source.Version;
+        fresh.Crop = cap.Source.Crop;
+        fresh.Frame = cap.Source.Frame;
+        fresh.CdwPath = sketch.Source?.CdwPath ?? cap.Source.CdwPath;
+        fresh.VectorDpi = cap.Vector is null ? 0 : cap.Source.VectorDpi;
+        yield return SketchOps.ReplaceData(sketch, cap.Png, storage, cap.Vector);
+        yield return ProcessOps.SetProperty(sketch, nameof(Sketch.Source), fresh);
     }
 
     // ── Щелчок по размеру на эскизе ──
@@ -301,7 +343,10 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
     public async Task<SyncOutcome?> SyncAsync(DocumentViewModel doc, bool quiet = false)
     {
         var links = DimensionSync.FindLinks(doc.Process);
-        if (links.Count == 0)
+        // Эскизы «Без рамки», снятые прежней версией, переснимаются кнопкой (не таймером) и без размеров-ссылок
+        var outdated = quiet ? [] : doc.Process.Operations().SelectMany(o => o.Sketches)
+            .Where(s => s.Source is { IsOutdated: true } src && File.Exists(src.CdwPath)).ToList();
+        if (links.Count == 0 && outdated.Count == 0)
         {
             if (!quiet) _shell.Dialogs.Info("В ТП нет размеров из КОМПАС. Вставьте их щелчком по эскизу («Размеры чертежа») или кнопкой «Размер из КОМПАС».", Caption);
             return null;
@@ -344,14 +389,14 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
 
             _text.FlushActive();
             var plan = DimensionSync.Plan(doc.Process, p => snaps.GetValueOrDefault(p));
-            if (!plan.HasChanges) return Report(plan, applied: false, 0, quiet);
+            if (!plan.HasChanges && outdated.Count == 0) return Report(plan, applied: false, 0, quiet);
 
             // Изменилось — переснять эскизы с этими чертежами (картинка и надписи — свежие).
             var changedPaths = plan.Changes.Where(c => c.Status is SyncStatus.Changed or SyncStatus.Relinked or SyncStatus.Lost)
                 .Select(c => c.Place.Dimension.Link!.CdwPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
             // Эскиз переснимается с тем режимом, с каким снят («Без рамки» или лист целиком)
             var sketchPaths = doc.Process.Operations().SelectMany(o => o.Sketches)
-                .Where(s => s.Source is { } src && changedPaths.Contains(src.CdwPath))
+                .Where(s => s.Source is { } src && (changedPaths.Contains(src.CdwPath) || outdated.Contains(s)))
                 .Select(s => (Path: s.Source!.CdwPath.ToUpperInvariant(), s.Source.CdwPath, s.Source.NoFrame))
                 .DistinctBy(s => (s.Path, s.NoFrame)).ToList();
             var captures = new Dictionary<(string, bool), SketchCapture>();
@@ -368,23 +413,17 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
             // Пока снимали листы, текст могли править — план заново, по тем же снимкам.
             _text.FlushActive();
             plan = DimensionSync.Plan(doc.Process, p => snaps.GetValueOrDefault(p));
-            if (!plan.HasChanges) return Report(plan, applied: false, 0, quiet);
+            if (!plan.HasChanges && captures.Count == 0) return Report(plan, applied: false, 0, quiet);
 
-            var commands = new List<IEditCommand> { plan.Command! };
+            var commands = new List<IEditCommand>();
+            if (plan.HasChanges) commands.Add(plan.Command!);
             var storage = new AssetsSketchStorage(doc.Assets);
             var sketches = 0;
             foreach (var sketch in doc.Process.Operations().SelectMany(o => o.Sketches).ToList())
             {
                 if (sketch.Source is not { } src || !captures.TryGetValue((src.CdwPath.ToUpperInvariant(), src.NoFrame), out var cap)) continue;
-                var fresh = SketchDrawingSource.From(cap.Snapshot!, cap.Dpi);
-                fresh.DocumentGabarit = cap.Source!.DocumentGabarit;
-                fresh.NoFrame = cap.Source.NoFrame;
-                fresh.Crop = cap.Source.Crop;
-                fresh.Frame = cap.Source.Frame;
-                fresh.CdwPath = src.CdwPath;
-                fresh.VectorDpi = cap.Vector is null ? 0 : cap.Source.VectorDpi;
-                commands.Add(SketchOps.ReplaceData(sketch, cap.Png, storage, cap.Vector));
-                commands.Add(ProcessOps.SetProperty(sketch, nameof(Sketch.Source), fresh));
+                if (cap.Snapshot is null) continue;
+                commands.AddRange(Replace(sketch, cap, storage));
                 sketches++;
             }
             var wasLost = DimensionSync.FindLinks(doc.Process).Where(l => l.Dimension.Link!.Status == DrawingLinkStatus.Lost)
@@ -394,7 +433,8 @@ public sealed partial class DrawingLinks : ObservableObject, IDimensionLinkActio
                 .Select(c => (c.Place.Dimension.Id, Text: $"было {c.OldText} → стало {c.NewText}")).ToList();
             var previous = notes.Select(n => (n.Id, Old: _notes.GetValueOrDefault(n.Id))).ToList();
             foreach (var (id, text) in notes) _notes[id] = text;
-            var applied = doc.Execute(commands.Count == 1 ? plan.Command! : ProcessOps.Composite("Обновить размеры из КОМПАС", [.. commands]));
+            if (commands.Count == 0) return Report(plan, applied: false, 0, quiet);
+            var applied = doc.Execute(commands.Count == 1 ? commands[0] : ProcessOps.Composite("Обновить размеры из КОМПАС", [.. commands]));
             if (!applied)
                 foreach (var (id, old) in previous)
                     if (old is null) _notes.Remove(id); else _notes[id] = old;

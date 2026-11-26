@@ -109,4 +109,84 @@ public sealed class SheetImageCropTests
         Assert.True(Dark(200, 100));
         Assert.Null(frame.Moved);
     }
+
+    /// <summary>Картинка габарита <paramref name="gabarit"/>: оформление листов <paramref name="pages"/> и сплошные блоки.</summary>
+    private static byte[] Pages(RectMm gabarit, IReadOnlyList<SheetPage> pages, params RectMm[] solid)
+    {
+        var k = Dpi / 25.4;
+        int w = (int)Math.Round((gabarit.Width + 1) * k), h = (int)Math.Round((gabarit.Height + 1) * k);
+        var map = new SheetPixelMap(gabarit, Dpi, w, h);
+        var px = Enumerable.Repeat(unchecked((int)0xFFFFFFFF), w * h).ToArray();
+        void Box(RectMm r, bool fill)
+        {
+            var p = map.ToPixelRect(r);
+            int x0 = Math.Max(0, (int)p.Left), y0 = Math.Max(0, (int)p.Top), x1 = Math.Min(w - 1, (int)p.Right), y1 = Math.Min(h - 1, (int)p.Bottom);
+            for (var y = y0; y <= y1; y++)
+                for (var x = x0; x <= x1; x++)
+                    if (fill || x == x0 || x == x1 || y == y0 || y == y1) px[y * w + x] = unchecked((int)0xFF000000);
+        }
+        foreach (var page in pages)
+        {
+            Box(page.Sheet, false);
+            Box(page.Inner, false);
+            Box(page.Stamp, false);
+            Box(page.Graph26Rect, false);
+            var st = page.Stamp;
+            Box(new RectMm(st.X1 + 20, st.Y1 + 3, st.X2 - 20, st.Y1 + 8), true);
+            Box(new RectMm(page.Sheet.X1 + 8, page.Sheet.Y1 + 30, page.Sheet.X1 + 12, page.Sheet.Y1 + 120), true);
+        }
+        foreach (var r in solid) Box(r, true);
+        var bmp = BitmapSource.Create(w, h, Dpi, Dpi, PixelFormats.Bgr32, null, px, w * 4);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(bmp));
+        using var ms = new MemoryStream();
+        enc.Save(ms);
+        return ms.ToArray();
+    }
+
+    [Theory]
+    [InlineData(210, 297)]     // A4 вертикальный
+    [InlineData(420, 594)]     // A2 вертикальный: графа 26 справа вверху
+    [InlineData(841, 594)]     // A1
+    public void Any_format_loses_frame_stamp_and_column_26(double width, double height)
+    {
+        var sheet = new RectMm(0, 0, width, height);
+        var frame = SheetFrame.ForSheet(sheet, width, height)!;
+        var view = new RectMm(60, 100, 150, 180);
+        var (cut, crop) = SheetImageCrop.WithoutFrame(Pages(sheet, frame.Pages, view), sheet, Dpi, frame, [], null)!.Value;
+        var px1 = 25.4 / Dpi;
+        Assert.InRange(crop.X1, 60 - SheetCrop.MarginMm - 2 * px1, 60 - SheetCrop.MarginMm + 2 * px1);
+        Assert.InRange(crop.X2, 150 + SheetCrop.MarginMm - 2 * px1, 150 + SheetCrop.MarginMm + 2 * px1);
+        Assert.InRange(crop.Y2, 180 + SheetCrop.MarginMm - 2 * px1, 180 + SheetCrop.MarginMm + 2 * px1);
+        Assert.NotNull(cut);
+    }
+
+    [Fact]
+    public void Two_sheets_and_views_above_the_sheet_keep_drawing_only()
+    {
+        // A3 вертикальный + A4 (второй лист, форма 2а) и вид над первым листом — габарит документа выше листов
+        var pages = SheetFrame.Row([(297, 420, 55), (210, 297, 15)]);
+        var frame = SheetFrame.ForPages(pages)!;
+        var gabarit = new RectMm(0, 0, 507, 700);
+        var low = new RectMm(60, 100, 200, 200);
+        var second = new RectMm(350, 100, 450, 150);
+        var above = new RectMm(60, 500, 200, 650);
+        var (cut, crop) = SheetImageCrop.WithoutFrame(Pages(gabarit, pages, low, second, above), gabarit, Dpi, frame, [], null)!.Value;
+        var px1 = 25.4 / Dpi;
+        Assert.InRange(crop.X1, 60 - SheetCrop.MarginMm - 2 * px1, 60 - SheetCrop.MarginMm + 2 * px1);
+        Assert.InRange(crop.X2, 450 + SheetCrop.MarginMm - 2 * px1, 450 + SheetCrop.MarginMm + 2 * px1);
+        Assert.InRange(crop.Y1, 100 - SheetCrop.MarginMm - 2 * px1, 100 - SheetCrop.MarginMm + 2 * px1);
+        Assert.InRange(crop.Y2, 650 + SheetCrop.MarginMm - 2 * px1, 650 + SheetCrop.MarginMm + 2 * px1);
+        var px = Pixels(cut, out var w, out var h);
+        var map = new SheetPixelMap(crop, Dpi, w, h);
+        bool Dark(double x, double y)
+        {
+            var (a, b) = map.ToPixel(x, y);
+            return a >= 0 && b >= 0 && a < w && b < h && (px[(int)b * w + (int)a] & 0xFF) < 128;
+        }
+        Assert.False(Dark(150, 415));                  // верх рамки первого листа — не двойная линия посреди эскиза
+        Assert.False(Dark(150, 420));                  // край листа
+        Assert.False(Dark(400, 10));                   // основная надпись второго листа
+        Assert.True(Dark(100, 150) && Dark(400, 120) && Dark(100, 600));
+    }
 }
