@@ -128,6 +128,6 @@ public sealed class ZitFileTests : IDisposable
         var path = Path.Combine(_dir, "bad.zit");
         File.WriteAllText(path, "это не архив");
         var ex = Assert.Throws<InvalidDataException>(() => ZitFile.Load(path, out _));
-        Assert.Contains("ZI-технолог", ex.Message);
+        Assert.Contains("ZI-technologist", ex.Message);
     }
 }

@@ -79,11 +79,11 @@ public interface IDialogService
     SaveChoice AskSave(string documentTitle);
 
     /// <summary>Вопрос Да/Нет.</summary>
-    bool Confirm(string text, string title = "ZI-технолог");
+    bool Confirm(string text, string title = "ZI-technologist");
 
-    void Info(string text, string title = "ZI-технолог");
+    void Info(string text, string title = "ZI-technologist");
 
-    void Error(string text, string title = "ZI-технолог — ошибка");
+    void Error(string text, string title = "ZI-technologist — ошибка");
 
     /// <summary>Выбор файла для открытия; <paramref name="filter"/> в формате WPF («Описание|*.ext|…»).</summary>
     string? OpenFile(string filter, string? initialFolder = null);

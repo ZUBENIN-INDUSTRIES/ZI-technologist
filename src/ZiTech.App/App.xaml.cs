@@ -109,7 +109,7 @@ public partial class App : Application
     {
         var dialogs = _services?.GetService<IDialogService>();
         if (dialogs is not null) dialogs.Error(e.Exception.Message);
-        else MessageBox.Show(e.Exception.Message, "ZI-технолог — ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+        else MessageBox.Show(e.Exception.Message, "ZI-technologist — ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }
 }

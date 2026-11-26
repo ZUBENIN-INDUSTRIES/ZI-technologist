@@ -62,7 +62,7 @@ namespace ZiTech.App.Views.Help
         public static string Text(string? baseDir = null)
         {
             var readme = ReadmePath(baseDir);
-            return $"ZI-технолог {Version}\n" +
+            return $"ZI-technologist {Version}\n" +
                    "САПР ТП: технологические процессы и комплект документации по ЕСТД (ГОСТ 3.1xxx).\n" +
                    $"{DevelopedBy}.\n\n" +
                    $"Программа: {Path.GetFullPath(baseDir ?? AppContext.BaseDirectory)}\n" +

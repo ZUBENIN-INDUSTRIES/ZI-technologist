@@ -1,4 +1,4 @@
-"""Рисует иконку ZI-технолог (installer/ZI-technologist.ico и превью ZI-technologist-256.png).
+"""Рисует иконку ZI-technologist (installer/ZI-technologist.ico и превью ZI-technologist-256.png).
 Запуск: python installer/make_icon.py  (нужен Pillow и шрифт Segoe UI Bold из Windows).
 Сине-серая плитка с аббревиатурой ZIT и ступенчатым валом с осевой линией под ней."""
 import os

@@ -8,7 +8,7 @@
     <Platforms>x64</Platforms>
     <Company>ZUBENIN INDUSTRIES</Company>
     <Authors>ZUBENIN INDUSTRIES</Authors>
-    <Product>ZI-технолог</Product>
+    <Product>ZI-technologist</Product>
     <!-- Альфа: продукт сырой, формат и интерфейс ещё меняются -->
     <Version>0.2.4-alpha</Version>
     <Copyright>ZUBENIN INDUSTRIES · GPL-3.0-only</Copyright>

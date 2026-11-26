@@ -20,13 +20,13 @@ public sealed class DialogService : IDialogService
             _ => SaveChoice.Cancel,
         };
 
-    public bool Confirm(string text, string title = "ZI-технолог") =>
+    public bool Confirm(string text, string title = "ZI-technologist") =>
         MessageDialog.Show(Owner, title, text, SymbolRegular.QuestionCircle24, ["Да", "Нет"], cancelIndex: 1) == 0;
 
-    public void Info(string text, string title = "ZI-технолог") =>
+    public void Info(string text, string title = "ZI-technologist") =>
         MessageDialog.Show(Owner, title, text, SymbolRegular.Info24, ["ОК"], cancelIndex: 0);
 
-    public void Error(string text, string title = "ZI-технолог — ошибка") =>
+    public void Error(string text, string title = "ZI-technologist — ошибка") =>
         MessageDialog.Show(Owner, title, text, SymbolRegular.ErrorCircle24, ["ОК"], cancelIndex: 0);
 
     public string? OpenFile(string filter, string? initialFolder = null)

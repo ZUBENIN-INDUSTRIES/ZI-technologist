@@ -164,7 +164,7 @@ public sealed class RibbonCommandsTests(WpfApp wpf) : IDisposable
             var readme = Path.Combine(dir, "README.txt");
             File.WriteAllText(readme, "руководство");
             var text = AboutInfo.Text(dir);
-            Assert.Contains("ZI-технолог " + AboutInfo.Version, text);
+            Assert.Contains("ZI-technologist " + AboutInfo.Version, text);
             Assert.Matches(@"\d+\.\d+", AboutInfo.Version);
             Assert.Contains(readme, text);
         }

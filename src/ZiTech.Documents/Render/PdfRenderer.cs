@@ -30,7 +30,7 @@ public static class PdfRenderer
         CardFontResolver.EnsureInstalled();
         if (string.IsNullOrWhiteSpace(fontFamily)) fontFamily = CardFonts.Choose(null).Family;
         using var doc = new PdfDocument();
-        doc.Info.Creator = "ZI-технолог";
+        doc.Info.Creator = "ZI-technologist";
         doc.Info.Title = "Комплект документов";
         foreach (var page in pages)
         {

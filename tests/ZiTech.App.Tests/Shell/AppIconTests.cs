@@ -56,7 +56,7 @@ public sealed class AppIconTests(WpfApp wpf) : IDisposable
                 window.UpdateLayout();
                 Assert.NotNull(window.Icon);
                 var logo = Descendants(window).OfType<Image>()
-                    .FirstOrDefault(i => AutomationProperties.GetName(i) == "ZI-технолог");
+                    .FirstOrDefault(i => AutomationProperties.GetName(i) == "ZI-technologist");
                 Assert.NotNull(logo);
                 Assert.Equal(16, logo.Width);
                 Assert.Equal(16, logo.Height);

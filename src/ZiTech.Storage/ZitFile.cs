@@ -17,7 +17,7 @@ public static class ZitFile
 {
     public const string Extension = ".zit";
     /// <summary>Фильтр для диалогов открытия/сохранения.</summary>
-    public const string DialogFilter = "Технологический процесс ZI-технолог (*.zit)|*.zit";
+    public const string DialogFilter = "Технологический процесс ZI-technologist (*.zit)|*.zit";
     public const string FormatName = "zit";
     /// <summary>Текущая версия схемы process.json.</summary>
     public const int Version = 1;
@@ -53,12 +53,12 @@ public static class ZitFile
                 if ((string?)root["format"] != FormatName) throw NotZit(path);
                 var version = (int?)root["version"] ?? 0;
                 if (version > Version)
-                    throw new InvalidDataException($"Файл «{Path.GetFileName(path)}» создан более новой версией ZI-технолога (формат {version}). Обновите программу.");
+                    throw new InvalidDataException($"Файл «{Path.GetFileName(path)}» создан более новой версией ZI-technologist (формат {version}). Обновите программу.");
                 process = root["process"].Deserialize<TechProcess>(JsonOptions) ?? throw NotZit(path);
             }
             catch (JsonException ex)
             {
-                throw new InvalidDataException($"Файл «{Path.GetFileName(path)}» повреждён: документ ZI-технолога не читается ({ex.Message}).", ex);
+                throw new InvalidDataException($"Файл «{Path.GetFileName(path)}» повреждён: документ ZI-technologist не читается ({ex.Message}).", ex);
             }
 
             assets = new ZitAssets();
@@ -126,5 +126,5 @@ public static class ZitFile
     }
 
     private static InvalidDataException NotZit(string path) =>
-        new($"Файл «{Path.GetFileName(path)}» не является документом ZI-технолога (.zit) или повреждён.");
+        new($"Файл «{Path.GetFileName(path)}» не является документом ZI-technologist (.zit) или повреждён.");
 }

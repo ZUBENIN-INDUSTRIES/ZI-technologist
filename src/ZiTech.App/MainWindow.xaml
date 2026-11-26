@@ -30,7 +30,7 @@
             <ui:TitleBar.Header>
                 <!-- Логотип, панель быстрого доступа (как у Inventor), имя файла; полный путь — в подсказке -->
                 <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
-                    <Image Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center" AutomationProperties.Name="ZI-технолог"
+                    <Image Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center" AutomationProperties.Name="ZI-technologist"
                            Source="pack://application:,,,/ZI-technologist;component/ZI-technologist.ico" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <ContentControl x:Name="QuickAccessHost" Focusable="False" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBlock x:Name="TitleText" Text="{Binding WindowTitle}" ToolTip="{Binding WindowTitleToolTip}" ToolTipService.ShowOnDisabled="True"

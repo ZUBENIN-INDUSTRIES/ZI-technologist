@@ -1,4 +1,4 @@
-﻿ZI-технолог — переносная версия
+﻿ZI-technologist — переносная версия
 ================================
 Developed by ZUBENIN INDUSTRIES.
 

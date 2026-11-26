@@ -1,4 +1,4 @@
-﻿; Установщик ZI-технолог (Inno Setup 6). Сборка:  .\publish.ps1 -Installer
+﻿; Установщик ZI-technologist (Inno Setup 6). Сборка:  .\publish.ps1 -Installer
 ; или вручную: ISCC.exe /DSourceDir=<папка с exe> installer\ZI-technologist.iss
 ; Файл — в UTF-8 с BOM (нужен для русских строк).
 
@@ -9,7 +9,7 @@
   #define SourceDir "..\dist\ZI-technologist"
 #endif
 
-#define AppName "ZI-технолог"
+#define AppName "ZI-technologist"
 #define AppExe  "ZI-technologist.exe"
 
 [Setup]
@@ -58,7 +58,7 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Registry]
 Root: HKA; Subkey: "Software\Classes\.zit"; ValueType: string; ValueData: "ZITechnologist.Process"; Flags: uninsdeletevalue; Tasks: assoc
-Root: HKA; Subkey: "Software\Classes\ZITechnologist.Process"; ValueType: string; ValueData: "Технологический процесс ZI-технолог"; Flags: uninsdeletekey; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\ZITechnologist.Process"; ValueType: string; ValueData: "Технологический процесс ZI-technologist"; Flags: uninsdeletekey; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\ZITechnologist.Process\DefaultIcon"; ValueType: string; ValueData: "{app}\ZI-technologist.ico"; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\ZITechnologist.Process\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: assoc
 

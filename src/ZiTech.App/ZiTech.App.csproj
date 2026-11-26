@@ -7,8 +7,8 @@
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <AssemblyName>ZI-technologist</AssemblyName>
     <RootNamespace>ZiTech.App</RootNamespace>
-    <Title>ZI-технолог</Title>
-    <AssemblyTitle>ZI-технолог</AssemblyTitle>
+    <Title>ZI-technologist</Title>
+    <AssemblyTitle>ZI-technologist</AssemblyTitle>
     <ApplicationIcon>..\..\installer\ZI-technologist.ico</ApplicationIcon>
   </PropertyGroup>
 

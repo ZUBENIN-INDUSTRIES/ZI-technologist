@@ -112,10 +112,10 @@ public sealed partial class MainViewModel : ObservableObject, IShell
 
     public event EventHandler? ActiveDocumentChanged;
 
-    /// <summary>Заголовок окна: имя файла (<c>Вал.zit — ZI-технолог</c>) или название несохранённого ТП.</summary>
+    /// <summary>Заголовок окна: имя файла (<c>Вал.zit — ZI-technologist</c>) или название несохранённого ТП.</summary>
     public string WindowTitle => ActiveDocument is { } d
-        ? $"{(d.FilePath is { } path ? System.IO.Path.GetFileName(path) : d.Title)} — ZI-технолог"
-        : "ZI-технолог";
+        ? $"{(d.FilePath is { } path ? System.IO.Path.GetFileName(path) : d.Title)} — ZI-technologist"
+        : "ZI-technologist";
 
     /// <summary>Подсказка к заголовку: полный путь файла (null — документа нет или он не сохранён).</summary>
     public string? WindowTitleToolTip => ActiveDocument?.FilePath;

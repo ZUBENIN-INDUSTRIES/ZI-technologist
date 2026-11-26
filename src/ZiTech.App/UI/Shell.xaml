@@ -10,7 +10,7 @@
         <ResourceDictionary Source="/ZI-technologist;component/UI/Effects/Effects.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- Стили оболочки ZI-технолога (лента, вкладки, панели). Цвета — только ресурсы Zs.* из Effects.xaml. -->
+    <!-- Стили оболочки ZI-technologist (лента, вкладки, панели). Цвета — только ресурсы Zs.* из Effects.xaml. -->
 
     <!-- ═══ Лента ═══ -->
 

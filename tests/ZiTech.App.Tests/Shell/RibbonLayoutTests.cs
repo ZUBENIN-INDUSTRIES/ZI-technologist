@@ -307,7 +307,7 @@ public sealed class RibbonLayoutTests(WpfApp wpf) : IDisposable
             Assert.False(doc.IsDirty);
 
             // Заголовок — имя файла, полный путь — в подсказке
-            Assert.Equal("Вал.zit — ZI-технолог", window.Title);
+            Assert.Equal("Вал.zit — ZI-technologist", window.Title);
             Assert.Equal(path, vm.WindowTitleToolTip);
         }, dialogs: dialogs);
     }
