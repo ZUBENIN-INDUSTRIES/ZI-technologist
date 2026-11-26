@@ -183,7 +183,7 @@ public static class Tolerances
             if (!ShaftFundamental(dev, nominal, im, grade, it, out up, out low)) return false;
         }
         else if (!HoleFundamental(dev, nominal, im, grade, it, out up, out low)) return false;
-        limits = (Math.Round(up / 1000.0, 6), Math.Round(low / 1000.0, 6));
+        limits = (Math.Round(up / 1000.0, 6) + 0.0, Math.Round(low / 1000.0, 6) + 0.0);   // + 0.0 — без «−0» у H, h
         return true;
     }
 

@@ -37,6 +37,73 @@
             <Setter Property="Margin" Value="0,10,0,4"/>
         </Style>
 
+        <!-- Поле ручного ввода отклонения/квалитета: Tag=True — значение неизвестно, мягкая подсветка -->
+        <Style x:Key="FieldText" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="64"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="Margin" Value="0,3,10,3"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource Zs.Warning}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource Zs.Warning}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Сетка кнопок-переключателей основных отклонений и квалитетов: все видны, переносятся по ширине, без прокрутки -->
+        <Style x:Key="FieldGrid" TargetType="ListBox">
+            <Setter Property="Margin" Value="0,3"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Cycle"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBox">
+                        <ItemsPresenter/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Foreground" Value="{DynamicResource Zs.Text}"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Cell" Width="36" Height="26" Margin="0,0,3,3" CornerRadius="{StaticResource Zs.RadiusControl}"
+                                            Background="{DynamicResource Zs.Input}" BorderBrush="{DynamicResource Zs.Border}" BorderThickness="1">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.FontSize="13"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource Zs.Muted}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource Zs.Accent}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Cell" Property="Background" Value="{DynamicResource Zs.Accent}"/>
+                                            <Setter TargetName="Cell" Property="BorderBrush" Value="{DynamicResource Zs.Accent}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource Zs.OnAccent}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Общие поля размера и угла: обозначение -->
         <DataTemplate x:Key="DesignationFields">
             <StackPanel>
@@ -67,45 +134,45 @@
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="72"/>
                         <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <CheckBox hint:Hint.Key="inline.useMarker" Content="Маркер" IsChecked="{Binding UseMarker}"/>
-                    <TextBox hint:Hint.Key="inline.markerText" Grid.Column="1" Text="{Binding MarkerText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding UseMarker}" Margin="0,3,18,3"/>
-                    <CheckBox hint:Hint.Key="inline.showValue" Grid.Column="2" Content="Размер" IsChecked="{Binding ShowValue}"/>
+                    <CheckBox hint:Hint.Key="inline.useMarker" Content="Маркер" IsChecked="{Binding UseMarker}" MinWidth="0" Margin="0,3,8,3"/>
+                    <TextBox hint:Hint.Key="inline.markerText" Grid.Column="1" Width="64" Text="{Binding MarkerText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding UseMarker}" Margin="0,3,18,3"/>
+                    <CheckBox hint:Hint.Key="inline.showValue" Grid.Column="2" Content="Размер" IsChecked="{Binding ShowValue}" MinWidth="0" Margin="0,3,8,3"/>
                     <TextBox hint:Hint.Key="inline.nominal" Grid.Column="3" x:Name="NominalBox" Text="{Binding NominalText, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,8,3"/>
                     <Button hint:Hint.Key="inline.standardValues" Grid.Column="4" Content="Стандартные значения ▾" Click="OnStandardValues" Height="32"/>
                 </Grid>
                 <CheckBox hint:Hint.Key="inline.diameter" Content="Диаметр (⌀)" IsChecked="{Binding Diameter}"/>
 
                 <TextBlock Text="КВАЛИТЕТ (ГОСТ 25346, 25347)" Style="{StaticResource Section}"/>
-                <StackPanel Orientation="Horizontal">
+                <WrapPanel>
                     <CheckBox hint:Hint.Key="inline.includeGrade" Content="Включить в обозначение" IsChecked="{Binding IncludeGrade}"/>
-                    <RadioButton hint:Hint.Key="inline.shaft" Content="Вал" GroupName="Surface" IsChecked="{Binding Hole, Converter={x:Static dlg:InvertBool.Instance}}"/>
-                    <RadioButton hint:Hint.Key="inline.hole" Content="Отверстие" GroupName="Surface" IsChecked="{Binding Hole}"/>
-                </StackPanel>
+                    <RadioButton hint:Hint.Key="inline.shaft" Content="Вал" GroupName="Surface" IsChecked="{Binding Hole, Converter={x:Static dlg:InvertBool.Instance}}" MinWidth="0"/>
+                    <RadioButton hint:Hint.Key="inline.hole" Content="Отверстие" GroupName="Surface" IsChecked="{Binding Hole}" MinWidth="0"/>
+                </WrapPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="110"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="110"/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="Тип квалитета" Style="{StaticResource Label}"/>
-                        <ComboBox hint:Hint.Key="inline.gradeFilter" ItemsSource="{x:Static dlg:DimensionDialogViewModel.FilterTitles}" SelectedIndex="{Binding FilterIndex}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="Отклонение" Style="{StaticResource Label}"/>
-                        <ListBox ItemsSource="{Binding Deviations}" SelectedItem="{Binding SelectedDeviation}" Height="120"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="4">
-                        <TextBlock Text="Квалитет" Style="{StaticResource Label}"/>
-                        <ListBox ItemsSource="{Binding Grades}" SelectedItem="{Binding SelectedGrade}" Height="120"/>
-                    </StackPanel>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Отклонение" Style="{StaticResource Label}" VerticalAlignment="Top" Margin="0,9,10,0"/>
+                    <TextBox hint:Hint.Key="inline.deviationText" Grid.Column="1" Style="{StaticResource FieldText}"
+                             Text="{Binding DeviationText, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding DeviationInvalid}"/>
+                    <ListBox hint:Hint.Key="inline.deviationGrid" Grid.Column="2" Style="{StaticResource FieldGrid}"
+                             ItemsSource="{Binding Deviations}" SelectedItem="{Binding SelectedDeviation}"/>
+                    <TextBlock Grid.Row="1" Text="Квалитет" Style="{StaticResource Label}" VerticalAlignment="Top" Margin="0,9,10,0"/>
+                    <TextBox hint:Hint.Key="inline.gradeText" Grid.Row="1" Grid.Column="1" Style="{StaticResource FieldText}"
+                             Text="{Binding GradeText, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding GradeInvalid}"/>
+                    <ListBox hint:Hint.Key="inline.gradeGrid" Grid.Row="1" Grid.Column="2" Style="{StaticResource FieldGrid}"
+                             ItemsSource="{Binding Grades}" SelectedItem="{Binding SelectedGrade}"/>
                 </Grid>
                 <TextBlock Text="{Binding GradeNotice}" Foreground="{DynamicResource Zs.Warning}" TextWrapping="Wrap" Margin="0,4,0,0"/>
 

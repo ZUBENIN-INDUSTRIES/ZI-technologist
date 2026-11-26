@@ -99,17 +99,16 @@ public abstract partial class MeasureDialogViewModel : InlineDialogViewModel
     }
 }
 
-/// <summary>Отбор полей допусков в диалоге «Размер».</summary>
-public enum FieldFilter { Preferred, Basic, Additional, ByDeviations, All }
-
 /// <summary>
-/// «Размер» (история 13.1): номинал (ряды Ra5…Ra40 ГОСТ 6636), отклонения, квалитет по ГОСТ 25346/25347 с подстановкой
-/// предельных отклонений, текст до/после, рамка, подчёркивание.
+/// «Размер» (история 13.1): номинал (ряды Ra5…Ra40 ГОСТ 6636), отклонения, поле допуска по ГОСТ 25346/25347 с подстановкой
+/// предельных отклонений, текст до/после, рамка, подчёркивание. Поле допуска выбирают в сетках всех основных отклонений
+/// и квалитетов или вводят текстом («js», «6»); регистр буквы — вал (строчная) или отверстие (прописная).
 /// </summary>
 public sealed partial class DimensionDialogViewModel : MeasureDialogViewModel
 {
     private readonly DimensionObj _original;
     private bool _updating;
+    private bool _syncing;
 
     public DimensionDialogViewModel(DimensionObj o, int nextMarker = 1) : base(o, nextMarker)
     {
@@ -120,17 +119,12 @@ public sealed partial class DimensionDialogViewModel : MeasureDialogViewModel
         _lowerText = F(o.Lower);
         _hole = o.Hole || (o.Deviation.Length > 0 && char.IsUpper(o.Deviation[0]));
         _includeGrade = o.Deviation.Length > 0 && o.Grade is not null && o.ShowGrade;
-        var field = (o.Deviation, o.Grade ?? 0);
-        _filter = o.Deviation.Length == 0 || Tolerances.Preferred(_hole).Contains(field) ? FieldFilter.Preferred : FieldFilter.All;
-        _updating = true;
-        RefreshFields();
-        if (o.Deviation.Length > 0)
-        {
-            _selectedDeviation = Deviations.FirstOrDefault(d => d == o.Deviation);
-            RefreshGrades();
-            _selectedGrade = o.Grade;
-        }
-        _updating = false;
+        _deviations = DeviationsFor(_hole);
+        var dev = _deviations.FirstOrDefault(d => string.Equals(d, o.Deviation, StringComparison.OrdinalIgnoreCase));
+        _selectedDeviation = dev;
+        _deviationText = dev ?? "";
+        _selectedGrade = dev is not null && o.Grade is { } g && Tolerances.Grades.Contains(g) ? g : null;
+        _gradeText = _selectedGrade?.ToString(CultureInfo.InvariantCulture) ?? "";
     }
 
     public override string Title => "Размер";
@@ -141,19 +135,18 @@ public sealed partial class DimensionDialogViewModel : MeasureDialogViewModel
     [ObservableProperty] private string _lowerText;
     [ObservableProperty] private bool _includeGrade;
     [ObservableProperty] private bool _hole;
-    [ObservableProperty] private FieldFilter _filter;
-    [ObservableProperty] private IReadOnlyList<string> _deviations = [];
+    [ObservableProperty] private IReadOnlyList<string> _deviations;
     [ObservableProperty] private string? _selectedDeviation;
-    [ObservableProperty] private IReadOnlyList<int> _grades = [];
     [ObservableProperty] private int? _selectedGrade;
+    /// <summary>Основное отклонение текстом: «js» — вал, «JS» — отверстие.</summary>
+    [ObservableProperty] private string _deviationText;
+    /// <summary>Квалитет текстом: «6» или «IT6».</summary>
+    [ObservableProperty] private string _gradeText;
+    [ObservableProperty] private bool _deviationInvalid;
+    [ObservableProperty] private bool _gradeInvalid;
 
-    public static IReadOnlyList<string> FilterTitles { get; } = ["Предпочтительные", "Основные", "Дополнительные", "Подобрать по отклонениям", "Все квалитеты"];
-
-    public int FilterIndex
-    {
-        get => (int)Filter;
-        set => Filter = (FieldFilter)Math.Clamp(value, 0, 4);
-    }
+    /// <summary>Все квалитеты таблиц допусков (IT1…IT18).</summary>
+    public IReadOnlyList<int> Grades => Tolerances.Grades;
 
     /// <summary>0 — вал, 1 — отверстие.</summary>
     public int SurfaceIndex
@@ -161,6 +154,8 @@ public sealed partial class DimensionDialogViewModel : MeasureDialogViewModel
         get => Hole ? 1 : 0;
         set => Hole = value == 1;
     }
+
+    private static IReadOnlyList<string> DeviationsFor(bool hole) => hole ? Tolerances.HoleDeviations : Tolerances.ShaftDeviations;
 
     public static IReadOnlyList<string> SeriesNames => PreferredNumbers.SeriesNames;
 
@@ -187,59 +182,82 @@ public sealed partial class DimensionDialogViewModel : MeasureDialogViewModel
     /// <summary>Поле допуска не установлено стандартом для этого размера.</summary>
     [ObservableProperty] private string? _gradeNotice;
 
-    partial void OnNominalTextChanged(string value) { RefreshFields(); ApplyField(); OnPropertyChanged(nameof(LimitsText)); }
-    partial void OnUpperTextChanged(string value) { OnPropertyChanged(nameof(LimitsText)); if (Filter == FieldFilter.ByDeviations && !_updating) RefreshFields(); }
-    partial void OnLowerTextChanged(string value) { OnPropertyChanged(nameof(LimitsText)); if (Filter == FieldFilter.ByDeviations && !_updating) RefreshFields(); }
-    partial void OnHoleChanged(bool value) { OnPropertyChanged(nameof(SurfaceIndex)); RefreshFields(); ApplyField(); }
-    partial void OnFilterChanged(FieldFilter value) { OnPropertyChanged(nameof(FilterIndex)); RefreshFields(); }
-    partial void OnSelectedDeviationChanged(string? value) { RefreshGrades(); ApplyField(); }
-    partial void OnSelectedGradeChanged(int? value) => ApplyField();
-    partial void OnIncludeGradeChanged(bool value) => ApplyField();
+    partial void OnNominalTextChanged(string value) { ApplyField(); OnPropertyChanged(nameof(LimitsText)); }
+    partial void OnUpperTextChanged(string value) => OnPropertyChanged(nameof(LimitsText));
+    partial void OnLowerTextChanged(string value) => OnPropertyChanged(nameof(LimitsText));
+
+    partial void OnHoleChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SurfaceIndex));
+        Deviations = DeviationsFor(value);
+        // Та же буква в регистре поверхности: js ↔ JS.
+        var same = SelectedDeviation is { } d ? Deviations.FirstOrDefault(x => string.Equals(x, d, StringComparison.OrdinalIgnoreCase)) : null;
+        if (same != SelectedDeviation) SelectedDeviation = same;
+        else ApplyField();
+    }
+
+    partial void OnSelectedDeviationChanged(string? value)
+    {
+        if (!_syncing) Sync(() => { DeviationText = value ?? ""; DeviationInvalid = false; });
+        ApplyField();
+    }
+
+    partial void OnSelectedGradeChanged(int? value)
+    {
+        if (!_syncing) Sync(() => { GradeText = value?.ToString(CultureInfo.InvariantCulture) ?? ""; GradeInvalid = false; });
+        ApplyField();
+    }
+
+    partial void OnDeviationTextChanged(string value)
+    {
+        if (_syncing) return;
+        var t = (value ?? "").Trim();
+        if (t.Length == 0) { DeviationInvalid = false; Sync(() => SelectedDeviation = null); return; }
+        var lower = t.ToLowerInvariant();
+        // Неизвестная буква — подсветка поля, отклонения не пересчитываются.
+        if (!Tolerances.ShaftDeviations.Contains(lower)) { DeviationInvalid = true; return; }
+        DeviationInvalid = false;
+        Sync(() =>
+        {
+            // Регистр первой буквы — поверхность: строчная — вал, прописная — отверстие.
+            var hole = char.IsUpper(t[0]);
+            var dev = hole ? lower.ToUpperInvariant() : lower;
+            if (hole != Hole) { _selectedDeviation = dev; Hole = hole; OnPropertyChanged(nameof(SelectedDeviation)); }
+            else SelectedDeviation = dev;
+        });
+    }
+
+    partial void OnGradeTextChanged(string value)
+    {
+        if (_syncing) return;
+        var t = (value ?? "").Trim();
+        if (t.StartsWith("IT", StringComparison.OrdinalIgnoreCase)) t = t[2..].Trim();
+        if (t.Length == 0) { GradeInvalid = false; Sync(() => SelectedGrade = null); return; }
+        if (!ParseInt(t, out var g) || !Grades.Contains(g)) { GradeInvalid = true; return; }
+        GradeInvalid = false;
+        Sync(() => SelectedGrade = g);
+    }
+
+    private void Sync(Action action)
+    {
+        var was = _syncing;
+        _syncing = true;
+        try { action(); }
+        finally { _syncing = was; }
+    }
 
     private double? Nominal => Parse(NominalText, out var n) && n is > 0 ? n : null;
 
-    private List<(string d, int g)> FieldsForFilter()
-    {
-        var hole = Hole;
-        var all = (hole ? Tolerances.HoleDeviations : Tolerances.ShaftDeviations).SelectMany(d => Tolerances.Grades.Select(g => (d, g))).ToList();
-        IEnumerable<(string d, int g)> list = Filter switch
-        {
-            FieldFilter.Preferred => Tolerances.Preferred(hole),
-            FieldFilter.Basic => Tolerances.Basic(hole),
-            FieldFilter.Additional => all.Except(Tolerances.Preferred(hole)).Except(Tolerances.Basic(hole)),
-            FieldFilter.ByDeviations => Nominal is { } n && Parse(UpperText, out var u) && Parse(LowerText, out var l)
-                ? Tolerances.Match(n, u ?? 0, l ?? 0, hole) : [],
-            _ => all,
-        };
-        var nominal = Nominal;
-        return list.Where(f => nominal is not { } nn || Tolerances.TryGet(nn, f.d, f.g, hole, out _)).ToList();
-    }
-
-    private void RefreshFields()
-    {
-        var keep = SelectedDeviation;
-        var devs = FieldsForFilter().Select(f => f.d).Distinct().ToList();
-        Deviations = devs;
-        var match = devs.FirstOrDefault(d => string.Equals(d, keep, StringComparison.OrdinalIgnoreCase));
-        if (match != SelectedDeviation) SelectedDeviation = match;
-        else RefreshGrades();
-    }
-
-    private void RefreshGrades()
-    {
-        var keep = SelectedGrade;
-        var grades = FieldsForFilter().Where(f => f.d == SelectedDeviation).Select(f => f.g).Distinct().OrderBy(g => g).ToList();
-        Grades = grades;
-        if (keep is { } k && grades.Contains(k)) return;
-        SelectedGrade = grades.Count > 0 && SelectedDeviation is not null ? grades[0] : null;
-    }
-
-    /// <summary>Выбраны отклонение и квалитет — подставить предельные отклонения по ГОСТ 25347.</summary>
+    /// <summary>
+    /// Выбраны отклонение и квалитет — подставить предельные отклонения по ГОСТ 25347, независимо от «Включить в обозначение»
+    /// (раньше при снятом флажке выбор поля не пересчитывал отклонения — в полях оставались числа прежнего поля).
+    /// Ручная правка отклонений живёт, пока не сменили поле допуска, поверхность или номинал.
+    /// </summary>
     private void ApplyField()
     {
         if (_updating) return;
         GradeNotice = null;
-        if (!IncludeGrade || SelectedDeviation is not { } d || SelectedGrade is not { } g || Nominal is not { } n) return;
+        if (SelectedDeviation is not { } d || SelectedGrade is not { } g || Nominal is not { } n) return;
         if (!Tolerances.TryGet(n, d, g, Hole, out var lim))
         {
             GradeNotice = $"Поле {d}{g} для {InlineObject.Num(n)} мм стандартом не установлено.";
@@ -260,6 +278,8 @@ public sealed partial class DimensionDialogViewModel : MeasureDialogViewModel
         var o = RichTextOps.CloneObject(_original);
         if (!ApplyCommon(o, out error)) return null;
         if (!Parse(NominalText, out var n) || n is not { } nom || nom <= 0) { error = "Введите номинальный размер больше нуля."; return null; }
+        if (DeviationInvalid) { error = "Нет такого основного отклонения: a…zc — вал, A…ZC — отверстие."; return null; }
+        if (GradeInvalid) { error = "Квалитет — целое число от 1 до 18."; return null; }
         if (!Parse(UpperText, out var u) || !Parse(LowerText, out var l)) { error = "Отклонения — числа, например 0,021 или −0,1."; return null; }
         if (u is { } uu && l is { } ll && uu < ll) { error = "Верхнее отклонение меньше нижнего."; return null; }
         o.Nominal = nom;
@@ -267,7 +287,7 @@ public sealed partial class DimensionDialogViewModel : MeasureDialogViewModel
         o.Upper = u;
         o.Lower = l;
         o.Hole = Hole;
-        if (SelectedDeviation is { } d && SelectedGrade is { } g && (IncludeGrade || _original.Deviation.Length > 0))
+        if (SelectedDeviation is { } d && SelectedGrade is { } g)
         {
             o.Deviation = d;
             o.Grade = g;

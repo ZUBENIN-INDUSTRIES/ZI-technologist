@@ -43,7 +43,7 @@ public class StepTextTests : IDisposable
     [Fact]
     public void Dimension_dialog_fills_deviations_from_gost_field()
     {
-        var vm = new DimensionDialogViewModel(new DimensionObj()) { NominalText = "20", IncludeGrade = true, Filter = FieldFilter.All };
+        var vm = new DimensionDialogViewModel(new DimensionObj()) { NominalText = "20", IncludeGrade = true };
         vm.SelectedDeviation = "js";
         vm.SelectedGrade = 6;
         Assert.Equal(("0,0065", "-0,0065"), (vm.UpperText.Replace("−", "-"), vm.LowerText.Replace("−", "-")));
@@ -65,9 +65,11 @@ public class StepTextTests : IDisposable
     public void Dimension_dialog_preferred_filter_and_standard_series()
     {
         var vm = new DimensionDialogViewModel(new DimensionObj()) { NominalText = "25" };
-        Assert.Equal(FieldFilter.Preferred, vm.Filter);
-        Assert.Contains("h", vm.Deviations);
-        Assert.DoesNotContain("zc", vm.Deviations);
+        // Все основные отклонения и квалитеты видны всегда (без «Типа квалитета»).
+        Assert.Equal(Tolerances.ShaftDeviations, vm.Deviations);
+        Assert.Equal(Tolerances.Grades, vm.Grades);
+        vm.Hole = true;
+        Assert.Contains("ZC", vm.Deviations);
         vm.PickStandard(36);
         Assert.Equal("36", vm.NominalText);
         Assert.Contains(DimensionDialogViewModel.SeriesByDecade("Ra40"), d => d.values.Contains(34));
@@ -75,6 +77,66 @@ public class StepTextTests : IDisposable
         vm.NominalText = "";
         Assert.False(vm.CanAccept);
         Assert.NotNull(vm.Error);
+    }
+
+    [Theory]
+    [InlineData("js", 6, "0,0095", "-0,0095")]
+    [InlineData("g", 6, "-0,01", "-0,029")]
+    [InlineData("H", 7, "0,03", "0")]
+    public void Dimension_dialog_field_for_55_gives_gost_deviations(string dev, int grade, string upper, string lower)
+    {
+        string U(DimensionDialogViewModel v) => v.UpperText.Replace("−", "-");
+        string L(DimensionDialogViewModel v) => v.LowerText.Replace("−", "-");
+
+        // Выбор в сетке; сначала другое поле — числа должны смениться, даже при снятом «Включить в обозначение».
+        var vm = new DimensionDialogViewModel(new DimensionObj()) { NominalText = "55" };
+        vm.Hole = char.IsUpper(dev[0]);
+        vm.SelectedDeviation = vm.Hole ? "F" : "f";
+        vm.SelectedGrade = 9;
+        vm.SelectedDeviation = dev;
+        vm.SelectedGrade = grade;
+        Assert.False(vm.IncludeGrade);
+        Assert.Equal((upper, lower), (U(vm), L(vm)));
+        Assert.Equal((dev, grade.ToString()), (vm.DeviationText, vm.GradeText));
+
+        // Ручной ввод текстом — те же числа; регистр задаёт вал/отверстие.
+        var typed = new DimensionDialogViewModel(new DimensionObj()) { NominalText = "55" };
+        typed.DeviationText = dev;
+        typed.GradeText = grade.ToString();
+        Assert.Equal(char.IsUpper(dev[0]), typed.Hole);
+        Assert.Equal((dev, (int?)grade), (typed.SelectedDeviation, typed.SelectedGrade));
+        Assert.Equal((upper, lower), (U(typed), L(typed)));
+        var built = Assert.IsType<DimensionObj>(typed.Build(out _));
+        Assert.Equal((dev, (int?)grade, typed.Hole), (built.Deviation, built.Grade, built.Hole));
+    }
+
+    [Fact]
+    public void Dimension_dialog_manual_text_syncs_with_grid_and_flags_unknown()
+    {
+        var vm = new DimensionDialogViewModel(new DimensionObj()) { NominalText = "55", DeviationText = "k", GradeText = "6" };
+        Assert.Equal("k", vm.SelectedDeviation);
+        var upper = vm.UpperText;
+
+        vm.DeviationText = "kk";                    // неизвестно: подсветка, числа не трогаем
+        Assert.True(vm.DeviationInvalid);
+        Assert.Equal(upper, vm.UpperText);
+        Assert.False(vm.CanAccept);
+        vm.GradeText = "25";
+        Assert.True(vm.GradeInvalid);
+        vm.SelectedGrade = 7;                       // выбор в сетке переписывает поле
+        Assert.Equal(("7", false), (vm.GradeText, vm.GradeInvalid));
+
+        vm.DeviationText = "K";                     // прописная — отверстие
+        Assert.True(vm.Hole);
+        Assert.Equal("K", vm.SelectedDeviation);
+        vm.Hole = false;                            // переключатель — та же буква строчной
+        Assert.Equal(("k", "k"), (vm.SelectedDeviation, vm.DeviationText));
+
+        vm.UpperText = "0,05";                      // ручная правка живёт, пока не сменили поле
+        vm.IncludeGrade = true;
+        Assert.Equal("0,05", vm.UpperText);
+        vm.SelectedGrade = 6;
+        Assert.NotEqual("0,05", vm.UpperText);
     }
 
     [Fact]
